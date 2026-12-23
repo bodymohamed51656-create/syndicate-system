@@ -1,0 +1,96 @@
+import {
+  equalTo,
+  onValue,
+  orderByChild,
+  push,
+  query,
+  ref,
+  remove,
+  set,
+  update,
+} from "firebase/database";
+import { db } from "../config/firebase";
+
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+export function subscribePublishedNews(callback, onError) {
+  const q = query(ref(db, "news"), orderByChild("status"), equalTo("published"));
+  return onValue(
+    q,
+    (snap) => {
+      if (!snap.exists()) {
+        callback([]);
+        return;
+      }
+      const today = todayIso();
+      const list = Object.entries(snap.val())
+        .map(([id, item]) => ({ id, ...item }))
+        .filter((item) => !item.expiresAt || item.expiresAt >= today)
+        .sort((a, b) => (b.publishedAt || b.createdAt || "").localeCompare(a.publishedAt || a.createdAt || ""));
+      callback(list);
+    },
+    onError
+  );
+}
+
+export function subscribeAllNews(callback, onError) {
+  return onValue(
+    ref(db, "news"),
+    (snap) => {
+      if (!snap.exists()) {
+        callback([]);
+        return;
+      }
+      const list = Object.entries(snap.val())
+        .map(([id, item]) => ({ id, ...item }))
+        .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+      callback(list);
+    },
+    onError
+  );
+}
+
+export async function saveNewsItem(data, existingId = null) {
+  const now = new Date().toISOString();
+  if (existingId) {
+    await update(ref(db, `news/${existingId}`), {
+      title: data.title.trim(),
+      category: data.category,
+      summary: data.summary.trim(),
+      content: data.content.trim(),
+      expiresAt: data.expiresAt || "",
+      updatedAt: now,
+    });
+    return existingId;
+  }
+
+  const newRef = push(ref(db, "news"));
+  const record = {
+    title: data.title.trim(),
+    category: data.category,
+    summary: data.summary.trim(),
+    content: data.content.trim(),
+    status: "draft",
+    expiresAt: data.expiresAt || "",
+    createdBy: data.createdBy || "مسؤول النقابة",
+    createdAt: now,
+    publishedAt: "",
+    approvedBy: "",
+  };
+  await set(newRef, record);
+  return newRef.key;
+}
+
+export async function setNewsStatus(id, status, adminName = "مسؤول النقابة") {
+  const now = new Date().toISOString();
+  const payload = { status, updatedAt: now };
+  if (status === "published") {
+    payload.publishedAt = now;
+    payload.approvedBy = adminName;
+  }
+  await update(ref(db, `news/${id}`), payload);
+}
+
+export async function deleteNewsItem(id) {
+  await remove(ref(db, `news/${id}`));
+}
