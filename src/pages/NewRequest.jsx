@@ -1,13 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import AppShell from "../components/AppShell";
+import FeedbackBanner from "../components/ui/FeedbackBanner";
+import ModalDialog from "../components/ui/ModalDialog";
 import { useAuth } from "../context/AuthContext";
+import { logAiInteraction, verifyDocumentPreCheck } from "../services/aiService";
+import {
+  getRequestAttachments,
+  saveRequestAttachments,
+} from "../services/attachmentsService";
 import {
   getMissingRequiredDocs,
   getRequestById,
   saveEngineerRequest,
   subscribeServices,
 } from "../services/requestsService";
+import {
+  compressImageFile,
+  uploadToCloudinaryIfConfigured,
+} from "../utils/imageCompress";
+import { toSafeAttachmentKey } from "../utils/validation";
 
 const WIZARD_STEPS = [
   { num: 1, title: "اختيار الخدمة" },
@@ -56,6 +68,55 @@ function getServiceIcon(srv) {
   return "assignment";
 }
 
+const AI_REC_META = {
+  pass: {
+    label: "مقبول ظاهرياً",
+    cls: "border-secondary/30 bg-secondary-container/70 text-on-secondary-container",
+    icon: "verified",
+  },
+  reupload: {
+    label: "يُنصح بإعادة التصوير",
+    cls: "border-tertiary/30 bg-tertiary-container text-on-tertiary-container",
+    icon: "warning",
+  },
+  manual_review: {
+    label: "يتطلب مراجعة دقيقة",
+    cls: "border-primary/25 bg-primary-tint text-on-primary-tint",
+    icon: "fact_check",
+  },
+};
+
+function buildAggregatePrecheck(prechecksByDoc) {
+  const entries = Object.entries(prechecksByDoc || {}).filter(([, val]) => val && typeof val === "object");
+  if (entries.length === 0) return null;
+
+  const hasReupload = entries.some(([, val]) => val.recommendation === "reupload");
+  const hasManual = entries.some(([, val]) => val.recommendation === "manual_review");
+  const recommendation = hasReupload ? "reupload" : hasManual ? "manual_review" : "pass";
+
+  const issues = [];
+  const summaryParts = [];
+  entries.forEach(([docName, val]) => {
+    if (val.summary) summaryParts.push(`${docName}: ${val.summary}`);
+    if (Array.isArray(val.issues)) {
+      val.issues.forEach((issue) => {
+        if (issue) issues.push(`${docName}: ${issue}`);
+      });
+    }
+  });
+
+  return {
+    isClear: entries.every(([, val]) => val.isClear !== false),
+    looksLikeRequestedDoc: entries.every(([, val]) => val.looksLikeRequestedDoc !== false),
+    confidence: hasReupload ? "low" : hasManual ? "medium" : "high",
+    recommendation,
+    issues: issues.slice(0, 8),
+    summary: summaryParts.join(" | ").slice(0, 600),
+    checkedDocsCount: entries.length,
+    checkedAt: new Date().toISOString(),
+  };
+}
+
 export default function NewRequest() {
   const { user, profile } = useAuth();
   const navigate = useNavigate();
@@ -73,8 +134,12 @@ export default function NewRequest() {
   const [adminNote, setAdminNote] = useState("");
 
   const [selectedServiceId, setSelectedServiceId] = useState(initialServiceParam);
-  const [checkedDocs, setCheckedDocs] = useState([]);
   const [attachments, setAttachments] = useState([]);
+  const [processingDoc, setProcessingDoc] = useState("");
+  const [aiPrechecks, setAiPrechecks] = useState({});
+  const [checkingDoc, setCheckingDoc] = useState("");
+  const [previewModal, setPreviewModal] = useState(null);
+
   const [notes, setNotes] = useState("");
   const [contactPhone, setContactPhone] = useState(profile?.phone || "");
   const [deliveryMethod, setDeliveryMethod] = useState("branch");
@@ -115,23 +180,48 @@ export default function NewRequest() {
           });
           return;
         }
-        const loadedAttachments = Array.isArray(req.attachments) ? req.attachments : [];
-        const validChecked = (Array.isArray(req.checkedDocs) ? req.checkedDocs : []).filter(
-          (docName) => loadedAttachments.some((att) => att && att.docName === docName && att.name)
+
+        const storedPreviews = await getRequestAttachments(editingIdParam).catch(() => []);
+        const previewByDoc = new Map();
+        const previewByName = new Map();
+        storedPreviews.forEach((p) => {
+          if (p.docName) previewByDoc.set(p.docName, p);
+          if (p.name) previewByName.set(p.name, p);
+        });
+
+        const loadedAttachments = (Array.isArray(req.attachments) ? req.attachments : []).map(
+          (att) => {
+            const match =
+              (att.docName && previewByDoc.get(att.docName)) || previewByName.get(att.name);
+            if (!match) return att;
+            const previewUrl = match.previewUrl || "";
+            const base64 = previewUrl.startsWith("data:")
+              ? previewUrl.split(",")[1] || ""
+              : "";
+            return {
+              ...att,
+              previewUrl,
+              base64,
+              mimeType: match.mimeType || att.type || "image/jpeg",
+              storageType: match.storageType || att.storageType || "rtdb_compressed",
+            };
+          }
         );
 
+        if (!mounted) return;
         setEditingId(req.id);
         setEditingStatus(req.status);
         setAdminNote(req.adminNote || "");
         setSelectedServiceId(req.serviceId || "");
         setAttachments(loadedAttachments);
-        setCheckedDocs(validChecked);
         setNotes(req.notes || "");
         setContactPhone(req.contactPhone || profile?.phone || "");
         setDeliveryMethod(req.deliveryMethod || "branch");
         setStep(2);
       } catch (err) {
-        setFeedback({ type: "error", text: `تعذر تحميل بيانات المسودة: ${err.message}` });
+        if (mounted) {
+          setFeedback({ type: "error", text: `تعذر تحميل بيانات المسودة: ${err.message}` });
+        }
       }
     })();
     return () => {
@@ -159,7 +249,7 @@ export default function NewRequest() {
   const getDocAttachment = (docName) =>
     attachments.find((att) => att && att.docName === docName && att.name) || null;
 
-  const handleRequiredDocFile = (docName, e) => {
+  const handleRequiredDocFile = async (docName, e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
@@ -170,24 +260,117 @@ export default function NewRequest() {
       return;
     }
 
-    const meta = {
-      docName,
-      name: file.name,
-      sizeKb: Math.max(1, Math.round(file.size / 1024)),
-      type: file.type || "document",
-    };
-
-    setAttachments((prev) => [...prev.filter((att) => att.docName !== docName), meta]);
-    setCheckedDocs((prev) => (prev.includes(docName) ? prev : [...prev, docName]));
     setFeedback({ type: "", text: "" });
+    setProcessingDoc(docName);
+
+    try {
+      let meta = {
+        docName,
+        name: file.name,
+        sizeKb: Math.max(1, Math.round(file.size / 1024)),
+        type: file.type || "document",
+        mimeType: file.type || "application/octet-stream",
+        previewUrl: "",
+        base64: "",
+        storageType: "metadata_only",
+      };
+
+      const isImage = file.type?.startsWith("image/") && file.type !== "image/gif";
+      if (isImage) {
+        const compressed = await compressImageFile(file);
+        meta.base64 = compressed.base64;
+        meta.mimeType = compressed.mimeType;
+        meta.sizeKb = compressed.sizeKb;
+
+        const cloud = await uploadToCloudinaryIfConfigured(file).catch(() => null);
+        if (cloud?.url) {
+          meta.previewUrl = cloud.url;
+          meta.storageType = cloud.storageType;
+        } else {
+          meta.previewUrl = compressed.dataUrl;
+          meta.storageType = "rtdb_compressed";
+        }
+      } else {
+        const cloud = await uploadToCloudinaryIfConfigured(file).catch(() => null);
+        if (cloud?.url) {
+          meta.previewUrl = cloud.url;
+          meta.storageType = cloud.storageType;
+        }
+      }
+
+      setAttachments((prev) => [...prev.filter((att) => att.docName !== docName), meta]);
+      setAiPrechecks((prev) => {
+        if (!prev[docName]) return prev;
+        const next = { ...prev };
+        delete next[docName];
+        return next;
+      });
+    } catch (err) {
+      setFeedback({ type: "error", text: err?.message || "تعذر تجهيز الملف المختار." });
+    } finally {
+      setProcessingDoc("");
+    }
+  };
+
+  const handleRunAiPrecheck = async (docName) => {
+    const fileMeta = getDocAttachment(docName);
+    if (!fileMeta?.base64) {
+      setFeedback({
+        type: "warning",
+        text: "الفحص الذكي متاح حالياً لملفات الصور (JPG/PNG/WEBP) المرفقة في الجلسة الحالية.",
+      });
+      return;
+    }
+
+    setFeedback({ type: "", text: "" });
+    setCheckingDoc(docName);
+    try {
+      const data = await verifyDocumentPreCheck({
+        imageBase64: fileMeta.base64,
+        mimeType: fileMeta.mimeType || "image/jpeg",
+        expectedDocType: docName,
+      });
+      const result = data?.result;
+      if (!result || typeof result !== "object") {
+        throw new Error("لم تصل نتيجة صالحة من خدمة الفحص.");
+      }
+
+      setAiPrechecks((prev) => ({ ...prev, [docName]: result }));
+
+      if (user?.uid) {
+        logAiInteraction({
+          engineerId: user.uid,
+          moduleType: "doc_precheck",
+          queryInput: `فحص مستند: ${docName}`,
+          aiResponse: result.summary || result.recommendation || "",
+          division: profile?.division || "",
+          meta: {
+            recommendation: result.recommendation || "manual_review",
+            confidence: result.confidence || "medium",
+          },
+        });
+      }
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text: err?.message || "تعذر تشغيل الفحص الذكي للمستند حالياً.",
+      });
+    } finally {
+      setCheckingDoc("");
+    }
   };
 
   const removeRequiredDocFile = (docName) => {
     setAttachments((prev) => prev.filter((att) => att.docName !== docName));
-    setCheckedDocs((prev) => prev.filter((d) => d !== docName));
+    setAiPrechecks((prev) => {
+      if (!prev[docName]) return prev;
+      const next = { ...prev };
+      delete next[docName];
+      return next;
+    });
   };
 
-  const handleExtraFileMeta = (e) => {
+  const handleExtraFileMeta = async (e) => {
     const files = Array.from(e.target.files || []);
     e.target.value = "";
     if (!files.length) return;
@@ -199,12 +382,31 @@ export default function NewRequest() {
         setFeedback({ type: "error", text: check.reason });
         return;
       }
-      valid.push({
+
+      const item = {
         docName: "",
         name: file.name,
         sizeKb: Math.max(1, Math.round(file.size / 1024)),
         type: file.type || "document",
-      });
+        mimeType: file.type || "application/octet-stream",
+        previewUrl: "",
+        storageType: "metadata_only",
+      };
+
+      const isImage = file.type?.startsWith("image/") && file.type !== "image/gif";
+      if (isImage) {
+        try {
+          const compressed = await compressImageFile(file);
+          item.previewUrl = compressed.dataUrl;
+          item.mimeType = compressed.mimeType;
+          item.sizeKb = compressed.sizeKb;
+          item.storageType = "rtdb_compressed";
+        } catch {
+          // keep metadata fallback
+        }
+      }
+
+      valid.push(item);
     }
 
     setAttachments((prev) => {
@@ -264,12 +466,28 @@ export default function NewRequest() {
       docName: att.docName || "",
       name: att.name,
       sizeKb: att.sizeKb,
-      type: att.type || "document",
+      type: att.mimeType || att.type || "document",
+      hasPreview: Boolean(att.previewUrl),
+      storageType: att.storageType || (att.previewUrl ? "rtdb_compressed" : "metadata_only"),
     }));
+
+    const previewItems = attachments
+      .filter((att) => Boolean(att.previewUrl))
+      .map((att, index) => ({
+        key: toSafeAttachmentKey(att.docName || att.name, index),
+        docName: att.docName || "",
+        name: att.name,
+        mimeType: att.mimeType || att.type || "image/jpeg",
+        sizeKb: att.sizeKb,
+        previewUrl: att.previewUrl,
+        storageType: att.storageType || "rtdb_compressed",
+      }));
+
+    const aggregateAiPrecheck = buildAggregatePrecheck(aiPrechecks);
 
     setSaving(true);
     try {
-      await saveEngineerRequest({
+      const savedReqId = await saveEngineerRequest({
         existingId: editingId,
         status: targetStatus,
         engineer: {
@@ -283,11 +501,15 @@ export default function NewRequest() {
         },
         service: selectedService,
         notes,
-        checkedDocs,
         attachments: attachmentsForDb,
         contactPhone,
         deliveryMethod,
+        aiPrecheck: aggregateAiPrecheck,
       });
+
+      if (previewItems.length > 0) {
+        await saveRequestAttachments(savedReqId, previewItems);
+      }
 
       navigate("/engineer/requests", {
         replace: true,
@@ -401,24 +623,11 @@ export default function NewRequest() {
         )}
 
         {/* Feedback Banner */}
-        {feedback.text && (
-          <div
-            role="status"
-            className={`flex items-start gap-gutter-sm rounded-md border p-gutter-md font-label text-label-lg ${
-              feedback.type === "error"
-                ? "border-error bg-error-container text-on-error-container"
-                : "border-outline-variant bg-secondary-container text-on-secondary-container"
-            }`}
-          >
-            <span
-              className="material-symbols-outlined mt-0.5 shrink-0 text-title-md"
-              aria-hidden="true"
-            >
-              {feedback.type === "error" ? "error" : "check_circle"}
-            </span>
-            <span>{feedback.text}</span>
-          </div>
-        )}
+        <FeedbackBanner
+          type={feedback.type || "info"}
+          message={feedback.text}
+          onDismiss={() => setFeedback({ type: "", text: "" })}
+        />
 
         {loading ? (
           <div className="flex flex-col items-center justify-center gap-gutter-sm rounded-lg border border-outline-variant bg-surface-container-lowest py-20 text-on-surface-variant">
@@ -459,7 +668,7 @@ export default function NewRequest() {
                           onClick={() => {
                             if (srv.id !== selectedServiceId) {
                               setSelectedServiceId(srv.id);
-                              setCheckedDocs([]);
+                              setAiPrechecks({});
                               setAttachments((prev) => prev.filter((att) => !att.docName));
                               setAttemptedNext(false);
                             }
@@ -570,102 +779,213 @@ export default function NewRequest() {
                       {requiredDocs.map((docName) => {
                         const fileMeta = getDocAttachment(docName);
                         const isMissingError = attemptedNext && !fileMeta;
+                        const isProcessing = processingDoc === docName;
+                        const isChecking = checkingDoc === docName;
+                        const aiResult = aiPrechecks[docName];
+                        const aiMeta = aiResult
+                          ? AI_REC_META[aiResult.recommendation] || AI_REC_META.manual_review
+                          : null;
 
                         return (
                           <div
                             key={docName}
-                            className={`flex flex-col gap-gutter-sm rounded-md border p-gutter-md transition-colors duration-state-change sm:flex-row sm:items-center sm:justify-between ${
+                            className={`flex flex-col gap-gutter-sm rounded-lg border p-gutter-md transition-colors duration-state-change ${
                               fileMeta
-                                ? "border-secondary bg-surface-container-lowest"
+                                ? "border-secondary/60 bg-surface-container-lowest shadow-sm"
                                 : isMissingError
                                 ? "border-error bg-error-container/30"
-                                : "border-outline-variant bg-surface-container-low"
+                                : "border-outline-variant bg-surface-container-low/60"
                             }`}
                           >
-                            <div className="flex min-w-0 items-start gap-gutter-sm">
-                              <span
-                                className={`material-symbols-outlined mt-0.5 shrink-0 text-headline-md ${
-                                  fileMeta
-                                    ? "text-secondary"
-                                    : isMissingError
-                                    ? "text-error"
-                                    : "text-on-surface-variant"
-                                }`}
-                                aria-hidden="true"
-                              >
-                                {fileMeta ? "check_circle" : "upload_file"}
-                              </span>
-
-                              <div className="flex min-w-0 flex-col gap-gutter-xs">
-                                <div className="flex flex-wrap items-center gap-gutter-xs">
-                                  <span className="font-title text-title-md text-on-surface">
-                                    {docName}
-                                  </span>
-                                  <span
-                                    className={`rounded-full px-gutter-sm py-gutter-xs font-label text-label-sm ${
-                                      fileMeta
-                                        ? "bg-secondary-container text-on-secondary-container"
-                                        : "bg-error-container text-on-error-container"
-                                    }`}
+                            <div className="flex flex-col gap-gutter-sm sm:flex-row sm:items-center sm:justify-between">
+                              <div className="flex min-w-0 items-start gap-gutter-sm">
+                                {fileMeta?.previewUrl && !fileMeta.mimeType?.includes("pdf") ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setPreviewModal({
+                                        title: docName,
+                                        name: fileMeta.name,
+                                        url: fileMeta.previewUrl,
+                                        mimeType: fileMeta.mimeType || "image/jpeg",
+                                      })
+                                    }
+                                    aria-label={`معاينة ${docName}`}
+                                    className="h-12 w-12 shrink-0 overflow-hidden rounded-md border border-outline-variant bg-surface-container-low transition hover:border-primary"
                                   >
-                                    {fileMeta ? "تم الإرفاق" : "مطلوب"}
-                                  </span>
-                                </div>
-
-                                {fileMeta ? (
-                                  <p className="truncate font-mono text-mono-md text-on-surface-variant">
-                                    {fileMeta.name}{" "}
-                                    <span className="tabular-nums">({fileMeta.sizeKb} KB)</span>
-                                  </p>
+                                    <img
+                                      src={fileMeta.previewUrl}
+                                      alt={docName}
+                                      className="h-full w-full object-cover"
+                                    />
+                                  </button>
                                 ) : (
-                                  <p
-                                    className={`font-body text-body-md ${
-                                      isMissingError
-                                        ? "text-on-error-container"
+                                  <span
+                                    className={`material-symbols-outlined mt-0.5 shrink-0 text-headline-md ${
+                                      fileMeta
+                                        ? "text-secondary"
+                                        : isMissingError
+                                        ? "text-error"
                                         : "text-on-surface-variant"
                                     }`}
+                                    aria-hidden="true"
                                   >
-                                    {isMissingError
-                                      ? "لم يتم إرفاق ملف لهذا المستند — اختر صورة أو PDF."
-                                      : "اختر صورة واضحة أو ملف PDF (حتى 10 MB)."}
-                                  </p>
+                                    {isProcessing
+                                      ? "progress_activity"
+                                      : fileMeta
+                                      ? "check_circle"
+                                      : "upload_file"}
+                                  </span>
                                 )}
+
+                                <div className="flex min-w-0 flex-col gap-gutter-xs">
+                                  <div className="flex flex-wrap items-center gap-gutter-xs">
+                                    <span className="font-title text-title-md text-on-surface">
+                                      {docName}
+                                    </span>
+                                    <span
+                                      className={`rounded-full px-gutter-sm py-0.5 font-label text-label-sm ${
+                                        fileMeta
+                                          ? "bg-secondary-container text-on-secondary-container"
+                                          : "bg-error-container text-on-error-container"
+                                      }`}
+                                    >
+                                      {isProcessing
+                                        ? "جارٍ الضغط..."
+                                        : fileMeta
+                                        ? "تم الإرفاق"
+                                        : "مطلوب"}
+                                    </span>
+                                  </div>
+
+                                  {fileMeta ? (
+                                    <p className="truncate font-mono text-mono-md text-on-surface-variant">
+                                      {fileMeta.name}{" "}
+                                      <span className="tabular-nums">({fileMeta.sizeKb} KB)</span>
+                                      {fileMeta.storageType === "rtdb_compressed" && (
+                                        <span className="mr-2 rounded bg-surface-container px-1.5 py-0.5 font-label text-[10px] text-secondary">
+                                          مضغوطة للمعاينة
+                                        </span>
+                                      )}
+                                    </p>
+                                  ) : (
+                                    <p
+                                      className={`font-body text-body-md ${
+                                        isMissingError
+                                          ? "text-on-error-container"
+                                          : "text-on-surface-variant"
+                                      }`}
+                                    >
+                                      {isMissingError
+                                        ? "لم يتم إرفاق ملف لهذا المستند — اختر صورة أو PDF."
+                                        : "اختر صورة واضحة أو ملف PDF (تُضغط الصور تلقائياً قبل الحفظ)."}
+                                    </p>
+                                  )}
+                                </div>
                               </div>
-                            </div>
 
-                            <div className="flex shrink-0 items-center gap-gutter-xs">
-                              <label className="inline-flex min-h-9 cursor-pointer items-center gap-gutter-xs rounded border border-outline-variant bg-surface-container-lowest px-gutter-md font-label text-label-md text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint">
-                                <span
-                                  className="material-symbols-outlined text-title-md"
-                                  aria-hidden="true"
-                                >
-                                  attach_file
-                                </span>
-                                <span>{fileMeta ? "تغيير الملف" : "اختيار ملف"}</span>
-                                <input
-                                  type="file"
-                                  accept=".pdf,image/png,image/jpeg,image/webp,image/gif"
-                                  onChange={(e) => handleRequiredDocFile(docName, e)}
-                                  className="sr-only"
-                                />
-                              </label>
+                              <div className="flex shrink-0 flex-wrap items-center gap-gutter-xs">
+                                {fileMeta?.previewUrl && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setPreviewModal({
+                                        title: docName,
+                                        name: fileMeta.name,
+                                        url: fileMeta.previewUrl,
+                                        mimeType: fileMeta.mimeType || "image/jpeg",
+                                      })
+                                    }
+                                    className="inline-flex min-h-9 items-center gap-1 rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-sm font-label text-label-md text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint"
+                                  >
+                                    <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                                      visibility
+                                    </span>
+                                    <span>معاينة</span>
+                                  </button>
+                                )}
 
-                              {fileMeta && (
-                                <button
-                                  type="button"
-                                  onClick={() => removeRequiredDocFile(docName)}
-                                  aria-label={`إزالة ملف ${docName}`}
-                                  className="inline-flex h-9 w-9 items-center justify-center rounded border border-outline-variant bg-surface-container-lowest text-error transition-colors duration-state-change hover:bg-error-container"
-                                >
+                                {fileMeta?.base64 && (
+                                  <button
+                                    type="button"
+                                    disabled={isChecking || isProcessing}
+                                    onClick={() => handleRunAiPrecheck(docName)}
+                                    className="inline-flex min-h-9 items-center gap-1 rounded-md border border-primary/30 bg-primary-tint px-gutter-sm font-label text-label-md text-on-primary-tint transition-colors duration-state-change hover:bg-primary hover:text-on-primary disabled:opacity-60"
+                                  >
+                                    <span
+                                      className={`material-symbols-outlined text-title-md ${
+                                        isChecking ? "animate-spin" : ""
+                                      }`}
+                                      aria-hidden="true"
+                                    >
+                                      {isChecking ? "progress_activity" : "auto_awesome"}
+                                    </span>
+                                    <span>{isChecking ? "جارٍ الفحص..." : "فحص ذكي للمستند"}</span>
+                                  </button>
+                                )}
+
+                                <label className="inline-flex min-h-9 cursor-pointer items-center gap-gutter-xs rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-md font-label text-label-md text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint">
                                   <span
                                     className="material-symbols-outlined text-title-md"
                                     aria-hidden="true"
                                   >
-                                    delete
+                                    attach_file
                                   </span>
-                                </button>
-                              )}
+                                  <span>{fileMeta ? "تغيير الملف" : "اختيار ملف"}</span>
+                                  <input
+                                    type="file"
+                                    accept=".pdf,image/png,image/jpeg,image/webp,image/gif"
+                                    disabled={isProcessing}
+                                    onChange={(e) => handleRequiredDocFile(docName, e)}
+                                    className="sr-only"
+                                  />
+                                </label>
+
+                                {fileMeta && (
+                                  <button
+                                    type="button"
+                                    onClick={() => removeRequiredDocFile(docName)}
+                                    aria-label={`إزالة ملف ${docName}`}
+                                    className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-outline-variant bg-surface-container-lowest text-error transition-colors duration-state-change hover:bg-error-container"
+                                  >
+                                    <span
+                                      className="material-symbols-outlined text-title-md"
+                                      aria-hidden="true"
+                                    >
+                                      delete
+                                    </span>
+                                  </button>
+                                )}
+                              </div>
                             </div>
+
+                            {aiResult && aiMeta && (
+                              <div className={`rounded-md border p-gutter-sm ${aiMeta.cls}`}>
+                                <div className="flex flex-wrap items-center justify-between gap-gutter-xs">
+                                  <span className="inline-flex items-center gap-1 font-title text-label-md">
+                                    <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                                      {aiMeta.icon}
+                                    </span>
+                                    نتيجة الفحص الذكي: {aiMeta.label}
+                                  </span>
+                                  <span className="rounded-full bg-surface-container-lowest/80 px-2 py-0.5 font-label text-[10px] text-on-surface">
+                                    فحص استرشادي — الاعتماد النهائي للموظف
+                                  </span>
+                                </div>
+                                {aiResult.summary && (
+                                  <p className="mt-1 font-body text-body-md leading-relaxed">
+                                    {aiResult.summary}
+                                  </p>
+                                )}
+                                {Array.isArray(aiResult.issues) && aiResult.issues.length > 0 && (
+                                  <ul className="mt-1 list-inside list-disc space-y-0.5 font-label text-label-sm">
+                                    {aiResult.issues.map((issue, idx) => (
+                                      <li key={idx}>{issue}</li>
+                                    ))}
+                                  </ul>
+                                )}
+                              </div>
+                            )}
                           </div>
                         );
                       })}
@@ -678,7 +998,7 @@ export default function NewRequest() {
                   <label className="font-title text-title-md text-on-surface">
                     مستندات داعمة إضافية (اختياري — بحد أقصى 5 ملفات)
                   </label>
-                  <label className="flex cursor-pointer flex-col items-center justify-center gap-gutter-xs rounded-md border border-dashed border-outline bg-surface-container-low px-gutter-md py-gutter-lg text-center transition-colors duration-state-change hover:border-primary hover:bg-primary-tint/40">
+                  <label className="flex cursor-pointer flex-col items-center justify-center gap-gutter-xs rounded-lg border border-dashed border-outline bg-surface-container-low px-gutter-md py-gutter-lg text-center transition-colors duration-state-change hover:border-primary hover:bg-primary-tint/40">
                     <span
                       className="material-symbols-outlined text-headline-md text-primary"
                       aria-hidden="true"
@@ -705,8 +1025,9 @@ export default function NewRequest() {
                       shield
                     </span>
                     <span>
-                      في النموذج الأولي تُحفظ أسماء وأحجام المستندات المرفقة فقط دون رفع ملفات
-                      شخصية فعلية حفاظاً على الخصوصية وفق شروط المسابقة.
+                      للتوافق مع خطة Firebase Spark المجانية تُضغط الصور تلقائياً داخل المتصفح وتُحفظ
+                      في مسار منفصل للمعاينة السريعة عند المراجعة. استخدم مستندات تجريبية فقط أثناء
+                      فترة المسابقة.
                     </span>
                   </p>
 
@@ -1000,6 +1321,41 @@ export default function NewRequest() {
           </div>
         )}
       </div>
+
+      <ModalDialog
+        open={Boolean(previewModal)}
+        onClose={() => setPreviewModal(null)}
+        title={previewModal?.title || "معاينة المستند"}
+        subtitle={previewModal?.name || ""}
+        size="lg"
+        footer={
+          <button
+            type="button"
+            onClick={() => setPreviewModal(null)}
+            className="inline-flex min-h-9 items-center rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-md font-label text-label-md text-on-surface hover:bg-surface-container-low"
+          >
+            إغلاق المعاينة
+          </button>
+        }
+      >
+        {previewModal && (
+          <div className="flex justify-center rounded-lg border border-outline-variant bg-surface-container-low p-gutter-sm">
+            {previewModal.mimeType?.includes("pdf") ? (
+              <iframe
+                src={previewModal.url}
+                title={previewModal.title}
+                className="h-[60vh] w-full rounded"
+              />
+            ) : (
+              <img
+                src={previewModal.url}
+                alt={previewModal.title}
+                className="max-h-[65vh] w-auto rounded object-contain"
+              />
+            )}
+          </div>
+        )}
+      </ModalDialog>
     </AppShell>
   );
 }

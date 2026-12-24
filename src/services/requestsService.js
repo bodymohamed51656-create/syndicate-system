@@ -7,21 +7,25 @@ import {
   query,
   ref,
   remove,
+  runTransaction,
   set,
   update,
 } from "firebase/database";
 import { db } from "../config/firebase";
+import { deleteRequestAttachments } from "./attachmentsService";
+import { todayCairoIso } from "../utils/date";
+import { generateSecureDigits } from "../utils/validation";
 
 export const REQUEST_STATUS_META = {
-  draft: { label: "مسودة", cls: "border-slate-200 bg-slate-100 text-slate-700" },
-  pending_review: { label: "قيد المراجعة", cls: "border-blue-200 bg-blue-50 text-blue-700" },
-  needs_info: { label: "مطلوب استكمال", cls: "border-amber-200 bg-amber-50 text-amber-800" },
+  draft: { label: "مسودة", cls: "border-outline-variant bg-surface-container text-on-surface-variant" },
+  pending_review: { label: "قيد المراجعة", cls: "border-primary/25 bg-primary-tint text-on-primary-tint" },
+  needs_info: { label: "مطلوب استكمال", cls: "border-tertiary/30 bg-tertiary-container text-on-tertiary-container" },
   awaiting_payment: {
     label: "بانتظار السداد بالخزينة",
-    cls: "border-indigo-200 bg-indigo-50 text-indigo-700",
+    cls: "border-primary/20 bg-surface-container-high text-primary",
   },
-  issued: { label: "معتمد وصادر", cls: "border-emerald-200 bg-emerald-50 text-emerald-700" },
-  rejected: { label: "مرفوض", cls: "border-rose-200 bg-rose-50 text-rose-700" },
+  issued: { label: "معتمد وصادر", cls: "border-secondary/30 bg-secondary-container text-on-secondary-container" },
+  rejected: { label: "مرفوض", cls: "border-error/30 bg-error-container text-on-error-container" },
 };
 
 export function normalizeAuditLog(raw) {
@@ -120,9 +124,8 @@ export async function getRequestById(reqId) {
 }
 
 function makeReferenceCode() {
-  const year = new Date().getFullYear();
-  const tail = String(Date.now()).slice(-5);
-  return `REQ-${year}-${tail}`;
+  const year = todayCairoIso().slice(0, 4);
+  return `REQ-${year}-${generateSecureDigits(6)}`;
 }
 
 export async function saveEngineerRequest({
@@ -131,15 +134,14 @@ export async function saveEngineerRequest({
   engineer,
   service,
   notes = "",
-  checkedDocs = [],
   attachments = [],
   contactPhone = "",
   deliveryMethod = "branch",
+  aiPrecheck = null,
 }) {
   const now = new Date().toISOString();
   const safeStatus = status === "pending_review" ? "pending_review" : "draft";
 
-  // تأكيد ربط كل مستند مطلوب بملف فعلي قبل الإرسال للمراجعة
   if (safeStatus === "pending_review") {
     const missingDocs = getMissingRequiredDocs(service, attachments);
     if (missingDocs.length > 0) {
@@ -149,11 +151,10 @@ export async function saveEngineerRequest({
     }
   }
 
-  // لا يُسمح باعتبار المستند مؤكداً إلا إذا كان له ملف مربوط فعلياً
-  const verifiedCheckedDocs = (Array.isArray(service?.requiredDocs) ? service.requiredDocs : []).filter(
-    (docName) => attachments.some((att) => att && att.docName === docName && att.name)
+  const requiredDocs = Array.isArray(service?.requiredDocs) ? service.requiredDocs : [];
+  const verifiedCheckedDocs = requiredDocs.filter((docName) =>
+    attachments.some((att) => att && att.docName === docName && att.name)
   );
-  const finalCheckedDocs = verifiedCheckedDocs.length > 0 ? verifiedCheckedDocs : checkedDocs.filter(() => false);
 
   if (existingId) {
     const currentSnap = await get(ref(db, `requests/${existingId}/status`));
@@ -174,13 +175,16 @@ export async function saveEngineerRequest({
       serviceCategory: service.category || "",
       fee: Number(service.fee || 0),
       notes: notes.trim(),
-      checkedDocs: finalCheckedDocs,
+      checkedDocs: verifiedCheckedDocs,
       attachments,
       contactPhone: contactPhone.trim(),
       deliveryMethod,
       status: safeStatus,
       updatedAt: now,
     };
+    if (aiPrecheck && typeof aiPrecheck === "object") {
+      patch.aiPrecheck = aiPrecheck;
+    }
     if (safeStatus === "pending_review") {
       patch.submittedAt = now;
       patch.adminNote = "";
@@ -217,7 +221,7 @@ export async function saveEngineerRequest({
     serviceCategory: service.category || "",
     fee: Number(service.fee || 0),
     notes: notes.trim(),
-    checkedDocs: finalCheckedDocs,
+    checkedDocs: verifiedCheckedDocs,
     attachments,
     contactPhone: contactPhone.trim() || engineer.phone || "",
     deliveryMethod,
@@ -240,12 +244,25 @@ export async function saveEngineerRequest({
     },
   };
 
+  if (aiPrecheck && typeof aiPrecheck === "object") {
+    record.aiPrecheck = aiPrecheck;
+  }
+
   await set(newRef, record);
   return newRef.key;
 }
 
 export async function deleteDraftRequest(reqId) {
+  if (!reqId) throw new Error("معرف الطلب غير صالح.");
+  const statusSnap = await get(ref(db, `requests/${reqId}/status`));
+  if (!statusSnap.exists()) {
+    throw new Error("الطلب غير موجود أو تم حذفه مسبقاً.");
+  }
+  if (statusSnap.val() !== "draft") {
+    throw new Error("لا يمكن حذف إلا المسودات غير المرسلة للمراجعة.");
+  }
   await remove(ref(db, `requests/${reqId}`));
+  await deleteRequestAttachments(reqId).catch(() => {});
 }
 
 export async function adminDecideRequest({
@@ -254,10 +271,13 @@ export async function adminDecideRequest({
   adminNote = "",
   adminName = "مسؤول النقابة",
 }) {
-  // منع اتخاذ قرار ثانٍ على نفس الطلب وهو خارج حالة المراجعة
-  const statusSnap = await get(ref(db, `requests/${reqId}/status`));
-  const currentStatus = statusSnap.exists() ? statusSnap.val() : null;
-  if (currentStatus !== "pending_review") {
+  const statusRef = ref(db, `requests/${reqId}/status`);
+  const tx = await runTransaction(statusRef, (current) => {
+    if (current === "pending_review") return newStatus;
+    return undefined;
+  });
+
+  if (!tx.committed) {
     throw new Error("تم اتخاذ قرار مسبقاً لهذا الطلب ولا يمكن تعديل القرار حالياً.");
   }
 
@@ -270,7 +290,6 @@ export async function adminDecideRequest({
 
   const logKey = push(ref(db, `requests/${reqId}/auditLog`)).key;
   const patch = {
-    [`requests/${reqId}/status`]: newStatus,
     [`requests/${reqId}/adminNote`]: adminNote.trim(),
     [`requests/${reqId}/reviewedBy`]: adminName,
     [`requests/${reqId}/reviewedAt`]: now,

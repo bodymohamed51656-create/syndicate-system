@@ -10,8 +10,7 @@ import {
   update,
 } from "firebase/database";
 import { db } from "../config/firebase";
-
-const todayIso = () => new Date().toISOString().slice(0, 10);
+import { todayCairoIso } from "../utils/date";
 
 export function subscribePublishedNews(callback, onError) {
   const q = query(ref(db, "news"), orderByChild("status"), equalTo("published"));
@@ -22,7 +21,7 @@ export function subscribePublishedNews(callback, onError) {
         callback([]);
         return;
       }
-      const today = todayIso();
+      const today = todayCairoIso();
       const list = Object.entries(snap.val())
         .map(([id, item]) => ({ id, ...item }))
         .filter((item) => !item.expiresAt || item.expiresAt >= today)

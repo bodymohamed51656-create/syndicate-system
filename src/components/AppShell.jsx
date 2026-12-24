@@ -34,6 +34,7 @@ const ADMIN_NAV = [
   { to: "/admin", label: "قائمة عملي", icon: "grid_view", end: true },
   { to: "/admin/requests", label: "الطلبات", icon: "assignment" },
   { to: "/admin/treasury", label: "الخزينة", icon: "schedule" },
+  { to: "/admin/members", label: "الأعضاء والشهادات", icon: "groups" },
   { to: "/admin/news", label: "الأخبار والفعاليات", icon: "newspaper" },
   { to: "/admin/complaints", label: "الشكاوى والمقترحات", icon: "chat_bubble_outline" },
   { to: "/admin/notifications", label: "الإشعارات", icon: "notifications" },
@@ -53,7 +54,6 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
 
   useEffect(() => {
     if (isAdmin || !user?.uid) {
-      setActiveRequestCount(0);
       return undefined;
     }
 
@@ -78,6 +78,7 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [mobileMenuOpen]);
 
+  const displayedActiveCount = isAdmin || !user?.uid ? 0 : activeRequestCount;
   const mobileItems = isAdmin ? ADMIN_NAV.slice(0, 4) : ENGINEER_FLAT_NAV.slice(0, 5);
 
   const handleLogout = async () => {
@@ -87,7 +88,7 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
   };
 
   const renderNavLink = ({ to, label, icon, end, soon, badgeKey }) => {
-    const badgeCount = badgeKey === "activeRequests" ? activeRequestCount : 0;
+    const badgeCount = badgeKey === "activeRequests" ? displayedActiveCount : 0;
 
     return (
       <NavLink

@@ -10,8 +10,9 @@ import {
   update,
 } from "firebase/database";
 import { db } from "../config/firebase";
+import { todayCairoIso } from "../utils/date";
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = todayCairoIso;
 
 const ADMIN_LINK_MAP = {
   "/engineer": "/admin",

@@ -15,6 +15,10 @@ function localVercelApiPlugin(env) {
     configureServer(server) {
       if (env.GEMINI_API_KEY) process.env.GEMINI_API_KEY = env.GEMINI_API_KEY;
       if (env.GEMINI_MODEL) process.env.GEMINI_MODEL = env.GEMINI_MODEL;
+      if (env.FIREBASE_PROJECT_ID) process.env.FIREBASE_PROJECT_ID = env.FIREBASE_PROJECT_ID;
+      if (env.VITE_FIREBASE_PROJECT_ID) {
+        process.env.VITE_FIREBASE_PROJECT_ID = env.VITE_FIREBASE_PROJECT_ID;
+      }
 
       server.middlewares.use(async (req, res, next) => {
         const urlPath = (req.url || "").split("?")[0];

@@ -1,4 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
+import { verifyFirebaseRequest } from "./_auth.js";
+import { checkRateLimit, validateImageMagicBytes } from "./_security.js";
 
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -25,6 +27,19 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
 
+  const authResult = await verifyFirebaseRequest(req);
+  if (!authResult.ok) {
+    return res.status(authResult.status).json({ error: authResult.error });
+  }
+
+  const rate = checkRateLimit(`verify:${authResult.uid}`, { limit: 10, windowMs: 60_000 });
+  if (!rate.allowed) {
+    res.setHeader("Retry-After", String(rate.retryAfterSec));
+    return res.status(429).json({
+      error: `تم تجاوز الحد المسموح لفحص المستندات. يُرجى المحاولة بعد ${rate.retryAfterSec} ثانية.`,
+    });
+  }
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return res.status(500).json({ error: "GEMINI_API_KEY غير مضبوط على السيرفر." });
@@ -49,6 +64,11 @@ export default async function handler(req, res) {
       return res.status(413).json({
         error: "حجم الصورة كبير جداً. يرجى رفع صورة أقل من 3 ميجابايت.",
       });
+    }
+
+    const magicCheck = validateImageMagicBytes(cleanBase64, mimeType);
+    if (!magicCheck.valid) {
+      return res.status(400).json({ error: magicCheck.error });
     }
 
     const ai = new GoogleGenAI({ apiKey });

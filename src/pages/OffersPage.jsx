@@ -7,7 +7,11 @@ function normalizeMedicalItem(raw) {
   const discountVal =
     raw.discountText ||
     raw.discount ||
-    (raw.discountPercent ? `${raw.discountPercent}%` : "خصم نقابي");
+    (raw.discountPercent
+      ? `${raw.discountPercent}%`
+      : raw.discountRate
+      ? `${raw.discountRate}%`
+      : "خصم نقابي");
   return {
     id: `med_${raw.id}`,
     isLegacyMedical: true,

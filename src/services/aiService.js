@@ -1,5 +1,17 @@
 import { get, push, ref, set } from "firebase/database";
-import { db } from "../config/firebase";
+import { auth, db } from "../config/firebase";
+
+async function getAuthHeaders() {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error("يجب تسجيل الدخول أولاً لاستخدام خدمات الذكاء الاصطناعي.");
+  }
+  const idToken = await user.getIdToken();
+  return {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${idToken}`,
+  };
+}
 
 function formatRequiredDocs(requiredDocs) {
   if (!requiredDocs) return "";
@@ -42,12 +54,13 @@ export async function fetchServicesContext() {
 }
 
 /**
- * إرسال سؤال للمساعد النقابي الذكي عبر الوسيط السيرفرلس
+ * إرسال سؤال للمساعد النقابي الذكي عبر الوسيط السيرفرلس المحمي بـ Firebase ID Token
  */
 export async function askSyndicateAssistant({ message, history = [], servicesContext = "" }) {
+  const headers = await getAuthHeaders();
   const res = await fetch("/api/chat", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify({
       message,
       history,
@@ -97,16 +110,17 @@ export async function logAiInteraction({
 }
 
 /**
- * الفحص المبدئي للمستندات في الذاكرة فقط عبر /api/verify-doc
+ * الفحص المبدئي للمستندات في الذاكرة فقط عبر /api/verify-doc المحمي بـ Firebase ID Token
  */
 export async function verifyDocumentPreCheck({
   imageBase64,
   mimeType,
   expectedDocType = "مستند نقابي",
 }) {
+  const headers = await getAuthHeaders();
   const res = await fetch("/api/verify-doc", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify({ imageBase64, mimeType, expectedDocType }),
   });
 

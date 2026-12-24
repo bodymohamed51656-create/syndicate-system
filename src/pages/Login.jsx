@@ -12,7 +12,7 @@ import {
   QrCode,
   ShieldCheck,
 } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { mapAuthError, useAuth } from "../context/AuthContext";
 
 const ENGINEERING_DIVISIONS = [
   "هندسة الحاسبات والاتصالات",
@@ -81,38 +81,13 @@ function resolvePostLoginPath(role, location) {
   return isSafeInternal && rawFrom.startsWith("/engineer") ? rawFrom : "/engineer";
 }
 
-function getArabicAuthError(err) {
-  const code = err?.code || "";
-  switch (code) {
-    case "auth/invalid-credential":
-    case "auth/wrong-password":
-    case "auth/user-not-found":
-      return "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
-    case "auth/invalid-email":
-      return "صيغة البريد الإلكتروني غير صحيحة.";
-    case "auth/email-already-in-use":
-      return "هذا البريد الإلكتروني مسجّل بالفعل — يمكنك تسجيل الدخول.";
-    case "auth/weak-password":
-      return "كلمة المرور ضعيفة؛ يرجى اختيار 8 أحرف على الأقل.";
-    case "auth/operation-not-allowed":
-      return "تسجيل الحسابات الجديدة غير مفعّل حالياً من إعدادات النظام.";
-    case "auth/too-many-requests":
-      return "تم تجاوز عدد المحاولات المسموح بها — حاول مرة أخرى بعد قليل.";
-    case "auth/network-request-failed":
-      return "تعذر الاتصال بالشبكة — تحقق من اتصال الإنترنت وحاول مجدداً.";
-    default:
-      return err?.message || "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.";
-  }
-}
-
 export default function Login() {
   const { user, role, loading: authLoading, login, registerEngineer, resetPassword } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const initialMode = searchParams.get("mode") === "register" ? "register" : "login";
-  const [mode, setMode] = useState(initialMode);
+  const mode = searchParams.get("mode") === "register" ? "register" : "login";
 
   // حقول تسجيل الدخول
   const [loginEmail, setLoginEmail] = useState("");
@@ -131,11 +106,6 @@ export default function Login() {
   const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
-    const paramMode = searchParams.get("mode") === "register" ? "register" : "login";
-    setMode(paramMode);
-  }, [searchParams]);
-
-  useEffect(() => {
     if (!authLoading && user && role) {
       navigate(resolvePostLoginPath(role, location), { replace: true });
     }
@@ -147,7 +117,6 @@ export default function Login() {
   };
 
   const switchTab = (nextMode) => {
-    setMode(nextMode);
     setStatusMessage("");
     setErrorMessage("");
     setSearchParams(nextMode === "register" ? { mode: "register" } : {}, { replace: true });
@@ -172,14 +141,14 @@ export default function Login() {
 
     setSubmitting(true);
     try {
-      const result = await login(email, loginPassword);
+      const result = await login(email, loginPassword, rememberMe);
       const resolvedRole = result?.role || role;
       setStatusMessage("تم التحقق من بيانات العضوية بنجاح. جارٍ تحويلك إلى البوابة...");
       if (resolvedRole) {
         navigate(resolvePostLoginPath(resolvedRole, location), { replace: true });
       }
     } catch (err) {
-      setErrorMessage(getArabicAuthError(err));
+      setErrorMessage(mapAuthError(err));
     } finally {
       setSubmitting(false);
     }
@@ -242,7 +211,7 @@ export default function Login() {
       setStatusMessage("تم إنشاء حساب المهندس بنجاح! جارٍ تحويلك إلى بوابة المهندس...");
       navigate(resolvePostLoginPath("engineer", location), { replace: true });
     } catch (err) {
-      setErrorMessage(getArabicAuthError(err));
+      setErrorMessage(mapAuthError(err));
     } finally {
       setSubmitting(false);
     }
@@ -263,7 +232,7 @@ export default function Login() {
       await resetPassword(email);
       setStatusMessage("تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني المسجّل.");
     } catch (err) {
-      setErrorMessage(getArabicAuthError(err));
+      setErrorMessage(mapAuthError(err));
     } finally {
       setResetting(false);
     }

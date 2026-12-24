@@ -9,6 +9,7 @@ import {
   subscribeServices,
 } from "../services/requestsService";
 import { subscribeMyTreasurySlots } from "../services/treasuryService";
+import { todayCairoIso } from "../utils/date";
 
 const ACTIVE_STATUSES = new Set(["pending_review", "needs_info", "awaiting_payment"]);
 
@@ -82,7 +83,7 @@ function getServiceVisuals(srv) {
 }
 
 function getSubscriptionMeta(profile) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayCairoIso();
   const expiry = profile?.subscriptionExpiry || "";
   const isFlagActive = profile?.subscriptionStatus === "active";
   const isNotExpired = !expiry || expiry >= today;
@@ -286,7 +287,7 @@ export default function EngineerHome() {
     if (profile?.cardCertCode) return profile.cardCertCode;
     const latestIssued = requests.find((r) => r.status === "issued" && r.certCode);
     return latestIssued?.certCode || "";
-  }, [profile?.cardCertCode, requests]);
+  }, [profile, requests]);
 
   const subMeta = useMemo(() => getSubscriptionMeta(profile), [profile]);
 

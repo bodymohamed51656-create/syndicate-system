@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import AppShell from "../components/AppShell";
 import { useAuth } from "../context/AuthContext";
+import { recordSystemAuditSafe } from "../services/auditService";
 import {
   deactivateOffersBatch,
   deleteOfferItem,
@@ -126,7 +127,15 @@ export default function AdminOffersAndJobs() {
     setFeedback({ type: "", text: "" });
     setSaving(true);
     try {
-      await saveOfferItem({ ...offerForm, createdBy: adminName }, editingOfferId);
+      const savedId = await saveOfferItem({ ...offerForm, createdBy: adminName }, editingOfferId);
+      await recordSystemAuditSafe({
+        action: editingOfferId ? "تعديل عرض / خصم" : "إضافة عرض / خصم",
+        entity: "offer",
+        entityId: savedId || editingOfferId || "",
+        summary: `${offerForm.providerName} — ${offerForm.offerTitle}`,
+        actorName: adminName,
+        actorUid: user?.uid || "",
+      });
       setOfferForm(EMPTY_OFFER);
       setEditingOfferId(null);
       setFeedback({ type: "success", text: "تم حفظ العرض بنجاح." });
@@ -140,6 +149,14 @@ export default function AdminOffersAndJobs() {
   const handleStopExpired = async () => {
     try {
       await deactivateOffersBatch(expiredActiveOfferIds);
+      await recordSystemAuditSafe({
+        action: "إيقاف العروض المنتهية جماعياً",
+        entity: "offer",
+        entityId: "batch",
+        summary: `تم إيقاف ${expiredActiveOfferIds.length} عرض منتهي`,
+        actorName: adminName,
+        actorUid: user?.uid || "",
+      });
       setFeedback({
         type: "success",
         text: `تم إيقاف ${expiredActiveOfferIds.length} عرض منتهي الصلاحية.`,
@@ -154,7 +171,15 @@ export default function AdminOffersAndJobs() {
     setFeedback({ type: "", text: "" });
     setSaving(true);
     try {
-      await saveOpportunityItem({ ...jobForm, createdBy: adminName }, editingJobId);
+      const savedId = await saveOpportunityItem({ ...jobForm, createdBy: adminName }, editingJobId);
+      await recordSystemAuditSafe({
+        action: editingJobId ? "تعديل فرصة / تدريب" : "إضافة مسودة فرصة / تدريب",
+        entity: "opportunity",
+        entityId: savedId || editingJobId || "",
+        summary: `${jobForm.title} — ${jobForm.organization}`,
+        actorName: adminName,
+        actorUid: user?.uid || "",
+      });
       setFeedback({
         type: "success",
         text: editingJobId
@@ -173,13 +198,31 @@ export default function AdminOffersAndJobs() {
   const handleDeleteConfirmed = async (kind, id) => {
     try {
       if (kind === "offer") {
+        const target = offers.find((o) => o.id === id);
         await deleteOfferItem(id);
+        await recordSystemAuditSafe({
+          action: "حذف عرض / خصم",
+          entity: "offer",
+          entityId: id,
+          summary: target ? `${target.providerName} — ${target.offerTitle}` : id,
+          actorName: adminName,
+          actorUid: user?.uid || "",
+        });
         if (editingOfferId === id) {
           setEditingOfferId(null);
           setOfferForm(EMPTY_OFFER);
         }
       } else {
+        const target = jobs.find((j) => j.id === id);
         await deleteOpportunityItem(id);
+        await recordSystemAuditSafe({
+          action: "حذف فرصة / تدريب",
+          entity: "opportunity",
+          entityId: id,
+          summary: target?.title || id,
+          actorName: adminName,
+          actorUid: user?.uid || "",
+        });
         if (editingJobId === id) {
           setEditingJobId(null);
           setJobForm(EMPTY_JOB);

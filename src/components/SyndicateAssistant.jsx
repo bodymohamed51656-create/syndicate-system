@@ -6,6 +6,7 @@ import {
   fetchServicesContext,
   logAiInteraction,
 } from "../services/aiService";
+import { detectSensitivePii } from "../utils/piiGuard";
 
 const SCOPES = [
   {
@@ -92,13 +93,34 @@ function getStorageKey(uid) {
   return `naqibi_assistant_threads_${uid || "guest"}`;
 }
 
+function loadThreadsFromStorage(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function nowMs() {
+  return Date.now();
+}
+
+function makeMessageId(prefix) {
+  return `${prefix}-${Date.now()}`;
+}
+
 export default function SyndicateAssistant() {
   const { user, profile } = useAuth();
   const storageKey = getStorageKey(user?.uid);
 
   const [scopeId, setScopeId] = useState(SCOPES[0].id);
-  const [threadId, setThreadId] = useState(() => `t-${Date.now()}`);
-  const [threads, setThreads] = useState([]);
+  const [threadId, setThreadId] = useState(() => makeMessageId("t"));
+  const [threadsState, setThreadsState] = useState(() => ({
+    key: storageKey,
+    items: loadThreadsFromStorage(storageKey),
+  }));
   const [messages, setMessages] = useState([WELCOME_MESSAGE]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -108,7 +130,13 @@ export default function SyndicateAssistant() {
 
   const listRef = useRef(null);
   const activeThreadIdRef = useRef(threadId);
-  activeThreadIdRef.current = threadId;
+
+  useEffect(() => {
+    activeThreadIdRef.current = threadId;
+  }, [threadId]);
+
+  const threads =
+    threadsState.key === storageKey ? threadsState.items : loadThreadsFromStorage(storageKey);
 
   const activeScope = SCOPES.find((s) => s.id === scopeId) || SCOPES[0];
 
@@ -127,23 +155,25 @@ export default function SyndicateAssistant() {
     };
   }, []);
 
-  // تحميل المحادثات السابقة للمستخدم من localStorage
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(storageKey);
-      const parsed = raw ? JSON.parse(raw) : [];
-      setThreads(Array.isArray(parsed) ? parsed : []);
-    } catch {
-      setThreads([]);
-    }
-  }, [storageKey]);
-
   // التمرير التلقائي لآخر رسالة
   useEffect(() => {
     if (listRef.current) {
       listRef.current.scrollTop = listRef.current.scrollHeight;
     }
   }, [messages, sending]);
+
+  const updateThreads = (updater) => {
+    setThreadsState((prev) => {
+      const base = prev.key === storageKey ? prev.items : loadThreadsFromStorage(storageKey);
+      const next = updater(base);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
+      }
+      return { key: storageKey, items: next };
+    });
+  };
 
   const persistThread = (id, scopeObj, updatedMessages) => {
     const cleanMessages = updatedMessages
@@ -162,24 +192,22 @@ export default function SyndicateAssistant() {
       title,
       scopeId: scopeObj.id,
       scopeLabel: scopeObj.label,
-      updatedAt: Date.now(),
+      updatedAt: nowMs(),
       messages: cleanMessages,
     };
 
-    setThreads((prev) => {
-      const next = [record, ...prev.filter((t) => t.id !== id)].slice(0, MAX_THREADS);
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(next));
-      } catch {
-        // تجاهل خطأ امتلاء التخزين المحلي
-      }
-      return next;
-    });
+    updateThreads((prev) => [record, ...prev.filter((t) => t.id !== id)].slice(0, MAX_THREADS));
   };
 
   const sendMessage = async (rawText) => {
     const text = String(rawText || "").trim();
     if (!text || sending) return;
+
+    const piiCheck = detectSensitivePii(text);
+    if (piiCheck.hasPii) {
+      setError(piiCheck.reason);
+      return;
+    }
 
     const currentThreadId = threadId;
     const currentScope = activeScope;
@@ -197,7 +225,7 @@ export default function SyndicateAssistant() {
       .slice(-8)
       .map((m) => ({ role: m.role, text: m.text }));
 
-    const userMsgId = `u-${Date.now()}`;
+    const userMsgId = makeMessageId("u");
     const userMsg = { id: userMsgId, role: "user", text };
     const nextWithUser = [...messages, userMsg];
 
@@ -216,7 +244,7 @@ export default function SyndicateAssistant() {
       });
 
       const modelMsg = {
-        id: `m-${Date.now()}`,
+        id: makeMessageId("m"),
         role: "model",
         text: reply,
         scopeId: currentScope.id,
@@ -258,7 +286,7 @@ export default function SyndicateAssistant() {
   };
 
   const handleReset = () => {
-    const newId = `t-${Date.now()}`;
+    const newId = makeMessageId("t");
     setThreadId(newId);
     setMessages([
       {
@@ -286,6 +314,14 @@ export default function SyndicateAssistant() {
     setInput("");
   };
 
+  const handleDeleteThread = (e, targetId) => {
+    e.stopPropagation();
+    updateThreads((prev) => prev.filter((t) => t.id !== targetId));
+    if (threadId === targetId) {
+      handleReset();
+    }
+  };
+
   const isEmptyChat = messages.length <= 1;
 
   return (
@@ -293,10 +329,158 @@ export default function SyndicateAssistant() {
       dir="rtl"
       className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start font-body text-on-surface"
     >
-      
+      {/* Assistant Sidebar: Scopes, Saved Threads & Privacy (4 cols) */}
+      <aside className="order-2 lg:order-1 lg:col-span-4 flex flex-col gap-gutter-md">
+        {/* Scope Selector Card */}
+        <section
+          aria-label="نطاق المساعد الذكي"
+          className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm"
+        >
+          <div className="mb-gutter-md flex flex-col gap-gutter-xs">
+            <h2 className="font-headline text-title-md text-on-surface">
+              اختر نطاق الاستفسار
+            </h2>
+            <p className="font-body text-body-md text-on-surface-variant">
+              تتكيف الاقتراحات والروابط المرفقة تلقائياً حسب اختيارك.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-gutter-xs">
+            {SCOPES.map((scope) => {
+              const active = scope.id === scopeId;
+              return (
+                <button
+                  key={scope.id}
+                  type="button"
+                  onClick={() => setScopeId(scope.id)}
+                  className={`flex items-center gap-gutter-sm rounded-lg border px-gutter-md py-gutter-sm text-right transition-colors duration-state-change ${
+                    active
+                      ? "border-primary bg-primary-tint text-on-primary-tint"
+                      : "border-outline-variant/70 bg-surface-container-low/40 text-on-surface hover:border-primary/50 hover:bg-surface-container-low"
+                  }`}
+                >
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${
+                      active
+                        ? "bg-primary text-on-primary"
+                        : "bg-surface-container-lowest text-on-surface-variant border border-outline-variant/70"
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                      {scope.icon}
+                    </span>
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-label text-label-lg">
+                    {scope.label}
+                  </span>
+                  {active && (
+                    <span className="material-symbols-outlined shrink-0 text-title-md text-primary" aria-hidden="true">
+                      check_circle
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Recent Threads Card */}
+        <section
+          aria-label="المحادثات المحفوظة"
+          className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm"
+        >
+          <div className="mb-gutter-md flex items-center justify-between gap-gutter-sm">
+            <h2 className="font-headline text-title-md text-on-surface">
+              المحادثات الأخيرة
+            </h2>
+            <span className="tabular-nums rounded-full bg-surface-container px-gutter-sm py-0.5 font-label text-label-sm text-on-surface-variant">
+              {threads.length}/{MAX_THREADS}
+            </span>
+          </div>
+
+          {threads.length === 0 ? (
+            <p className="rounded-md border border-dashed border-outline-variant bg-surface-container-low/50 p-gutter-md text-center font-body text-body-md text-on-surface-variant">
+              تُحفظ آخر {MAX_THREADS} محادثات محلياً على جهازك لسهولة الرجوع إليها.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-gutter-xs">
+              {threads.map((thread) => {
+                const isCurrent = thread.id === threadId;
+                return (
+                  <li key={thread.id}>
+                    <div
+                      className={`group flex items-center gap-gutter-xs rounded-lg border px-gutter-sm py-gutter-xs transition-colors duration-state-change ${
+                        isCurrent
+                          ? "border-primary bg-primary-tint/60"
+                          : "border-outline-variant/70 bg-surface-container-low/30 hover:border-primary/40 hover:bg-surface-container-low"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        disabled={sending}
+                        onClick={() => handleLoadThread(thread)}
+                        className="flex min-w-0 flex-1 flex-col gap-0.5 py-1 text-right disabled:opacity-60"
+                      >
+                        <span className="truncate font-label text-label-lg text-on-surface">
+                          {thread.title}
+                        </span>
+                        <span className="flex items-center gap-gutter-xs font-label text-label-sm text-on-surface-variant">
+                          <span className="truncate">{thread.scopeLabel || "عام"}</span>
+                          <span aria-hidden="true">•</span>
+                          <span className="shrink-0">{formatRelativeTime(thread.updatedAt)}</span>
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={sending}
+                        onClick={(e) => handleDeleteThread(e, thread.id)}
+                        aria-label={`حذف محادثة ${thread.title}`}
+                        title="حذف المحادثة"
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-on-surface-variant transition-colors duration-state-change hover:bg-error-container hover:text-on-error-container disabled:opacity-40"
+                      >
+                        <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                          delete
+                        </span>
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        {/* Responsible AI & Privacy Card */}
+        <section
+          aria-label="إرشادات الخصوصية والاستخدام المسؤول"
+          className="rounded-xl border border-secondary/25 bg-secondary-container/35 p-gutter-md"
+        >
+          <div className="flex items-start gap-gutter-sm">
+            <span
+              className="material-symbols-outlined mt-0.5 shrink-0 text-title-lg text-secondary"
+              aria-hidden="true"
+            >
+              shield
+            </span>
+            <div className="flex flex-col gap-gutter-xs">
+              <p className="font-title text-label-lg text-on-secondary-container">
+                الخصوصية والاستخدام المسؤول
+              </p>
+              <p className="font-body text-body-md leading-relaxed text-on-surface-variant">
+                الإجابات استرشادية فقط وتعتمد على دليل خدمات النقابة. يُرجى{" "}
+                <strong className="font-semibold text-on-surface">
+                  عدم إدخال الرقم القومي أو كلمات المرور
+                </strong>{" "}
+                أو أي بيانات شخصية حساسة داخل المحادثة.
+              </p>
+            </div>
+          </div>
+        </section>
+      </aside>
 
       {/* Main Chat Thread & Composer (8 cols) */}
-      <section className="order-1 lg:order-2 lg:col-span-8 rounded-lg bg-surface-container-lowest border border-outline-variant flex flex-col h-[calc(100vh-10rem)] min-h-[600px] max-h-[760px]">
+      <section className="order-1 lg:order-2 lg:col-span-8 rounded-xl bg-surface-container-lowest border border-outline-variant shadow-sm flex flex-col h-[calc(100vh-10rem)] min-h-[600px] max-h-[760px]">
         {/* Chat Header */}
         <div className="p-gutter-lg border-b border-outline-variant flex flex-wrap items-center justify-between gap-gutter-md shrink-0">
           <div className="flex items-center gap-gutter-md min-w-0">

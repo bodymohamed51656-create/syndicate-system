@@ -1,18 +1,24 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
+  browserLocalPersistence,
+  browserSessionPersistence,
   createUserWithEmailAndPassword,
+  deleteUser,
   onAuthStateChanged,
   sendPasswordResetEmail,
+  setPersistence,
   signInWithEmailAndPassword,
   signOut,
   updateProfile,
 } from "firebase/auth";
-import { get, ref, set } from "firebase/database";
+import { get, onValue, ref, set } from "firebase/database";
 import { auth, db } from "../config/firebase";
 
 const AuthContext = createContext(null);
 
-export function mapAuthError(code) {
+// eslint-disable-next-line react-refresh/only-export-components
+export function mapAuthError(codeOrErr) {
+  const code = typeof codeOrErr === "string" ? codeOrErr : codeOrErr?.code || "";
   switch (code) {
     case "auth/invalid-credential":
     case "auth/user-not-found":
@@ -21,36 +27,53 @@ export function mapAuthError(code) {
     case "auth/invalid-email":
       return "صيغة البريد الإلكتروني غير صحيحة.";
     case "auth/email-already-in-use":
-      return "هذا البريد الإلكتروني مسجل بالفعل — استخدم تبويب تسجيل الدخول.";
+      return "هذا البريد الإلكتروني مسجل بالفعل — يمكنك تسجيل الدخول.";
     case "auth/weak-password":
-      return "كلمة المرور ضعيفة؛ استخدم 6 أحرف على الأقل.";
+      return "كلمة المرور ضعيفة؛ يرجى اختيار 8 أحرف على الأقل.";
     case "auth/too-many-requests":
       return "تم إيقاف المحاولات مؤقتاً لكثرة المحاولات الخاطئة؛ انتظر قليلاً وحاول مجدداً.";
     case "auth/network-request-failed":
       return "تعذر الاتصال بالإنترنت. تحقق من الشبكة وحاول مرة أخرى.";
     case "auth/operation-not-allowed":
-      return "تسجيل الدخول بالبريد الإلكتروني غير مفعّل في Firebase Console بعد.";
+      return "تسجيل الحسابات أو الدخول بالبريد الإلكتروني غير مفعّل في Firebase Console بعد.";
     default:
-      return "حدث خطأ غير متوقع أثناء المصادقة. حاول مرة أخرى.";
+      return (typeof codeOrErr === "object" && codeOrErr?.message) || "حدث خطأ غير متوقع أثناء المصادقة. حاول مرة أخرى.";
   }
 }
 
 async function resolveUserRoleAndProfile(firebaseUser) {
   const adminSnap = await get(ref(db, `admins/${firebaseUser.uid}`));
-  if (adminSnap.exists() && adminSnap.val() === true) {
-    return {
-      role: "admin",
-      profile: {
-        id: firebaseUser.uid,
-        fullName: firebaseUser.displayName || "مسؤول النقابة",
-        email: firebaseUser.email,
-      },
-    };
+  if (adminSnap.exists()) {
+    const adminVal = adminSnap.val();
+    const isLegacyBool = adminVal === true;
+    const isRoleObj = adminVal && typeof adminVal === "object" && typeof adminVal.role === "string";
+
+    if (isLegacyBool || isRoleObj) {
+      const adminRole = isLegacyBool ? "super_admin" : adminVal.role;
+      const allowedCommittees = isLegacyBool
+        ? null
+        : adminVal.committees && typeof adminVal.committees === "object"
+        ? Object.keys(adminVal.committees).filter((k) => Boolean(adminVal.committees[k]))
+        : [];
+
+      return {
+        role: "admin",
+        adminRole,
+        allowedCommittees,
+        profile: {
+          id: firebaseUser.uid,
+          fullName: (isRoleObj && adminVal.fullName) || firebaseUser.displayName || "مسؤول النقابة",
+          email: firebaseUser.email,
+        },
+      };
+    }
   }
 
   const engSnap = await get(ref(db, `engineers/${firebaseUser.uid}`));
   return {
     role: "engineer",
+    adminRole: null,
+    allowedCommittees: null,
     profile: engSnap.exists() ? engSnap.val() : null,
   };
 }
@@ -58,45 +81,113 @@ async function resolveUserRoleAndProfile(firebaseUser) {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [role, setRole] = useState(null);
+  const [adminRole, setAdminRole] = useState(null);
+  const [allowedCommittees, setAllowedCommittees] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState("");
+  const profileUnsubRef = useRef(null);
 
-  useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (!firebaseUser) {
-        setUser(null);
-        setRole(null);
-        setProfile(null);
-        setLoading(false);
-        return;
-      }
+  const clearProfileListener = useCallback(() => {
+    if (profileUnsubRef.current) {
+      profileUnsubRef.current();
+      profileUnsubRef.current = null;
+    }
+  }, []);
 
+  const attachEngineerProfileListener = useCallback(
+    (uid) => {
+      clearProfileListener();
+      profileUnsubRef.current = onValue(
+        ref(db, `engineers/${uid}`),
+        (snap) => {
+          if (snap.exists()) {
+            setProfile(snap.val());
+          }
+        },
+        (err) => {
+          console.warn("Live engineer profile listener failed:", err);
+        }
+      );
+    },
+    [clearProfileListener]
+  );
+
+  const loadRoleForUser = useCallback(
+    async (firebaseUser) => {
       setLoading(true);
+      setAuthError("");
       try {
         const resolved = await resolveUserRoleAndProfile(firebaseUser);
         setUser(firebaseUser);
         setRole(resolved.role);
+        setAdminRole(resolved.adminRole);
+        setAllowedCommittees(resolved.allowedCommittees);
         setProfile(resolved.profile);
+        if (resolved.role === "engineer") {
+          attachEngineerProfileListener(firebaseUser.uid);
+        } else {
+          clearProfileListener();
+        }
+        return resolved;
       } catch (err) {
         console.error("Auth role check failed:", err);
+        clearProfileListener();
         setUser(firebaseUser);
-        setRole("engineer");
+        setRole(null);
+        setAdminRole(null);
+        setAllowedCommittees(null);
         setProfile(null);
+        setAuthError(
+          "تعذر التحقق من صلاحيات الحساب بسبب خطأ في الاتصال بقاعدة البيانات. يرجى إعادة المحاولة."
+        );
+        return null;
       } finally {
         setLoading(false);
       }
+    },
+    [attachEngineerProfileListener, clearProfileListener]
+  );
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (!firebaseUser) {
+        clearProfileListener();
+        setUser(null);
+        setRole(null);
+        setAdminRole(null);
+        setAllowedCommittees(null);
+        setProfile(null);
+        setAuthError("");
+        setLoading(false);
+        return;
+      }
+
+      await loadRoleForUser(firebaseUser);
     });
 
-    return () => unsub();
-  }, []);
+    return () => {
+      unsub();
+      clearProfileListener();
+    };
+  }, [clearProfileListener, loadRoleForUser]);
 
-  const login = async (email, password) => {
+  const retryProfileLoad = useCallback(async () => {
+    if (!auth.currentUser) return null;
+    return loadRoleForUser(auth.currentUser);
+  }, [loadRoleForUser]);
+
+  const login = async (email, password, rememberMe = true) => {
+    await setPersistence(
+      auth,
+      rememberMe ? browserLocalPersistence : browserSessionPersistence
+    );
     const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
-    const resolved = await resolveUserRoleAndProfile(cred.user);
-    setUser(cred.user);
-    setRole(resolved.role);
-    setProfile(resolved.profile);
-    return resolved.role;
+    const resolved = await loadRoleForUser(cred.user);
+    if (!resolved) {
+      throw new Error("تعذر التحقق من صلاحيات الحساب حالياً. حاول مرة أخرى.");
+    }
+    return resolved;
   };
 
   const registerEngineer = async ({
@@ -114,8 +205,6 @@ export function AuthProvider({ children }) {
     const formattedName = cleanName.startsWith("م/") ? cleanName : `م/ ${cleanName}`;
 
     const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
-    await updateProfile(cred.user, { displayName: formattedName });
-
     const newEngineer = {
       id: cred.user.uid,
       syndicateId: syndicateId.trim(),
@@ -131,10 +220,21 @@ export function AuthProvider({ children }) {
       createdAt: new Date().toISOString(),
     };
 
-    await set(ref(db, `engineers/${cred.user.uid}`), newEngineer);
+    try {
+      await updateProfile(cred.user, { displayName: formattedName });
+      await set(ref(db, `engineers/${cred.user.uid}`), newEngineer);
+    } catch (writeErr) {
+      await deleteUser(cred.user).catch(() => {});
+      throw writeErr;
+    }
+
     setUser(cred.user);
     setRole("engineer");
+    setAdminRole(null);
+    setAllowedCommittees(null);
     setProfile(newEngineer);
+    setAuthError("");
+    attachEngineerProfileListener(cred.user.uid);
     return newEngineer;
   };
 
@@ -143,18 +243,36 @@ export function AuthProvider({ children }) {
   };
 
   const logout = async () => {
+    clearProfileListener();
+    setAuthError("");
+    setAdminRole(null);
+    setAllowedCommittees(null);
     await signOut(auth);
   };
 
   return (
     <AuthContext.Provider
-      value={{ user, role, profile, loading, login, registerEngineer, resetPassword, logout }}
+      value={{
+        user,
+        role,
+        adminRole,
+        allowedCommittees,
+        profile,
+        loading,
+        authError,
+        retryProfileLoad,
+        login,
+        registerEngineer,
+        resetPassword,
+        logout,
+      }}
     >
       {children}
     </AuthContext.Provider>
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be used inside AuthProvider");

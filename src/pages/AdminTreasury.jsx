@@ -1,18 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  AlertTriangle,
-  Banknote,
-  Calendar,
-  CheckCircle2,
-  ExternalLink,
-  Loader2,
-  QrCode,
-  Ticket,
-  X,
-} from "lucide-react";
 import AppShell from "../components/AppShell";
+import FeedbackBanner from "../components/ui/FeedbackBanner";
+import ModalDialog from "../components/ui/ModalDialog";
 import { useAuth } from "../context/AuthContext";
+import { recordSystemAuditSafe } from "../services/auditService";
 import { oneYearFromNowIso } from "../services/certificatesService";
 import { sendNotification } from "../services/notificationsService";
 import {
@@ -20,8 +12,8 @@ import {
   confirmTreasuryPaymentAndIssue,
   subscribeAllTreasurySlots,
 } from "../services/treasuryService";
-
-const todayIso = () => new Date().toISOString().slice(0, 10);
+import { todayCairoIso } from "../utils/date";
+import { generateSecureDigits } from "../utils/validation";
 
 export default function AdminTreasury() {
   const { user, profile } = useAuth();
@@ -51,7 +43,6 @@ export default function AdminTreasury() {
     return () => unsub();
   }, []);
 
-  // Compute sequential daily queue numbers (#1, #2...) for non-cancelled bookings
   const enrichedSlots = useMemo(() => {
     const counters = {};
     return slots.map((slot) => {
@@ -83,7 +74,7 @@ export default function AdminTreasury() {
 
   const openPaymentModal = (slot) => {
     setActiveSlot(slot);
-    setReceiptNumber(`RCP-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`);
+    setReceiptNumber(`RCP-${todayCairoIso().slice(0, 4)}-${generateSecureDigits(4)}`);
     setActivateSub(true);
     setSubExpiry(oneYearFromNowIso());
     setFeedback({ type: "", text: "" });
@@ -118,6 +109,15 @@ export default function AdminTreasury() {
         }
       }
 
+      await recordSystemAuditSafe({
+        action: "تأكيد سداد بالخزينة وإصدار شهادة",
+        entity: "treasury",
+        entityId: activeSlot.id,
+        summary: `${activeSlot.engineerName} — إيصال ${res.receiptNumber} (${res.certCode})`,
+        actorName: adminName,
+        actorUid: user?.uid || "",
+      });
+
       setActiveSlot(null);
       setFeedback({
         type: "success",
@@ -133,7 +133,18 @@ export default function AdminTreasury() {
   const handleCancel = async (slotId) => {
     try {
       await cancelTreasurySlot(slotId);
-      setFeedback({ type: "success", text: "تم إلغاء الحجز." });
+      const targetSlot = slots.find((s) => s.id === slotId);
+      await recordSystemAuditSafe({
+        action: "إلغاء موعد خزينة",
+        entity: "treasury",
+        entityId: slotId,
+        summary: targetSlot
+          ? `${targetSlot.engineerName || "—"} — ${targetSlot.date || ""}`
+          : slotId,
+        actorName: adminName,
+        actorUid: user?.uid || "",
+      });
+      setFeedback({ type: "success", text: "تم إلغاء الحجز بنجاح." });
     } catch (err) {
       setFeedback({ type: "error", text: `تعذر الإلغاء: ${err.message}` });
     }
@@ -142,47 +153,49 @@ export default function AdminTreasury() {
   return (
     <AppShell
       title="مواعيد الخزينة وإصدار الشهادات"
-      subtitle="إدارة الأدوار، تأكيد السداد، وتفعيل البطاقة الرقمية برمز QR"
+      subtitle="إدارة الأدوار، تأكيد السداد بعملية ذرّية، وتفعيل البطاقة الرقمية برمز QR"
     >
-      <div className="space-y-5">
+      <div className="flex flex-col gap-gutter-md font-body text-on-surface">
         {/* Metrics */}
-        <div className="grid grid-cols-3 gap-3">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <p className="text-xs font-semibold text-slate-500">بانتظار السداد</p>
-            <p className="tabular-nums mt-1 text-2xl font-extrabold text-indigo-700">
+        <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-3">
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm">
+            <p className="font-label text-label-md text-on-surface-variant">بانتظار السداد</p>
+            <p className="tabular-nums mt-1 font-headline text-headline-lg text-primary">
               {stats.booked}
             </p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <p className="text-xs font-semibold text-slate-500">تم السداد والإصدار</p>
-            <p className="tabular-nums mt-1 text-2xl font-extrabold text-emerald-700">
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm">
+            <p className="font-label text-label-md text-on-surface-variant">تم السداد والإصدار</p>
+            <p className="tabular-nums mt-1 font-headline text-headline-lg text-secondary">
               {stats.paid}
             </p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <p className="text-xs font-semibold text-slate-500">إجمالي المحصّل</p>
-            <p className="tabular-nums mt-1 text-2xl font-extrabold text-slate-900">
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm">
+            <p className="font-label text-label-md text-on-surface-variant">إجمالي المحصّل</p>
+            <p className="tabular-nums mt-1 font-headline text-headline-lg text-on-surface">
               {stats.revenue} ج
             </p>
           </div>
         </div>
 
         {/* Date Filter */}
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
-            <Calendar className="h-4 w-4 text-blue-700" aria-hidden="true" />
-            تصفية بالتاريخ:
+        <div className="flex flex-wrap items-center gap-gutter-sm rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-md shadow-sm">
+          <div className="flex items-center gap-gutter-xs font-label text-label-lg text-on-surface">
+            <span className="material-symbols-outlined text-title-md text-primary" aria-hidden="true">
+              calendar_month
+            </span>
+            <span>تصفية بالتاريخ:</span>
           </div>
           <input
             type="date"
             value={dateFilter}
             onChange={(e) => setDateFilter(e.target.value)}
-            className="tabular-nums rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-1.5 text-xs font-bold outline-none focus:border-blue-600 focus:bg-white"
+            className="tabular-nums rounded-md border border-outline-variant bg-surface px-gutter-sm py-1.5 font-label text-label-md text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
           <button
             type="button"
-            onClick={() => setDateFilter(todayIso())}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            onClick={() => setDateFilter(todayCairoIso())}
+            className="rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-md py-1.5 font-label text-label-md text-on-surface transition-colors duration-state-change hover:bg-surface-container-low"
           >
             اليوم
           </button>
@@ -190,122 +203,127 @@ export default function AdminTreasury() {
             <button
               type="button"
               onClick={() => setDateFilter("")}
-              className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700"
+              className="rounded-md border border-primary/25 bg-primary-tint px-gutter-md py-1.5 font-label text-label-md text-on-primary-tint"
             >
               عرض جميع الأيام
             </button>
           )}
         </div>
 
-        {feedback.text && (
-          <div
-            className={`flex items-start gap-2 rounded-xl border p-3 text-xs font-bold ${
-              feedback.type === "error"
-                ? "border-rose-200 bg-rose-50 text-rose-800"
-                : "border-emerald-200 bg-emerald-50 text-emerald-800"
-            }`}
-          >
-            {feedback.type === "error" ? (
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            ) : (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            )}
-            <span>{feedback.text}</span>
-          </div>
-        )}
+        <FeedbackBanner
+          type={feedback.type || "info"}
+          message={feedback.text}
+          onDismiss={() => setFeedback({ type: "", text: "" })}
+        />
 
-        {/* Table / Cards */}
+        {/* Table */}
         {loading ? (
-          <div className="flex justify-center rounded-2xl border border-slate-200 bg-white py-20">
-            <Loader2 className="h-6 w-6 animate-spin text-blue-700" aria-hidden="true" />
+          <div className="flex justify-center rounded-xl border border-outline-variant bg-surface-container-lowest py-20 shadow-sm">
+            <span
+              className="material-symbols-outlined animate-spin text-headline-md text-primary"
+              aria-hidden="true"
+            >
+              progress_activity
+            </span>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
-            <Ticket className="mx-auto h-9 w-9 text-slate-400" aria-hidden="true" />
-            <p className="mt-3 text-sm font-bold text-slate-800">لا توجد حجوزات خزينة مطابقة</p>
-            <p className="mt-1 text-xs text-slate-500">
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center shadow-sm">
+            <span
+              className="material-symbols-outlined text-headline-lg text-outline"
+              aria-hidden="true"
+            >
+              confirmation_number
+            </span>
+            <p className="mt-gutter-sm font-headline text-title-md text-on-surface">
+              لا توجد حجوزات خزينة مطابقة
+            </p>
+            <p className="mt-gutter-xs font-body text-body-md text-on-surface-variant">
               عندما يعتمد الموظف طلباً ويحجز المهندس موعداً للخزينة سيظهر هنا تلقائياً بترتيب الدور.
             </p>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <div className="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-sm">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-right text-xs">
-                <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+              <table className="w-full min-w-[780px] border-collapse text-right font-body text-body-md">
+                <thead className="border-b border-outline-variant bg-surface-container-low font-label text-label-md text-on-surface-variant">
                   <tr>
-                    <th className="px-4 py-3 font-extrabold">الدور</th>
-                    <th className="px-4 py-3 font-extrabold">المهندس / القيد</th>
-                    <th className="px-4 py-3 font-extrabold">الخدمة</th>
-                    <th className="px-4 py-3 font-extrabold">الموعد</th>
-                    <th className="px-4 py-3 font-extrabold">الرسوم</th>
-                    <th className="px-4 py-3 font-extrabold">الحالة</th>
-                    <th className="px-4 py-3 font-extrabold">الإجراء</th>
+                    <th className="px-gutter-md py-gutter-sm font-semibold">الدور</th>
+                    <th className="px-gutter-md py-gutter-sm font-semibold">المهندس / القيد</th>
+                    <th className="px-gutter-md py-gutter-sm font-semibold">الخدمة</th>
+                    <th className="px-gutter-md py-gutter-sm font-semibold">الموعد</th>
+                    <th className="px-gutter-md py-gutter-sm font-semibold">الرسوم</th>
+                    <th className="px-gutter-md py-gutter-sm font-semibold">الحالة</th>
+                    <th className="px-gutter-md py-gutter-sm font-semibold">الإجراء</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-outline-variant/60">
                   {filtered.map((slot) => (
-                    <tr key={slot.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3">
-                        <p className="tabular-nums font-extrabold text-slate-900">
+                    <tr key={slot.id} className="transition-colors hover:bg-surface-container-low/40">
+                      <td className="px-gutter-md py-gutter-sm">
+                        <p className="tabular-nums font-title text-body-md font-bold text-on-surface">
                           {slot.queueNum ? `#${slot.queueNum}` : "—"}
                         </p>
-                        <p dir="ltr" className="text-right font-mono text-[10px] font-bold text-slate-500">
+                        <p dir="ltr" className="text-right font-mono text-[11px] font-semibold text-on-surface-variant">
                           {slot.ticketCode || slot.queueNumber || "—"}
                         </p>
                       </td>
-                      <td className="px-4 py-3">
-                        <p className="font-extrabold text-slate-900">{slot.engineerName || "—"}</p>
-                        <p className="tabular-nums text-[11px] font-semibold text-slate-500">
+                      <td className="px-gutter-md py-gutter-sm">
+                        <p className="font-title text-body-md text-on-surface">{slot.engineerName || "—"}</p>
+                        <p className="tabular-nums font-label text-label-sm text-on-surface-variant">
                           قيد: {slot.syndicateId || "—"}
                         </p>
                       </td>
-                      <td className="px-4 py-3 font-bold text-slate-800">
+                      <td className="px-gutter-md py-gutter-sm font-label text-label-lg text-on-surface">
                         {slot.serviceTitle || "خدمة نقابية"}
                       </td>
-                      <td className="tabular-nums px-4 py-3">
-                        <p className="font-bold text-slate-800">{slot.date || "—"}</p>
-                        <p className="text-[11px] text-slate-500">{slot.timeSlot || slot.slot || "—"}</p>
+                      <td className="tabular-nums px-gutter-md py-gutter-sm">
+                        <p className="font-label text-label-md text-on-surface">{slot.date || "—"}</p>
+                        <p className="font-label text-label-sm text-on-surface-variant">
+                          {slot.timeSlot || slot.slot || "—"}
+                        </p>
                       </td>
-                      <td className="tabular-nums px-4 py-3 font-extrabold text-slate-900">
+                      <td className="tabular-nums px-gutter-md py-gutter-sm font-title text-body-md font-bold text-on-surface">
                         {Number(slot.fee || 0)} ج
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-gutter-md py-gutter-sm">
                         {slot.status === "paid" ? (
                           <div>
-                            <span className="inline-block rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                            <span className="inline-block rounded-full border border-secondary/30 bg-secondary-container px-2.5 py-0.5 font-label text-label-sm text-on-secondary-container">
                               مدفوع وصادر
                             </span>
                             {slot.receiptNumber && (
-                              <p className="mt-0.5 font-mono text-[10px] text-slate-500">
+                              <p dir="ltr" className="mt-0.5 text-right font-mono text-[11px] text-on-surface-variant">
                                 {slot.receiptNumber}
                               </p>
                             )}
                           </div>
                         ) : slot.status === "cancelled" ? (
-                          <span className="inline-block rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-600">
+                          <span className="inline-block rounded-full border border-outline-variant bg-surface-container px-2.5 py-0.5 font-label text-label-sm text-on-surface-variant">
                             ملغي
                           </span>
                         ) : (
-                          <span className="inline-block rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                          <span className="inline-block rounded-full border border-primary/25 bg-primary-tint px-2.5 py-0.5 font-label text-label-sm text-on-primary-tint">
                             محجوز
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-gutter-md py-gutter-sm">
                         {slot.status === "booked" ? (
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-gutter-xs">
                             <button
                               type="button"
                               onClick={() => openPaymentModal(slot)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-800"
+                              className="inline-flex min-h-8 items-center gap-1 rounded-md bg-secondary px-gutter-sm font-label text-label-md text-on-secondary transition-opacity hover:opacity-95"
                             >
-                              <Banknote className="h-3.5 w-3.5" aria-hidden="true" />
-                              تأكيد السداد وإصدار QR
+                              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                                payments
+                              </span>
+                              <span>تأكيد السداد وإصدار QR</span>
                             </button>
                             <button
                               type="button"
                               onClick={() => handleCancel(slot.id)}
-                              className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-1.5 text-[11px] font-bold text-rose-700 hover:bg-rose-100"
+                              className="inline-flex min-h-8 items-center rounded-md border border-error/40 bg-error-container px-gutter-sm font-label text-label-md text-on-error-container transition-opacity hover:opacity-90"
                             >
                               إلغاء
                             </button>
@@ -313,14 +331,15 @@ export default function AdminTreasury() {
                         ) : slot.certCode ? (
                           <Link
                             to={`/verify/${encodeURIComponent(slot.certCode)}`}
-                            className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-blue-700 underline underline-offset-4"
+                            className="inline-flex items-center gap-1 font-mono text-mono-md font-bold text-primary underline underline-offset-4"
                           >
-                            <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
-                            {slot.certCode}
-                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                              qr_code_2
+                            </span>
+                            <span>{slot.certCode}</span>
                           </Link>
                         ) : (
-                          <span className="text-slate-400">—</span>
+                          <span className="text-on-surface-variant">—</span>
                         )}
                       </td>
                     </tr>
@@ -333,105 +352,87 @@ export default function AdminTreasury() {
       </div>
 
       {/* Payment Settlement Modal */}
-      {activeSlot && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
-          onClick={() => setActiveSlot(null)}
-        >
-          <div
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
-              <div>
-                <h2 className="text-base font-extrabold text-slate-900">
-                  تأكيد السداد وإصدار الوثيقة
-                </h2>
-                <p className="mt-0.5 text-xs text-slate-600">
-                  {activeSlot.engineerName} — {activeSlot.serviceTitle}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveSlot(null)}
-                aria-label="إغلاق النافذة"
-                className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
+      <ModalDialog
+        open={Boolean(activeSlot)}
+        onClose={() => !busy && setActiveSlot(null)}
+        title="تأكيد السداد وإصدار الوثيقة"
+        subtitle={activeSlot ? `${activeSlot.engineerName} — ${activeSlot.serviceTitle}` : ""}
+        size="md"
+      >
+        {activeSlot && (
+          <form onSubmit={handleConfirmPayment} className="flex flex-col gap-gutter-md">
+            <div className="rounded-lg border border-secondary/30 bg-secondary-container/55 p-gutter-md">
+              <p className="font-label text-label-md text-on-secondary-container">
+                المبلغ المستحق تحصيله بالخزينة:
+              </p>
+              <p className="tabular-nums mt-0.5 font-headline text-headline-md text-on-secondary-container">
+                {Number(activeSlot.fee || 0)} جنيه
+              </p>
             </div>
 
-            <form onSubmit={handleConfirmPayment} className="mt-4 space-y-3.5">
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs">
-                <p className="font-semibold text-emerald-800">المبلغ المستحق تحصيله بالخزينة:</p>
-                <p className="tabular-nums mt-0.5 text-xl font-extrabold text-emerald-900">
-                  {Number(activeSlot.fee || 0)} جنيه
-                </p>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="receipt-num"
-                  className="mb-1 block text-xs font-bold text-slate-700"
-                >
-                  رقم الإيصال المالي
-                </label>
-                <input
-                  id="receipt-num"
-                  type="text"
-                  dir="ltr"
-                  required
-                  value={receiptNumber}
-                  onChange={(e) => setReceiptNumber(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-left font-mono text-sm font-bold outline-none focus:border-emerald-600 focus:bg-white"
-                />
-              </div>
-
-              <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs font-bold text-slate-800">
-                <input
-                  type="checkbox"
-                  checked={activateSub}
-                  onChange={(e) => setActivateSub(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600"
-                />
-                <span>
-                  تفعيل اشتراك المهندس وتحديث كود QR على الكارنيه الرقمي تلقائياً
-                </span>
-              </label>
-
-              <div>
-                <label
-                  htmlFor="cert-expiry"
-                  className="mb-1 block text-xs font-bold text-slate-700"
-                >
-                  صلاحية الوثيقة / الاشتراك حتى
-                </label>
-                <input
-                  id="cert-expiry"
-                  type="date"
-                  required
-                  value={subExpiry}
-                  onChange={(e) => setSubExpiry(e.target.value)}
-                  className="tabular-nums w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm font-bold outline-none focus:border-emerald-600 focus:bg-white"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={busy}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-extrabold text-white hover:bg-emerald-800 disabled:opacity-60"
+            <div>
+              <label
+                htmlFor="receipt-num"
+                className="mb-1 block font-label text-label-lg text-on-surface"
               >
-                {busy ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <QrCode className="h-4 w-4" aria-hidden="true" />
-                )}
-                تأكيد السداد وإصدار الشهادة الموثقة
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
+                رقم الإيصال المالي
+              </label>
+              <input
+                id="receipt-num"
+                type="text"
+                dir="ltr"
+                required
+                value={receiptNumber}
+                onChange={(e) => setReceiptNumber(e.target.value)}
+                className="w-full rounded-md border border-outline-variant bg-surface px-3.5 py-2.5 text-left font-mono text-body-md font-bold text-on-surface outline-none focus:border-secondary focus:bg-surface-container-lowest focus:ring-2 focus:ring-secondary/20"
+              />
+            </div>
+
+            <label className="flex cursor-pointer items-start gap-gutter-sm rounded-lg border border-outline-variant bg-surface-container-low p-gutter-md font-label text-label-md text-on-surface">
+              <input
+                type="checkbox"
+                checked={activateSub}
+                onChange={(e) => setActivateSub(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-outline-variant accent-secondary"
+              />
+              <span>
+                تفعيل اشتراك المهندس وتحديث كود QR على الكارنيه الرقمي تلقائياً
+              </span>
+            </label>
+
+            <div>
+              <label
+                htmlFor="cert-expiry"
+                className="mb-1 block font-label text-label-lg text-on-surface"
+              >
+                صلاحية الوثيقة / الاشتراك حتى
+              </label>
+              <input
+                id="cert-expiry"
+                type="date"
+                required
+                value={subExpiry}
+                onChange={(e) => setSubExpiry(e.target.value)}
+                className="tabular-nums w-full rounded-md border border-outline-variant bg-surface px-3.5 py-2.5 font-body text-body-md font-semibold text-on-surface outline-none focus:border-secondary focus:bg-surface-container-lowest focus:ring-2 focus:ring-secondary/20"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={busy}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-gutter-xs rounded-md bg-secondary px-gutter-md font-label text-label-lg text-on-secondary transition-opacity hover:opacity-95 disabled:opacity-60"
+            >
+              <span
+                className={`material-symbols-outlined text-title-md ${busy ? "animate-spin" : ""}`}
+                aria-hidden="true"
+              >
+                {busy ? "progress_activity" : "qr_code_2"}
+              </span>
+              <span>تأكيد السداد وإصدار الشهادة الموثقة</span>
+            </button>
+          </form>
+        )}
+      </ModalDialog>
     </AppShell>
   );
 }

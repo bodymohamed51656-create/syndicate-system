@@ -13,12 +13,14 @@ import {
 } from "lucide-react";
 import AppShell from "../components/AppShell";
 import { useAuth } from "../context/AuthContext";
+import { recordSystemAuditSafe } from "../services/auditService";
 import {
   deleteNewsItem,
   saveNewsItem,
   setNewsStatus,
   subscribeAllNews,
 } from "../services/newsService";
+import { todayCairoIso } from "../utils/date";
 
 const CATEGORIES = ["أخبار النقابة", "فعاليات ومؤتمرات", "رحلات", "مسابقات", "لجان", "إعلان إداري"];
 
@@ -36,7 +38,7 @@ const EMPTY_FORM = {
   expiresAt: "",
 };
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = todayCairoIso;
 
 export default function AdminNews() {
   const { user, profile } = useAuth();
@@ -74,7 +76,15 @@ export default function AdminNews() {
 
     setSaving(true);
     try {
-      await saveNewsItem({ ...form, createdBy: adminName }, editingId);
+      const savedId = await saveNewsItem({ ...form, createdBy: adminName }, editingId);
+      await recordSystemAuditSafe({
+        action: editingId ? "تعديل خبر / فعالية" : "إضافة مسودة خبر",
+        entity: "news",
+        entityId: savedId || editingId || "",
+        summary: form.title.trim(),
+        actorName: adminName,
+        actorUid: user?.uid || "",
+      });
       setFeedback({
         type: "success",
         text: editingId
@@ -105,6 +115,20 @@ export default function AdminNews() {
   const handleStatusChange = async (id, status) => {
     try {
       await setNewsStatus(id, status, adminName);
+      const target = items.find((item) => item.id === id);
+      await recordSystemAuditSafe({
+        action:
+          status === "published"
+            ? "اعتماد ونشر خبر"
+            : status === "archived"
+            ? "أرشفة خبر"
+            : "تحديث حالة خبر",
+        entity: "news",
+        entityId: id,
+        summary: target?.title || id,
+        actorName: adminName,
+        actorUid: user?.uid || "",
+      });
       setFeedback({ type: "success", text: "تم تحديث حالة الخبر بنجاح." });
     } catch (err) {
       setFeedback({ type: "error", text: `تعذر تغيير الحالة: ${err.message}` });
@@ -113,7 +137,16 @@ export default function AdminNews() {
 
   const handleDelete = async (id) => {
     try {
+      const target = items.find((item) => item.id === id);
       await deleteNewsItem(id);
+      await recordSystemAuditSafe({
+        action: "حذف خبر / فعالية",
+        entity: "news",
+        entityId: id,
+        summary: target?.title || id,
+        actorName: adminName,
+        actorUid: user?.uid || "",
+      });
       setConfirmDeleteId(null);
       if (editingId === id) {
         setEditingId(null);

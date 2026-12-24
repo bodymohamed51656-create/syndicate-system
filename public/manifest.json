@@ -5,13 +5,13 @@
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f8fafc",
-  "theme_color": "#1d4ed8",
+  "background_color": "#FAF8FF",
+  "theme_color": "#0037B0",
   "lang": "ar",
   "dir": "rtl",
   "icons": [
     {
-      "src": "/icon.svg",
+      "src": "/icon-svg.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

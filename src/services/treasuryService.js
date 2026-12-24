@@ -1,12 +1,27 @@
-import { equalTo, onValue, orderByChild, push, query, ref, set, update } from "firebase/database";
+import {
+  equalTo,
+  get,
+  onValue,
+  orderByChild,
+  push,
+  query,
+  ref,
+  runTransaction,
+  set,
+  update,
+} from "firebase/database";
 import { db } from "../config/firebase";
-import { buildCertificateRecord, generateCertCode, oneYearFromNowIso } from "./certificatesService";
+import { oneYearFromNowCairoIso, todayCairoIso } from "../utils/date";
+import { generateSecureDigits } from "../utils/validation";
+import { buildCertificateRecord, generateCertCode } from "./certificatesService";
 
 export const TREASURY_PERIODS = [
   "09:00 ص – 11:00 ص",
   "11:00 ص – 01:00 م",
   "01:00 م – 03:00 م",
 ];
+
+export const MAX_SLOTS_PER_PERIOD = 20;
 
 export function subscribeMyTreasurySlots(uid, callback, onError) {
   const q = query(ref(db, "treasurySlots"), orderByChild("engineerId"), equalTo(uid));
@@ -49,11 +64,40 @@ export function subscribeAllTreasurySlots(callback, onError) {
 
 function makeTicketCode(dateStr) {
   const day = (dateStr || "").slice(8, 10) || "00";
-  const tail = String(Math.floor(100 + Math.random() * 900));
-  return `T${day}-${tail}`;
+  return `T${day}-${generateSecureDigits(4)}`;
 }
 
 export async function bookTreasurySlot({ request, engineer, date, timeSlot }) {
+  const today = todayCairoIso();
+  if (!date || date < today) {
+    throw new Error("لا يمكن حجز موعد في تاريخ سابق لليوم.");
+  }
+
+  const allSnap = await get(ref(db, "treasurySlots"));
+  if (allSnap.exists()) {
+    const existingList = Object.values(allSnap.val() || {});
+    const duplicate = existingList.find(
+      (s) =>
+        s &&
+        s.requestId === request.id &&
+        (s.status === "booked" || s.status === "paid")
+    );
+    if (duplicate) {
+      throw new Error(
+        duplicate.status === "paid"
+          ? "تم سداد هذا الطلب بالفعل ولا يحتاج لحجز موعد جديد."
+          : `يوجد موعد خزينة محجوز بالفعل لهذا الطلب (${duplicate.date} — ${duplicate.ticketCode || "—"}).`
+      );
+    }
+
+    const periodCount = existingList.filter(
+      (s) => s && s.date === date && s.timeSlot === timeSlot && s.status === "booked"
+    ).length;
+    if (periodCount >= MAX_SLOTS_PER_PERIOD) {
+      throw new Error("اكتمل العدد المسموح به لهذه الفترة. يرجى اختيار فترة أو يوم آخر.");
+    }
+  }
+
   const now = new Date().toISOString();
   const newRef = push(ref(db, "treasurySlots"));
   const ticketCode = makeTicketCode(date);
@@ -83,8 +127,21 @@ export async function bookTreasurySlot({ request, engineer, date, timeSlot }) {
 }
 
 export async function cancelTreasurySlot(slotId) {
+  const statusRef = ref(db, `treasurySlots/${slotId}/status`);
+  const tx = await runTransaction(statusRef, (current) => {
+    if (current === "booked") return "cancelled";
+    return undefined;
+  });
+
+  if (!tx.committed) {
+    const snap = await get(statusRef);
+    if (snap.val() === "paid") {
+      throw new Error("لا يمكن إلغاء حجز تم سداده وإصدار شهادته بالفعل.");
+    }
+    throw new Error("تم إلغاء هذا الحجز مسبقاً أو لم يعد متاحاً للتعديل.");
+  }
+
   await update(ref(db, `treasurySlots/${slotId}`), {
-    status: "cancelled",
     cancelledAt: new Date().toISOString(),
   });
 }
@@ -96,10 +153,20 @@ export async function confirmTreasuryPaymentAndIssue({
   activateSubscription = false,
   subscriptionExpiry = "",
 }) {
+  const statusRef = ref(db, `treasurySlots/${slot.id}/status`);
+  const tx = await runTransaction(statusRef, (current) => {
+    if (current === "booked") return "paid";
+    return undefined;
+  });
+
+  if (!tx.committed) {
+    throw new Error("لا يمكن إتمام السداد: تم تحصيل أو إلغاء هذا الحجز مسبقاً.");
+  }
+
   const now = new Date().toISOString();
   const cleanReceipt = receiptNumber.trim();
   const certCode = generateCertCode("BEH");
-  const validUntil = subscriptionExpiry || oneYearFromNowIso();
+  const validUntil = subscriptionExpiry || oneYearFromNowCairoIso();
 
   const cert = buildCertificateRecord({
     certCode,
@@ -120,7 +187,6 @@ export async function confirmTreasuryPaymentAndIssue({
   });
 
   const patch = {
-    [`treasurySlots/${slot.id}/status`]: "paid",
     [`treasurySlots/${slot.id}/receiptNumber`]: cleanReceipt,
     [`treasurySlots/${slot.id}/certCode`]: certCode,
     [`treasurySlots/${slot.id}/paidAt`]: now,
@@ -152,6 +218,12 @@ export async function confirmTreasuryPaymentAndIssue({
     patch[`engineers/${slot.engineerId}/cardCertCode`] = certCode;
   }
 
-  await update(ref(db), patch);
+  try {
+    await update(ref(db), patch);
+  } catch (err) {
+    await set(statusRef, "booked").catch(() => {});
+    throw err;
+  }
+
   return { certCode, receiptNumber: cleanReceipt, validUntil };
 }

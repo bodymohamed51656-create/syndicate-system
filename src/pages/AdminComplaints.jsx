@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import AppShell from "../components/AppShell";
 import { useAuth } from "../context/AuthContext";
+import { recordSystemAuditSafe } from "../services/auditService";
 import { replyToComplaint, subscribeAllComplaints } from "../services/complaintsService";
 import { sendNotification } from "../services/notificationsService";
 
@@ -110,6 +111,15 @@ export default function AdminComplaints() {
           console.error("Optional reply notification failed:", notifErr);
         }
       }
+
+      await recordSystemAuditSafe({
+        action: replyStatus === "resolved" ? "الرد وإغلاق شكوى/مقترح" : "تحديث حالة شكوى/مقترح",
+        entity: "complaint",
+        entityId: selected.id,
+        summary: `${selected.subject} (${selected.engineerName || "—"})`,
+        actorName: adminName,
+        actorUid: user?.uid || "",
+      });
 
       setFeedback({ type: "success", text: "تم حفظ الرد وتحديث حالة الرسالة." });
     } catch (err) {

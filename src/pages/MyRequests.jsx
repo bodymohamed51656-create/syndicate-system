@@ -28,8 +28,9 @@ import {
   bookTreasurySlot,
   subscribeMyTreasurySlots,
 } from "../services/treasuryService";
+import { todayCairoIso } from "../utils/date";
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = todayCairoIso;
 
 export default function MyRequests() {
   const { user, profile } = useAuth();

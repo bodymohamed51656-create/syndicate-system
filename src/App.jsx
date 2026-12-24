@@ -4,8 +4,20 @@ import { onValue, ref } from "firebase/database";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { db } from "./config/firebase";
 import { seedDatabase } from "./data/seedData";
-import { exportBackupJson } from "./services/backupService";
+import {
+  AUDIT_ENTITY_LABELS,
+  recordSystemAuditSafe,
+  subscribeSystemAuditLog,
+} from "./services/auditService";
+import {
+  exportBackupJson,
+  parseAndValidateBackupFile,
+  restoreBackupPayload,
+} from "./services/backupService";
+import { formatAuditTime, formatDateShort, todayCairoIso, toMillis } from "./utils/date";
+import { ADMIN_ROLE_LABELS } from "./utils/roles";
 import AppShell from "./components/AppShell";
+import ModalDialog from "./components/ui/ModalDialog";
 import SyndicateAssistant from "./components/SyndicateAssistant";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
@@ -18,6 +30,7 @@ import OffersPage from "./pages/OffersPage";
 import OpportunitiesPage from "./pages/OpportunitiesPage";
 import AdminRequests from "./pages/AdminRequests";
 import AdminTreasury from "./pages/AdminTreasury";
+import AdminMembers from "./pages/AdminMembers";
 import AdminNews from "./pages/AdminNews";
 import AdminComplaints from "./pages/AdminComplaints";
 import AdminNotifications from "./pages/AdminNotifications";
@@ -78,35 +91,6 @@ const BAR_COLORS = [
   { bar: "bg-secondary", text: "text-secondary" },
 ];
 
-function toMillis(value) {
-  if (!value) return 0;
-  if (typeof value === "number") return value;
-  const parsed = Date.parse(value);
-  return Number.isNaN(parsed) ? 0 : parsed;
-}
-
-function formatDateShort(value) {
-  const ms = toMillis(value);
-  if (!ms) return "—";
-  return new Date(ms).toISOString().slice(0, 10);
-}
-
-function formatAuditTime(value) {
-  const ms = toMillis(value);
-  if (!ms) return "—";
-  const d = new Date(ms);
-  const today = new Date();
-  const isToday =
-    d.getFullYear() === today.getFullYear() &&
-    d.getMonth() === today.getMonth() &&
-    d.getDate() === today.getDate();
-
-  if (isToday) {
-    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-  }
-  return d.toISOString().slice(0, 10);
-}
-
 function FullPageLoader() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-surface font-body text-on-surface-variant">
@@ -123,10 +107,61 @@ function FullPageLoader() {
   );
 }
 
+function AuthErrorScreen({ message, onRetry, onLogout }) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-surface p-gutter-md font-body">
+      <div className="w-full max-w-md rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center shadow-sm">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-error-container text-on-error-container">
+          <span className="material-symbols-outlined text-headline-md" aria-hidden="true">
+            wifi_off
+          </span>
+        </div>
+        <h1 className="mt-gutter-md font-headline text-title-lg text-on-surface">
+          تعذر التحقق من الصلاحيات
+        </h1>
+        <p className="mt-gutter-xs font-body text-body-md leading-relaxed text-on-surface-variant">
+          {message}
+        </p>
+        <div className="mt-gutter-lg flex flex-wrap justify-center gap-gutter-sm">
+          <button
+            type="button"
+            onClick={onRetry}
+            className="inline-flex min-h-10 items-center justify-center gap-gutter-xs rounded-md bg-primary px-gutter-md font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container"
+          >
+            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+              refresh
+            </span>
+            <span>إعادة المحاولة</span>
+          </button>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="inline-flex min-h-10 items-center justify-center gap-gutter-xs rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-md font-label text-label-lg text-on-surface transition-colors duration-state-change hover:bg-surface-container-low"
+          >
+            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+              logout
+            </span>
+            <span>تسجيل الخروج</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function RequireRole({ requiredRole, children }) {
-  const { user, role, loading } = useAuth();
+  const { user, role, loading, authError, retryProfileLoad, logout } = useAuth();
   if (loading) return <FullPageLoader />;
   if (!user) return <Navigate to="/login" replace />;
+  if (authError || !role) {
+    return (
+      <AuthErrorScreen
+        message={authError || "تعذر تحديد صلاحيات الحساب. يرجى إعادة المحاولة."}
+        onRetry={retryProfileLoad}
+        onLogout={logout}
+      />
+    );
+  }
   if (role !== requiredRole) {
     return <Navigate to={role === "admin" ? "/admin" : "/engineer"} replace />;
   }
@@ -134,6 +169,10 @@ function RequireRole({ requiredRole, children }) {
 }
 
 function AdminHome() {
+  const { user, profile, adminRole } = useAuth();
+  const adminName = profile?.fullName || user?.displayName || user?.email || "مسؤول النقابة";
+  const adminRoleLabel = ADMIN_ROLE_LABELS[adminRole] || ADMIN_ROLE_LABELS.super_admin;
+
   const [counts, setCounts] = useState({
     engineers: 0,
     bookedTreasury: 0,
@@ -141,9 +180,14 @@ function AdminHome() {
     news: 0,
   });
   const [requests, setRequests] = useState([]);
+  const [systemAuditLogs, setSystemAuditLogs] = useState([]);
   const [loadingRequests, setLoadingRequests] = useState(true);
   const [seedState, setSeedState] = useState({ loading: false, message: "", error: false });
   const [backupState, setBackupState] = useState({ loading: false, message: "", error: false });
+  const [restorePreview, setRestorePreview] = useState(null);
+  const [restoreMode, setRestoreMode] = useState("merge");
+  const [restoreConfirmText, setRestoreConfirmText] = useState("");
+  const [restoring, setRestoring] = useState(false);
 
   useEffect(() => {
     const u1 = onValue(ref(db, "engineers"), (s) =>
@@ -188,12 +232,14 @@ function AdminHome() {
     const u5 = onValue(ref(db, "news"), (s) =>
       setCounts((c) => ({ ...c, news: s.exists() ? Object.keys(s.val()).length : 0 }))
     );
+    const u6 = subscribeSystemAuditLog(setSystemAuditLogs, () => setSystemAuditLogs([]), 25);
     return () => {
       u1();
       u2();
       u3();
       u4();
       u5();
+      u6();
     };
   }, []);
 
@@ -241,6 +287,19 @@ function AdminHome() {
   }, [requests]);
 
   const auditEntries = useMemo(() => {
+    if (systemAuditLogs.length > 0) {
+      return systemAuditLogs.slice(0, 6).map((entry) => ({
+        id: entry.id,
+        label: entry.action || "عملية إدارية",
+        entityLabel: AUDIT_ENTITY_LABELS[entry.entity] || entry.entity || "النظام",
+        actor: entry.actorName || "مسؤول النقابة",
+        serviceTitle: entry.summary || "",
+        refCode: "",
+        at: entry.at,
+        ms: toMillis(entry.at),
+      }));
+    }
+
     const entries = [];
     requests.forEach((r) => {
       if (!r.auditLog) return;
@@ -258,6 +317,7 @@ function AdminHome() {
         entries.push({
           id: `${r.id}-${idx}-${toMillis(at)}`,
           label,
+          entityLabel: "الطلبات",
           actor,
           serviceTitle: r.serviceTitle || "",
           refCode: r.referenceCode || r.id.slice(-6).toUpperCase(),
@@ -267,13 +327,20 @@ function AdminHome() {
       });
     });
 
-    return entries.sort((a, b) => b.ms - a.ms).slice(0, 4);
-  }, [requests]);
+    return entries.sort((a, b) => b.ms - a.ms).slice(0, 6);
+  }, [requests, systemAuditLogs]);
 
   const handleSeed = async () => {
     setSeedState({ loading: true, message: "", error: false });
     try {
       const res = await seedDatabase(false);
+      await recordSystemAuditSafe({
+        action: "تهيئة البيانات التجريبية",
+        entity: "backup",
+        summary: res.message,
+        actorName: adminName,
+        actorUid: user?.uid || "",
+      });
       setSeedState({ loading: false, message: res.message, error: false });
     } catch (err) {
       setSeedState({ loading: false, message: `تعذر التهيئة: ${err.message}`, error: true });
@@ -284,6 +351,13 @@ function AdminHome() {
     setBackupState({ loading: true, message: "", error: false });
     try {
       const res = await exportBackupJson();
+      await recordSystemAuditSafe({
+        action: "تصدير نسخة احتياطية JSON",
+        entity: "backup",
+        summary: `${res.totalRecords} سجل — ${res.filename}`,
+        actorName: adminName,
+        actorUid: user?.uid || "",
+      });
       setBackupState({
         loading: false,
         message: `تم تنزيل النسخة الاحتياطية (${res.totalRecords} سجل): ${res.filename}`,
@@ -295,6 +369,57 @@ function AdminHome() {
         message: `تعذر تصدير النسخة الاحتياطية: ${err.message}`,
         error: true,
       });
+    }
+  };
+
+  const handleSelectRestoreFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setBackupState({ loading: true, message: "", error: false });
+    try {
+      const preview = await parseAndValidateBackupFile(file);
+      setRestorePreview(preview);
+      setRestoreMode("merge");
+      setRestoreConfirmText("");
+      setBackupState({ loading: false, message: "", error: false });
+    } catch (err) {
+      setBackupState({
+        loading: false,
+        message: `تعذر قراءة ملف الاستعادة: ${err.message}`,
+        error: true,
+      });
+    }
+  };
+
+  const handleConfirmRestore = async () => {
+    if (!restorePreview || restoreConfirmText.trim() !== "استعادة") return;
+    setRestoring(true);
+    try {
+      const res = await restoreBackupPayload(restorePreview.payload, { mode: restoreMode });
+      await recordSystemAuditSafe({
+        action: `استعادة نسخة احتياطية (${restoreMode === "replace" ? "استبدال" : "دمج"})`,
+        entity: "backup",
+        summary: `${res.totalRecords} سجل عبر ${res.restoredCollections} جدول`,
+        actorName: adminName,
+        actorUid: user?.uid || "",
+      });
+      setRestorePreview(null);
+      setRestoreConfirmText("");
+      setBackupState({
+        loading: false,
+        message: `تمت استعادة ${res.totalRecords} سجل عبر ${res.restoredCollections} جدول بنجاح.`,
+        error: false,
+      });
+    } catch (err) {
+      setBackupState({
+        loading: false,
+        message: `تعذر إتمام الاستعادة: ${err.message}`,
+        error: true,
+      });
+    } finally {
+      setRestoring(false);
     }
   };
 
@@ -334,7 +459,7 @@ function AdminHome() {
             تقرير مؤشرات منظومة نقيبي الذكي — نقابة المهندسين بالبحيرة
           </h2>
           <p className="font-label text-label-md text-on-surface-variant">
-            تاريخ الطباعة: {new Date().toISOString().slice(0, 10)}
+            تاريخ الطباعة: {todayCairoIso()}
           </p>
         </div>
 
@@ -453,7 +578,7 @@ function AdminHome() {
             </div>
             <div className="no-print flex flex-wrap items-center gap-gutter-sm">
               <span className="rounded-full bg-surface-container px-gutter-md py-gutter-xs font-label text-label-md text-on-surface-variant">
-                صلاحية: مدير النظام
+                صلاحية: {adminRoleLabel}
               </span>
               <Link
                 to="/admin/requests"
@@ -616,20 +741,20 @@ function AdminHome() {
                 سجل العمليات والمساءلة
               </h2>
               <p className="font-body text-body-md text-on-surface-variant">
-                توثيق آلي لآخر التعديلات والاعتمادات المسجّلة في الطلبات.
+                توثيق آلي غير قابل للتعديل لآخر القرارات والتعديلات على مستوى المنظومة.
               </p>
             </div>
 
             {auditEntries.length === 0 ? (
               <p className="rounded border border-outline-variant bg-surface-container-low p-gutter-md font-body text-body-md text-on-surface-variant">
-                لا توجد عمليات موثّقة بعد — يظهر هنا كل قرار اعتماد أو استكمال أو رفض فور تنفيذه.
+                لا توجد عمليات موثّقة بعد — يظهر هنا كل قرار اعتماد أو نشر أو تعديل فور تنفيذه.
               </p>
             ) : (
               <ul className="flex flex-col gap-gutter-sm">
                 {auditEntries.map((entry) => (
                   <li
                     key={entry.id}
-                    className="flex flex-col gap-gutter-xs rounded border border-outline-variant bg-surface-container-low p-gutter-md"
+                    className="flex flex-col gap-gutter-xs rounded-md border border-outline-variant bg-surface-container-low p-gutter-md"
                   >
                     <div className="flex items-center justify-between gap-gutter-sm">
                       <span className="truncate font-label text-label-lg text-on-surface">
@@ -642,11 +767,18 @@ function AdminHome() {
                         {formatAuditTime(entry.at)}
                       </span>
                     </div>
-                    <span className="truncate font-body text-body-md text-on-surface-variant">
-                      {entry.actor}
-                      {entry.refCode ? ` • ${entry.refCode}` : ""}
-                      {entry.serviceTitle ? ` — ${entry.serviceTitle}` : ""}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-gutter-xs font-body text-body-md text-on-surface-variant">
+                      {entry.entityLabel && (
+                        <span className="rounded-full bg-surface-container px-2 py-0.5 font-label text-[10px] font-bold text-primary">
+                          {entry.entityLabel}
+                        </span>
+                      )}
+                      <span className="truncate">
+                        {entry.actor}
+                        {entry.refCode ? ` • ${entry.refCode}` : ""}
+                        {entry.serviceTitle ? ` — ${entry.serviceTitle}` : ""}
+                      </span>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -654,35 +786,51 @@ function AdminHome() {
           </section>
         </div>
 
-        {/* Row 4: Admin Maintenance Tools (Backup & Seed) */}
+        {/* Row 4: Admin Maintenance Tools (Backup & Restore & Seed) */}
         <section className="no-print grid grid-cols-1 gap-gutter-md md:grid-cols-2">
-          {/* Backup Tool */}
+          {/* Backup & Restore Tool */}
           <div className="flex flex-col justify-between gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg">
             <div className="flex flex-col gap-gutter-xs">
               <h2 className="font-title text-title-md text-on-surface">
-                النسخ الاحتياطي لقاعدة البيانات (JSON)
+                النسخ الاحتياطي والاستعادة (JSON)
               </h2>
               <p className="font-body text-body-md text-on-surface-variant">
-                تنزيل نسخة منظّمة من جميع الجداول التشغيلية للأرشفة أو الاستعادة.
+                تنزيل نسخة منظّمة من جميع الجداول التشغيلية أو استعادتها بأمان مع معاينة قبل التنفيذ (جدول الصلاحيات مستثنى للحماية).
               </p>
             </div>
             <div className="flex flex-col gap-gutter-sm">
-              <button
-                type="button"
-                onClick={handleBackup}
-                disabled={backupState.loading}
-                className="inline-flex min-h-10 w-fit items-center justify-center gap-gutter-xs rounded bg-inverse-surface px-gutter-md py-gutter-sm font-label text-label-lg text-inverse-on-surface transition-opacity hover:opacity-90 disabled:opacity-60"
-              >
-                <span
-                  className={`material-symbols-outlined text-title-md ${
-                    backupState.loading ? "animate-spin" : ""
-                  }`}
-                  aria-hidden="true"
+              <div className="flex flex-wrap items-center gap-gutter-sm">
+                <button
+                  type="button"
+                  onClick={handleBackup}
+                  disabled={backupState.loading}
+                  className="inline-flex min-h-10 w-fit items-center justify-center gap-gutter-xs rounded-md bg-inverse-surface px-gutter-md py-gutter-sm font-label text-label-lg text-inverse-on-surface transition-opacity hover:opacity-90 disabled:opacity-60"
                 >
-                  {backupState.loading ? "progress_activity" : "download"}
-                </span>
-                <span>تصدير نسخة احتياطية</span>
-              </button>
+                  <span
+                    className={`material-symbols-outlined text-title-md ${
+                      backupState.loading ? "animate-spin" : ""
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {backupState.loading ? "progress_activity" : "download"}
+                  </span>
+                  <span>تصدير نسخة احتياطية</span>
+                </button>
+
+                <label className="inline-flex min-h-10 w-fit cursor-pointer items-center justify-center gap-gutter-xs rounded-md border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm font-label text-label-lg text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint">
+                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                    upload
+                  </span>
+                  <span>استعادة من ملف JSON</span>
+                  <input
+                    type="file"
+                    accept="application/json,.json"
+                    onChange={handleSelectRestoreFile}
+                    disabled={backupState.loading}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
               {backupState.message && (
                 <p
                   className={`flex items-center gap-gutter-xs rounded-sm px-gutter-sm py-gutter-xs font-label text-label-md ${
@@ -715,7 +863,7 @@ function AdminHome() {
                 type="button"
                 onClick={handleSeed}
                 disabled={seedState.loading}
-                className="inline-flex min-h-10 w-fit items-center justify-center gap-gutter-xs rounded border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm font-label text-label-lg text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint disabled:opacity-60"
+                className="inline-flex min-h-10 w-fit items-center justify-center gap-gutter-xs rounded-md border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm font-label text-label-lg text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint disabled:opacity-60"
               >
                 <span
                   className={`material-symbols-outlined text-title-md ${
@@ -745,6 +893,152 @@ function AdminHome() {
           </div>
         </section>
       </div>
+
+      {/* Backup Restore Confirmation Modal */}
+      <ModalDialog
+        open={Boolean(restorePreview)}
+        onClose={() => !restoring && setRestorePreview(null)}
+        title="معاينة وتأكيد استعادة النسخة الاحتياطية"
+        subtitle={
+          restorePreview
+            ? `${restorePreview.project} • ${String(restorePreview.exportedAt || "").slice(0, 16)}`
+            : ""
+        }
+        size="lg"
+      >
+        {restorePreview && (
+          <div className="flex flex-col gap-gutter-md font-body text-body-md text-on-surface">
+            <div className="rounded-lg border border-tertiary/30 bg-tertiary-container p-gutter-md font-label text-label-md text-on-tertiary-container">
+              سيتم استعادة <strong className="tabular-nums">{restorePreview.totalRecords}</strong>{" "}
+              سجل عبر <strong className="tabular-nums">{Object.keys(restorePreview.counts).length}</strong>{" "}
+              جدول. يتم تجاهل جدول صلاحيات المديرين (<code>admins</code>) تلقائياً لمنع تغيير الصلاحيات.
+            </div>
+
+            {restorePreview.skippedCollections?.length > 0 && (
+              <p className="rounded-md border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-xs font-label text-label-sm text-on-surface-variant">
+                جداول تم تجاهلها: {restorePreview.skippedCollections.join("، ")}
+              </p>
+            )}
+
+            <div className="max-h-52 overflow-y-auto rounded-lg border border-outline-variant">
+              <table className="w-full border-collapse text-right font-label text-label-md">
+                <thead className="bg-surface-container-low text-on-surface-variant">
+                  <tr>
+                    <th className="px-gutter-md py-gutter-xs font-semibold">الجدول</th>
+                    <th className="px-gutter-md py-gutter-xs font-semibold">عدد السجلات</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline-variant/60">
+                  {Object.entries(restorePreview.counts).map(([key, count]) => (
+                    <tr key={key}>
+                      <td dir="ltr" className="px-gutter-md py-gutter-xs text-right font-mono">
+                        {key}
+                      </td>
+                      <td className="tabular-nums px-gutter-md py-gutter-xs font-bold text-primary">
+                        {count}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="grid gap-gutter-sm sm:grid-cols-2">
+              <label
+                className={`flex cursor-pointer items-start gap-gutter-sm rounded-lg border p-gutter-md transition-colors ${
+                  restoreMode === "merge"
+                    ? "border-primary bg-primary-tint/50"
+                    : "border-outline-variant bg-surface-container-low/40"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="restore-mode"
+                  value="merge"
+                  checked={restoreMode === "merge"}
+                  onChange={() => setRestoreMode("merge")}
+                  className="mt-1 accent-primary"
+                />
+                <span>
+                  <strong className="block font-title text-label-lg">دمج آمن (موصى به)</strong>
+                  <span className="font-label text-label-sm text-on-surface-variant">
+                    يحدّث السجلات المطابقة ويضيف الجديدة دون حذف البيانات غير الموجودة في الملف.
+                  </span>
+                </span>
+              </label>
+
+              <label
+                className={`flex cursor-pointer items-start gap-gutter-sm rounded-lg border p-gutter-md transition-colors ${
+                  restoreMode === "replace"
+                    ? "border-error bg-error-container/50"
+                    : "border-outline-variant bg-surface-container-low/40"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="restore-mode"
+                  value="replace"
+                  checked={restoreMode === "replace"}
+                  onChange={() => setRestoreMode("replace")}
+                  className="mt-1 accent-error"
+                />
+                <span>
+                  <strong className="block font-title text-label-lg">استبدال كامل للجداول</strong>
+                  <span className="font-label text-label-sm text-on-surface-variant">
+                    يستبدل محتوى كل جدول موجود في الملف بالكامل (قد يحذف السجلات الأحدث).
+                  </span>
+                </span>
+              </label>
+            </div>
+
+            <div>
+              <label
+                htmlFor="restore-confirm-input"
+                className="mb-1 block font-label text-label-lg text-on-surface"
+              >
+                للتأكيد، اكتب كلمة <strong>استعادة</strong> في الخانة التالية:
+              </label>
+              <input
+                id="restore-confirm-input"
+                type="text"
+                value={restoreConfirmText}
+                onChange={(e) => setRestoreConfirmText(e.target.value)}
+                placeholder="استعادة"
+                className="w-full rounded-md border border-outline-variant bg-surface px-3.5 py-2.5 font-body text-body-md outline-none focus:border-primary"
+              />
+            </div>
+
+            <div className="flex flex-wrap justify-end gap-gutter-sm">
+              <button
+                type="button"
+                disabled={restoring}
+                onClick={() => setRestorePreview(null)}
+                className="inline-flex min-h-10 items-center rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-md font-label text-label-lg text-on-surface hover:bg-surface-container-low"
+              >
+                إلغاء
+              </button>
+              <button
+                type="button"
+                disabled={restoring || restoreConfirmText.trim() !== "استعادة"}
+                onClick={handleConfirmRestore}
+                className={`inline-flex min-h-10 items-center gap-gutter-xs rounded-md px-gutter-md font-label text-label-lg text-on-primary transition-opacity disabled:opacity-50 ${
+                  restoreMode === "replace" ? "bg-error" : "bg-primary hover:bg-primary-container"
+                }`}
+              >
+                <span
+                  className={`material-symbols-outlined text-title-md ${
+                    restoring ? "animate-spin" : ""
+                  }`}
+                  aria-hidden="true"
+                >
+                  {restoring ? "progress_activity" : "restore"}
+                </span>
+                <span>تأكيد الاستعادة الآن</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </ModalDialog>
     </AppShell>
   );
 }
@@ -871,6 +1165,14 @@ export default function App() {
             element={
               <RequireRole requiredRole="admin">
                 <AdminTreasury />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/admin/members"
+            element={
+              <RequireRole requiredRole="admin">
+                <AdminMembers />
               </RequireRole>
             }
           />

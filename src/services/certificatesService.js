@@ -1,17 +1,16 @@
-import { get, ref, set, update } from "firebase/database";
+import { get, onValue, ref, runTransaction, set, update } from "firebase/database";
 import { db } from "../config/firebase";
+import { oneYearFromNowCairoIso, todayCairoIso } from "../utils/date";
+import { generateSecureDigits, sanitizeCertCode } from "../utils/validation";
 
 export function generateCertCode(prefix = "BEH") {
-  const year = new Date().getFullYear();
-  const rand = Math.floor(1000 + Math.random() * 9000);
-  const stamp = String(Date.now()).slice(-2);
-  return `${prefix}-${year}-${rand}${stamp}`;
+  const year = todayCairoIso().slice(0, 4);
+  const digits = generateSecureDigits(6);
+  return `${prefix}-${year}-${digits}`;
 }
 
 export function oneYearFromNowIso() {
-  const d = new Date();
-  d.setFullYear(d.getFullYear() + 1);
-  return d.toISOString().slice(0, 10);
+  return oneYearFromNowCairoIso();
 }
 
 export function buildCertificateRecord({
@@ -21,8 +20,8 @@ export function buildCertificateRecord({
   issuedBy = "مسؤول النقابة",
   expiresAt = "",
 }) {
-  const issuedAt = new Date().toISOString().slice(0, 10);
-  const validUntil = expiresAt || oneYearFromNowIso();
+  const issuedAt = todayCairoIso();
+  const validUntil = expiresAt || oneYearFromNowCairoIso();
 
   return {
     certCode,
@@ -52,16 +51,20 @@ export async function issueCertificateForFreeRequest({
   activateSubscription = false,
   subscriptionExpiry = "",
 }) {
-  // منع إصدار شهادة مكررة لو تم البت في الطلب مسبقاً
-  const statusSnap = await get(ref(db, `requests/${request.id}/status`));
-  const currentStatus = statusSnap.exists() ? statusSnap.val() : null;
-  if (currentStatus !== "pending_review") {
+  // Atomic status claim to prevent duplicate certificate issuance across concurrent admins.
+  const statusRef = ref(db, `requests/${request.id}/status`);
+  const tx = await runTransaction(statusRef, (current) => {
+    if (current === "pending_review") return "issuing";
+    return undefined;
+  });
+
+  if (!tx.committed) {
     throw new Error("تم البت في هذا الطلب مسبقاً ولا يمكن إصدار شهادة مكررة.");
   }
 
   const now = new Date().toISOString();
   const certCode = generateCertCode("BEH");
-  const validUntil = subscriptionExpiry || oneYearFromNowIso();
+  const validUntil = subscriptionExpiry || oneYearFromNowCairoIso();
   const cert = buildCertificateRecord({
     certCode,
     request,
@@ -96,16 +99,26 @@ export async function issueCertificateForFreeRequest({
     patch[`engineers/${request.engineerId}/cardCertCode`] = certCode;
   }
 
-  await update(ref(db), patch);
+  try {
+    await update(ref(db), patch);
+  } catch (err) {
+    await set(statusRef, "pending_review").catch(() => {});
+    throw err;
+  }
+
   return { certCode, validUntil };
 }
 
-export async function verifyCertificateByCode(certCode) {
-  const snap = await get(ref(db, `certificates/${certCode.trim().toUpperCase()}`));
+export async function verifyCertificateByCode(rawCertCode) {
+  const certCode = sanitizeCertCode(rawCertCode);
+  if (!certCode) return null;
+  const snap = await get(ref(db, `certificates/${certCode}`));
   return snap.exists() ? snap.val() : null;
 }
 
-export async function revokeCertificate(certCode, reason = "") {
+export async function revokeCertificate(rawCertCode, reason = "") {
+  const certCode = sanitizeCertCode(rawCertCode);
+  if (!certCode) throw new Error("كود الشهادة غير صالح.");
   await update(ref(db, `certificates/${certCode}`), {
     status: "revoked",
     revokeReason: reason.trim(),
@@ -113,6 +126,33 @@ export async function revokeCertificate(certCode, reason = "") {
   });
 }
 
-export async function saveCertificateRaw(certCode, record) {
+export async function saveCertificateRaw(rawCertCode, record) {
+  const certCode = sanitizeCertCode(rawCertCode);
+  if (!certCode) throw new Error("كود الشهادة غير صالح.");
   await set(ref(db, `certificates/${certCode}`), record);
+}
+
+/**
+ * Subscribes to all issued certificates (newest first) for admin management.
+ */
+export function subscribeAllCertificates(callback, onError) {
+  return onValue(
+    ref(db, "certificates"),
+    (snap) => {
+      if (!snap.exists()) {
+        callback([]);
+        return;
+      }
+      const list = Object.entries(snap.val() || {})
+        .filter(([, item]) => item && typeof item === "object")
+        .map(([code, item]) => ({ certCode: item.certCode || code, ...item }))
+        .sort((a, b) =>
+          String(b.createdAt || b.issuedAt || "").localeCompare(
+            String(a.createdAt || a.issuedAt || "")
+          )
+        );
+      callback(list);
+    },
+    onError
+  );
 }

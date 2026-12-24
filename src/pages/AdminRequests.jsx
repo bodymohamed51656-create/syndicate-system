@@ -1,21 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  AlertTriangle,
-  ArrowLeft,
-  CheckCircle2,
-  ClipboardList,
-  ExternalLink,
-  History,
-  Loader2,
-  Lock,
-  QrCode,
-  Search,
-  Send,
-  XCircle,
-} from "lucide-react";
 import AppShell from "../components/AppShell";
+import FeedbackBanner from "../components/ui/FeedbackBanner";
+import ModalDialog from "../components/ui/ModalDialog";
 import { useAuth } from "../context/AuthContext";
+import { getRequestAttachments } from "../services/attachmentsService";
+import { recordSystemAuditSafe } from "../services/auditService";
 import { issueCertificateForFreeRequest } from "../services/certificatesService";
 import { sendNotification } from "../services/notificationsService";
 import {
@@ -23,6 +13,24 @@ import {
   adminDecideRequest,
   subscribeAllRequests,
 } from "../services/requestsService";
+
+const AI_REC_META = {
+  pass: {
+    label: "فحص مبدئي: مقبول ظاهرياً",
+    cls: "border-secondary/30 bg-secondary-container/70 text-on-secondary-container",
+    icon: "verified",
+  },
+  reupload: {
+    label: "فحص مبدئي: يُنصح بإعادة الرفع",
+    cls: "border-tertiary/30 bg-tertiary-container text-on-tertiary-container",
+    icon: "warning",
+  },
+  manual_review: {
+    label: "فحص مبدئي: يتطلب مراجعة دقيقة",
+    cls: "border-primary/25 bg-primary-tint text-on-primary-tint",
+    icon: "fact_check",
+  },
+};
 
 export default function AdminRequests() {
   const { user, profile } = useAuth();
@@ -40,6 +48,9 @@ export default function AdminRequests() {
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState({ type: "", text: "" });
 
+  const [previewState, setPreviewState] = useState({ reqId: null, list: [], loading: false });
+  const [previewModal, setPreviewModal] = useState(null);
+
   useEffect(() => {
     const unsub = subscribeAllRequests(
       (list) => {
@@ -53,6 +64,27 @@ export default function AdminRequests() {
     );
     return () => unsub();
   }, []);
+
+  useEffect(() => {
+    if (!selectedId) return undefined;
+    let mounted = true;
+    getRequestAttachments(selectedId)
+      .then((list) => {
+        if (mounted) setPreviewState({ reqId: selectedId, list, loading: false });
+      })
+      .catch(() => {
+        if (mounted) setPreviewState({ reqId: selectedId, list: [], loading: false });
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [selectedId]);
+
+  const previews = useMemo(
+    () => (previewState.reqId === selectedId ? previewState.list : []),
+    [previewState, selectedId]
+  );
+  const loadingPreviews = Boolean(selectedId) && previewState.reqId !== selectedId;
 
   const filtered = useMemo(() => {
     const q = queryText.trim().toLowerCase();
@@ -72,6 +104,28 @@ export default function AdminRequests() {
     () => requests.find((r) => r.id === selectedId) || null,
     [requests, selectedId]
   );
+
+  const previewMap = useMemo(() => {
+    const byDoc = new Map();
+    const byName = new Map();
+    previews.forEach((p) => {
+      if (p.docName) byDoc.set(p.docName, p);
+      if (p.name) byName.set(p.name, p);
+    });
+    return { byDoc, byName };
+  }, [previews]);
+
+  const findPreview = (att) => {
+    if (!att) return null;
+    if (att.previewUrl) return att;
+    if (att.docName && previewMap.byDoc.has(att.docName)) {
+      return previewMap.byDoc.get(att.docName);
+    }
+    if (att.name && previewMap.byName.has(att.name)) {
+      return previewMap.byName.get(att.name);
+    }
+    return null;
+  };
 
   const selectRequest = (req) => {
     setSelectedId(req.id);
@@ -145,6 +199,20 @@ export default function AdminRequests() {
         );
       }
 
+      await recordSystemAuditSafe({
+        action:
+          newStatus === "awaiting_payment"
+            ? "اعتماد مبدئي وإحالة للخزينة"
+            : newStatus === "needs_info"
+            ? "طلب استكمال بيانات"
+            : "رفض طلب",
+        entity: "request",
+        entityId: selected.id,
+        summary: `${selected.referenceCode || selected.id.slice(-6).toUpperCase()} — ${selected.serviceTitle} (${selected.engineerName})`,
+        actorName: adminName,
+        actorUid: user?.uid || "",
+      });
+
       setFeedback({
         type: "success",
         text: "تم تسجيل القرار وقفل خيارات التعديل على هذا الطلب وتوثيقه في سجل الإجراءات.",
@@ -177,6 +245,15 @@ export default function AdminRequests() {
         "/engineer/requests"
       );
 
+      await recordSystemAuditSafe({
+        action: "إصدار شهادة مجانية",
+        entity: "certificate",
+        entityId: certCode,
+        summary: `${selected.serviceTitle} — ${selected.engineerName} (${certCode})`,
+        actorName: adminName,
+        actorUid: user?.uid || "",
+      });
+
       setFeedback({
         type: "success",
         text: `تم إصدار الوثيقة المجانية بنجاح — كود التحقق: ${certCode}`,
@@ -195,25 +272,31 @@ export default function AdminRequests() {
     selected.checkedDocs.length > 0 &&
     (!Array.isArray(selected.attachments) || selected.attachments.length === 0);
 
+  const aiRecMeta = selected?.aiPrecheck
+    ? AI_REC_META[selected.aiPrecheck.recommendation] || AI_REC_META.manual_review
+    : null;
+
   return (
     <AppShell
       title="مراجعة الطلبات"
-      subtitle="اتخاذ قرار واحد موثّق لكل دورة مراجعة مع سجل الإجراءات (Audit Log)"
+      subtitle="معاينة المرفقات والفحص الذكي واتخاذ قرار موثّق لكل دورة مراجعة"
     >
-      <div className="space-y-4">
+      <div className="flex flex-col gap-gutter-md font-body text-on-surface">
         {/* Filters */}
-        <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-gutter-sm rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-md shadow-sm sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <Search
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            <span
+              className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-title-md text-outline"
               aria-hidden="true"
-            />
+            >
+              search
+            </span>
             <input
               type="text"
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
               placeholder="ابحث باسم المهندس، رقم القيد، الخدمة، أو كود الطلب..."
-              className="w-full rounded-lg border border-slate-200 bg-slate-50/50 py-2 pl-3 pr-10 text-sm font-semibold outline-none focus:border-blue-600 focus:bg-white"
+              className="w-full rounded-md border border-outline-variant bg-surface py-2 pl-3 pr-10 font-body text-body-md text-on-surface outline-none transition-colors duration-state-change focus:border-primary focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
@@ -230,10 +313,10 @@ export default function AdminRequests() {
                 key={s.value}
                 type="button"
                 onClick={() => setStatusFilter(s.value)}
-                className={`rounded-lg border px-2.5 py-1.5 text-xs font-bold transition ${
+                className={`rounded-md border px-gutter-sm py-1.5 font-label text-label-md transition-colors duration-state-change ${
                   statusFilter === s.value
-                    ? "border-blue-600 bg-blue-50 text-blue-700"
-                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    ? "border-primary bg-primary-tint text-on-primary-tint"
+                    : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
                 }`}
               >
                 {s.label}
@@ -242,15 +325,20 @@ export default function AdminRequests() {
           </div>
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-12">
+        <div className="grid gap-gutter-lg lg:grid-cols-12">
           {/* Requests Queue */}
-          <section className="space-y-2.5 lg:col-span-5">
+          <section className="flex flex-col gap-gutter-sm lg:col-span-5">
             {loading ? (
-              <div className="flex justify-center rounded-2xl border border-slate-200 bg-white py-16">
-                <Loader2 className="h-6 w-6 animate-spin text-blue-700" aria-hidden="true" />
+              <div className="flex justify-center rounded-xl border border-outline-variant bg-surface-container-lowest py-16 shadow-sm">
+                <span
+                  className="material-symbols-outlined animate-spin text-headline-md text-primary"
+                  aria-hidden="true"
+                >
+                  progress_activity
+                </span>
               </div>
             ) : filtered.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-xs font-semibold text-slate-500">
+              <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center font-label text-label-md text-on-surface-variant shadow-sm">
                 لا توجد طلبات في هذا التصنيف حالياً.
               </div>
             ) : (
@@ -262,30 +350,43 @@ export default function AdminRequests() {
                     key={req.id}
                     type="button"
                     onClick={() => selectRequest(req)}
-                    className={`w-full rounded-2xl border p-4 text-right transition ${
+                    className={`w-full rounded-xl border p-gutter-md text-right transition-colors duration-state-change shadow-sm ${
                       active
-                        ? "border-blue-600 bg-blue-50/40"
-                        : "border-slate-200 bg-white hover:border-slate-300"
+                        ? "border-primary bg-primary-tint/50"
+                        : "border-outline-variant bg-surface-container-lowest hover:border-primary/50"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="tabular-nums font-mono text-[11px] font-bold text-slate-600">
+                      <span
+                        dir="ltr"
+                        className="tabular-nums font-mono text-mono-md font-bold text-on-surface-variant"
+                      >
                         {req.referenceCode || req.id.slice(-6).toUpperCase()}
                       </span>
-                      <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${st.cls}`}>
+                      <span className={`rounded-full border px-2.5 py-0.5 font-label text-label-sm ${st.cls}`}>
                         {st.label}
                       </span>
                     </div>
-                    <h3 className="mt-1.5 text-sm font-extrabold text-slate-900">
+                    <h3 className="mt-gutter-xs font-title text-title-md text-on-surface">
                       {req.serviceTitle}
                     </h3>
-                    <p className="mt-0.5 text-xs font-semibold text-slate-600">
+                    <p className="mt-0.5 font-body text-body-md text-on-surface-variant">
                       {req.engineerName} — قيد: {req.syndicateId || "—"}
                     </p>
-                    <p className="tabular-nums mt-1 text-[11px] font-semibold text-slate-500">
-                      {req.fee > 0 ? `${req.fee} جنيه` : "مجانية"} —{" "}
-                      {(req.updatedAt || req.createdAt || "").slice(0, 10)}
-                    </p>
+                    <div className="mt-gutter-xs flex items-center justify-between gap-2 font-label text-label-md text-on-surface-variant">
+                      <span className="tabular-nums">
+                        {req.fee > 0 ? `${req.fee} جنيه` : "مجانية"} —{" "}
+                        {(req.updatedAt || req.createdAt || "").slice(0, 10)}
+                      </span>
+                      {req.aiPrecheck && (
+                        <span className="inline-flex items-center gap-0.5 rounded-full bg-surface-container px-2 py-0.5 text-[10px] font-bold text-primary">
+                          <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
+                            auto_awesome
+                          </span>
+                          مفحوص ذكياً
+                        </span>
+                      )}
+                    </div>
                   </button>
                 );
               })
@@ -295,23 +396,32 @@ export default function AdminRequests() {
           {/* Review & Audit Log Panel */}
           <section className="lg:col-span-7">
             {!selected ? (
-              <div className="flex h-full min-h-[300px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-10 text-center">
-                <ClipboardList className="h-9 w-9 text-slate-400" aria-hidden="true" />
-                <p className="mt-3 text-sm font-bold text-slate-800">اختر طلباً لمراجعته واتخاذ القرار</p>
-                <p className="mt-1 text-xs text-slate-500">
-                  كل قرار يُنفَّذ مرة واحدة ويُسجل تلقائياً باسم الموظف وتاريخه داخل سجل الإجراءات.
+              <div className="flex h-full min-h-[320px] flex-col items-center justify-center rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center shadow-sm">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-tint text-primary">
+                  <span className="material-symbols-outlined text-headline-md" aria-hidden="true">
+                    assignment
+                  </span>
+                </div>
+                <p className="mt-gutter-md font-headline text-title-md text-on-surface">
+                  اختر طلباً لمراجعته واتخاذ القرار
+                </p>
+                <p className="mt-gutter-xs max-w-sm font-body text-body-md text-on-surface-variant">
+                  كل قرار يُنفَّذ بعملية ذرّية آمنة ويُسجل تلقائياً باسم الموظف وتاريخه داخل سجل الإجراءات.
                 </p>
               </div>
             ) : (
-              <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
-                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-4">
+              <div className="flex flex-col gap-gutter-md rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm">
+                <div className="flex flex-wrap items-start justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-md">
                   <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="tabular-nums rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-700">
+                    <div className="flex flex-wrap items-center gap-gutter-xs">
+                      <span
+                        dir="ltr"
+                        className="tabular-nums rounded border border-outline-variant bg-surface-container-low px-2 py-0.5 font-mono text-mono-md font-bold text-on-surface"
+                      >
                         {selected.referenceCode || selected.id.slice(-6).toUpperCase()}
                       </span>
                       <span
-                        className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                        className={`rounded-full border px-2.5 py-0.5 font-label text-label-sm ${
                           (REQUEST_STATUS_META[selected.status] || REQUEST_STATUS_META.pending_review)
                             .cls
                         }`}
@@ -322,30 +432,30 @@ export default function AdminRequests() {
                         }
                       </span>
                     </div>
-                    <h2 className="mt-2 text-base font-extrabold text-slate-900">
+                    <h2 className="mt-gutter-xs font-headline text-headline-sm text-on-surface">
                       {selected.serviceTitle}
                     </h2>
-                    <p className="mt-0.5 text-xs font-semibold text-slate-600">
+                    <p className="mt-0.5 font-body text-body-md text-on-surface-variant">
                       {selected.engineerName} — قيد: {selected.syndicateId || "—"} —{" "}
                       {selected.division || "—"} ({selected.branch || "—"})
                     </p>
                   </div>
-                  <span className="tabular-nums rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-extrabold text-blue-800">
+                  <span className="tabular-nums rounded-md border border-primary/25 bg-primary-tint px-gutter-md py-1.5 font-label text-label-lg text-on-primary-tint">
                     {selected.fee > 0 ? `${selected.fee} جنيه` : "مجانية"}
                   </span>
                 </div>
 
                 {/* Engineer Details & Attachments */}
-                <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs sm:grid-cols-2">
+                <div className="grid gap-gutter-sm rounded-lg border border-outline-variant bg-surface-container-low/60 p-gutter-md font-body text-body-md sm:grid-cols-2">
                   <div>
-                    <p className="font-semibold text-slate-500">رقم التواصل</p>
-                    <p dir="ltr" className="tabular-nums mt-0.5 text-right font-bold text-slate-900">
+                    <p className="font-label text-label-md text-on-surface-variant">رقم التواصل</p>
+                    <p dir="ltr" className="tabular-nums mt-0.5 text-right font-title text-body-md text-on-surface">
                       {selected.contactPhone || "—"}
                     </p>
                   </div>
                   <div>
-                    <p className="font-semibold text-slate-500">المستندات المؤكّدة</p>
-                    <p className="mt-0.5 font-bold text-slate-800">
+                    <p className="font-label text-label-md text-on-surface-variant">المستندات المؤكّدة</p>
+                    <p className="mt-0.5 font-title text-body-md text-on-surface">
                       {selected.checkedDocs?.length
                         ? selected.checkedDocs.join("، ")
                         : "لا توجد بنود محددة"}
@@ -353,73 +463,144 @@ export default function AdminRequests() {
                   </div>
 
                   {hasLegacyMissingFiles && (
-                    <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-[11px] font-bold text-amber-900 sm:col-span-2">
-                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
-                      <span>
-                        تنبيه: هذا طلب قديم تم تحديد مستنداته قبل تفعيل إلزامية الإرفاق ولا توجد به
-                        ملفات مرفقة — يُنصح بطلب استكمال بيانات.
-                      </span>
+                    <div className="sm:col-span-2">
+                      <FeedbackBanner
+                        type="warning"
+                        message="تنبيه: هذا طلب قديم تم تحديد مستنداته قبل تفعيل إلزامية الإرفاق ولا توجد به ملفات مرفقة — يُنصح بطلب استكمال بيانات."
+                      />
                     </div>
                   )}
 
                   {selected.attachments?.length > 0 && (
                     <div className="sm:col-span-2">
-                      <p className="font-semibold text-slate-500">المرفقات المقدّمة</p>
-                      <ul className="mt-1.5 space-y-1.5">
-                        {selected.attachments.map((f, i) => (
-                          <li
-                            key={`${f.docName || "extra"}-${f.name}-${i}`}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5"
-                          >
-                            <span className="font-bold text-slate-800">
-                              {f.docName ? `${f.docName} ← ` : "مرفق إضافي ← "}
-                              <span className="font-mono text-[10px] font-bold text-blue-700">
-                                {f.name}
-                              </span>
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <p className="font-label text-label-md text-on-surface-variant">
+                          المرفقات المقدّمة
+                        </p>
+                        {loadingPreviews && (
+                          <span className="inline-flex items-center gap-1 font-label text-label-sm text-primary">
+                            <span className="material-symbols-outlined animate-spin text-sm" aria-hidden="true">
+                              progress_activity
                             </span>
-                            <span className="tabular-nums font-mono text-[10px] text-slate-500">
-                              {f.sizeKb} KB
-                            </span>
-                          </li>
-                        ))}
+                            جارٍ جلب المعاينات...
+                          </span>
+                        )}
+                      </div>
+                      <ul className="flex flex-col gap-gutter-xs">
+                        {selected.attachments.map((f, i) => {
+                          const preview = findPreview(f);
+                          const canPreview = Boolean(preview?.previewUrl);
+                          return (
+                            <li
+                              key={`${f.docName || "extra"}-${f.name}-${i}`}
+                              className="flex flex-wrap items-center justify-between gap-gutter-sm rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-md py-gutter-sm"
+                            >
+                              <div className="flex min-w-0 items-center gap-gutter-sm">
+                                {canPreview ? (
+                                  <img
+                                    src={preview.previewUrl}
+                                    alt={f.docName || f.name}
+                                    className="h-10 w-10 shrink-0 rounded border border-outline-variant object-cover"
+                                  />
+                                ) : (
+                                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-outline-variant bg-surface-container-low text-on-surface-variant">
+                                    <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                                      description
+                                    </span>
+                                  </span>
+                                )}
+                                <div className="flex min-w-0 flex-col">
+                                  <span className="truncate font-label text-label-lg text-on-surface">
+                                    {f.docName || "مرفق إضافي"}
+                                  </span>
+                                  <span className="truncate font-mono text-[11px] text-on-surface-variant">
+                                    {f.name} • {f.sizeKb} KB
+                                  </span>
+                                </div>
+                              </div>
+
+                              {canPreview ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setPreviewModal({
+                                      title: f.docName || f.name,
+                                      name: f.name,
+                                      url: preview.previewUrl,
+                                      mimeType: preview.mimeType || f.type || "image/jpeg",
+                                    })
+                                  }
+                                  className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-md border border-primary/30 bg-primary-tint px-gutter-sm font-label text-label-md text-on-primary-tint transition-colors duration-state-change hover:bg-primary hover:text-on-primary"
+                                >
+                                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                                    visibility
+                                  </span>
+                                  <span>معاينة المستند</span>
+                                </button>
+                              ) : (
+                                <span className="rounded-full bg-surface-container px-2.5 py-0.5 font-label text-label-sm text-on-surface-variant">
+                                  بيانات ملف فقط
+                                </span>
+                              )}
+                            </li>
+                          );
+                        })}
                       </ul>
                     </div>
                   )}
 
                   {selected.notes && (
                     <div className="sm:col-span-2">
-                      <p className="font-semibold text-slate-500">ملاحظات المهندس</p>
-                      <p className="mt-0.5 whitespace-pre-line font-medium text-slate-800">
+                      <p className="font-label text-label-md text-on-surface-variant">ملاحظات المهندس</p>
+                      <p className="mt-0.5 whitespace-pre-line font-body text-body-md text-on-surface">
                         {selected.notes}
                       </p>
                     </div>
                   )}
                 </div>
 
-                {feedback.text && (
-                  <div
-                    className={`flex items-start gap-2 rounded-xl border p-3 text-xs font-bold ${
-                      feedback.type === "error"
-                        ? "border-rose-200 bg-rose-50 text-rose-800"
-                        : "border-emerald-200 bg-emerald-50 text-emerald-800"
-                    }`}
-                  >
-                    {feedback.type === "error" ? (
-                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    ) : (
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                {/* Advisory AI Pre-check Summary Card */}
+                {selected.aiPrecheck && aiRecMeta && (
+                  <div className={`rounded-lg border p-gutter-md ${aiRecMeta.cls}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-gutter-xs">
+                      <span className="inline-flex items-center gap-1.5 font-title text-label-lg">
+                        <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                          {aiRecMeta.icon}
+                        </span>
+                        {aiRecMeta.label}
+                      </span>
+                      <span className="rounded-full bg-surface-container-lowest/75 px-2.5 py-0.5 font-label text-label-sm text-on-surface">
+                        مساعد استرشادي — القرار بشري
+                      </span>
+                    </div>
+                    {selected.aiPrecheck.summary && (
+                      <p className="mt-gutter-xs font-body text-body-md leading-relaxed">
+                        {selected.aiPrecheck.summary}
+                      </p>
                     )}
-                    <span>{feedback.text}</span>
+                    {Array.isArray(selected.aiPrecheck.issues) && selected.aiPrecheck.issues.length > 0 && (
+                      <ul className="mt-gutter-xs list-inside list-disc space-y-0.5 font-label text-label-md">
+                        {selected.aiPrecheck.issues.map((issue, idx) => (
+                          <li key={idx}>{issue}</li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                 )}
 
+                <FeedbackBanner
+                  type={feedback.type || "info"}
+                  message={feedback.text}
+                  onDismiss={() => setFeedback({ type: "", text: "" })}
+                />
+
                 {/* Decision Area: ONLY active when pending_review */}
                 {selected.status === "pending_review" ? (
-                  <div className="space-y-3 border-t border-slate-100 pt-4">
+                  <div className="flex flex-col gap-gutter-sm border-t border-outline-variant pt-gutter-md">
                     <div>
                       <label
                         htmlFor="admin-req-note"
-                        className="mb-1 block text-xs font-bold text-slate-700"
+                        className="mb-1 block font-label text-label-lg text-on-surface"
                       >
                         ملاحظات موظف النقابة (تظهر للمهندس — إجبارية عند الاستكمال أو الرفض)
                       </label>
@@ -429,42 +610,46 @@ export default function AdminRequests() {
                         value={adminNote}
                         onChange={(e) => setAdminNote(e.target.value)}
                         placeholder="مثال: يرجى إرفاق صورة واضحة للبطاقة السارية، أو التوجه للخزينة لسداد الرسوم..."
-                        className="w-full resize-none rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-medium outline-none focus:border-blue-600 focus:bg-white"
+                        className="w-full resize-none rounded-md border border-outline-variant bg-surface px-3.5 py-2.5 font-body text-body-md text-on-surface outline-none transition-colors duration-state-change focus:border-primary focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20"
                       />
                     </div>
 
                     {Number(selected.fee || 0) === 0 && (
-                      <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-700">
+                      <label className="flex cursor-pointer items-center gap-2 font-label text-label-md text-on-surface">
                         <input
                           type="checkbox"
                           checked={activateSub}
                           onChange={(e) => setActivateSub(e.target.checked)}
-                          className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                          className="h-4 w-4 rounded border-outline-variant accent-secondary"
                         />
                         تفعيل اشتراك المهندس وتحديث رمز الكارنيه الرقمي تلقائياً عند الإصدار
                       </label>
                     )}
 
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-gutter-sm">
                       {Number(selected.fee || 0) > 0 ? (
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() => handleDecision("awaiting_payment")}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-blue-800 disabled:opacity-60"
+                          className="inline-flex min-h-10 items-center gap-gutter-xs rounded-md bg-primary px-gutter-md font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container disabled:opacity-60"
                         >
-                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          اعتماد مبدئي وإحالة للخزينة
+                          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                            check_circle
+                          </span>
+                          <span>اعتماد مبدئي وإحالة للخزينة</span>
                         </button>
                       ) : (
                         <button
                           type="button"
                           disabled={busy}
                           onClick={handleIssueFree}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-emerald-800 disabled:opacity-60"
+                          className="inline-flex min-h-10 items-center gap-gutter-xs rounded-md bg-secondary px-gutter-md font-label text-label-lg text-on-secondary transition-opacity hover:opacity-95 disabled:opacity-60"
                         >
-                          <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
-                          اعتماد وإصدار الشهادة فوراً
+                          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                            qr_code_2
+                          </span>
+                          <span>اعتماد وإصدار الشهادة فوراً</span>
                         </button>
                       )}
 
@@ -472,52 +657,65 @@ export default function AdminRequests() {
                         type="button"
                         disabled={busy}
                         onClick={() => handleDecision("needs_info")}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-60"
+                        className="inline-flex min-h-10 items-center gap-gutter-xs rounded-md border border-tertiary/40 bg-tertiary-container px-gutter-md font-label text-label-lg text-on-tertiary-container transition-opacity hover:opacity-90 disabled:opacity-60"
                       >
-                        <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                        طلب استكمال بيانات
+                        <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                          reply
+                        </span>
+                        <span>طلب استكمال بيانات</span>
                       </button>
 
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => handleDecision("rejected")}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
+                        className="inline-flex min-h-10 items-center gap-gutter-xs rounded-md border border-error/40 bg-error-container px-gutter-md font-label text-label-lg text-on-error-container transition-opacity hover:opacity-90 disabled:opacity-60"
                       >
-                        <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                        رفض الطلب
+                        <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                          cancel
+                        </span>
+                        <span>رفض الطلب</span>
                       </button>
                     </div>
                   </div>
                 ) : selected.status === "issued" && selected.certCode ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs">
-                    <span className="inline-flex items-center gap-1.5 font-extrabold text-emerald-900">
-                      <QrCode className="h-4 w-4" aria-hidden="true" />
-                      تم الإصدار وإغلاق الطلب — كود: <span className="font-mono">{selected.certCode}</span>
+                  <div className="flex flex-wrap items-center justify-between gap-gutter-sm rounded-lg border border-secondary/30 bg-secondary-container/70 p-gutter-md font-label text-label-md text-on-secondary-container">
+                    <span className="inline-flex items-center gap-1.5 font-bold">
+                      <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                        qr_code_2
+                      </span>
+                      تم الإصدار وإغلاق الطلب — كود:{" "}
+                      <span dir="ltr" className="font-mono">
+                        {selected.certCode}
+                      </span>
                     </span>
                     <Link
                       to={`/verify/${encodeURIComponent(selected.certCode)}`}
-                      className="inline-flex items-center gap-1 font-bold text-emerald-800 underline underline-offset-4"
+                      className="inline-flex items-center gap-1 font-bold underline underline-offset-4"
                     >
                       عرض صفحة التحقق
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                        open_in_new
+                      </span>
                     </Link>
                   </div>
                 ) : (
                   <div
-                    className={`rounded-xl border p-4 text-xs ${
+                    className={`rounded-lg border p-gutter-md font-body text-body-md ${
                       selected.status === "awaiting_payment"
-                        ? "border-indigo-200 bg-indigo-50 text-indigo-900"
+                        ? "border-primary/25 bg-primary-tint text-on-primary-tint"
                         : selected.status === "needs_info"
-                        ? "border-amber-200 bg-amber-50 text-amber-900"
-                        : "border-rose-200 bg-rose-50 text-rose-900"
+                        ? "border-tertiary/30 bg-tertiary-container text-on-tertiary-container"
+                        : "border-error/30 bg-error-container text-on-error-container"
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-2">
-                        <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <div className="flex flex-wrap items-start justify-between gap-gutter-sm">
+                      <div className="flex items-start gap-gutter-xs">
+                        <span className="material-symbols-outlined mt-0.5 shrink-0 text-title-md" aria-hidden="true">
+                          lock
+                        </span>
                         <div>
-                          <p className="font-extrabold">
+                          <p className="font-title text-label-lg">
                             {selected.status === "awaiting_payment"
                               ? "القرار مقفول: تم اعتماد الطلب مبدئياً وإحالته للخزينة"
                               : selected.status === "needs_info"
@@ -532,12 +730,12 @@ export default function AdminRequests() {
                               : "تم إغلاق هذا الطلب وإخطار المهندس بالسبب."}
                           </p>
                           {selected.adminNote && (
-                            <p className="mt-2 rounded-lg bg-white/70 px-2.5 py-1.5 font-bold">
+                            <p className="mt-gutter-xs rounded bg-surface-container-lowest/75 px-gutter-sm py-1 font-label text-label-md text-on-surface">
                               الملاحظة المسجلة: {selected.adminNote}
                             </p>
                           )}
                           {selected.reviewedBy && (
-                            <p className="tabular-nums mt-1.5 text-[11px] opacity-80">
+                            <p className="tabular-nums mt-1 font-label text-label-sm opacity-85">
                               بواسطة: {selected.reviewedBy}
                               {selected.reviewedAt
                                 ? ` — ${selected.reviewedAt.replace("T", " ").slice(0, 16)}`
@@ -550,10 +748,12 @@ export default function AdminRequests() {
                       {selected.status === "awaiting_payment" && (
                         <Link
                           to="/admin/treasury"
-                          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-indigo-700 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-indigo-800"
+                          className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md bg-primary px-gutter-md font-label text-label-md text-on-primary transition-colors duration-state-change hover:bg-primary-container"
                         >
-                          الانتقال للخزينة
-                          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>الانتقال للخزينة</span>
+                          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                            arrow_back
+                          </span>
                         </Link>
                       )}
                     </div>
@@ -561,23 +761,27 @@ export default function AdminRequests() {
                 )}
 
                 {/* Audit Log Timeline */}
-                <div className="border-t border-slate-100 pt-4">
-                  <h3 className="flex items-center gap-1.5 text-xs font-extrabold text-slate-900">
-                    <History className="h-4 w-4 text-slate-500" aria-hidden="true" />
+                <div className="border-t border-outline-variant pt-gutter-md">
+                  <h3 className="flex items-center gap-1.5 font-headline text-title-md text-on-surface">
+                    <span className="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">
+                      history
+                    </span>
                     سجل الإجراءات الموثّق (Audit Log)
                   </h3>
                   {!selected.auditLog?.length ? (
-                    <p className="mt-2 text-[11px] text-slate-500">لا توجد إجراءات مسجلة بعد.</p>
+                    <p className="mt-gutter-xs font-label text-label-md text-on-surface-variant">
+                      لا توجد إجراءات مسجلة بعد.
+                    </p>
                   ) : (
-                    <ol className="mt-3 space-y-2 border-r-2 border-slate-200 pr-3">
+                    <ol className="mt-gutter-sm flex flex-col gap-gutter-sm border-r-2 border-outline-variant pr-gutter-md">
                       {selected.auditLog.map((entry, idx) => (
-                        <li key={`${entry.at}-${idx}`} className="text-xs">
-                          <p className="font-extrabold text-slate-800">{entry.action}</p>
-                          <p className="tabular-nums text-[11px] text-slate-500">
+                        <li key={`${entry.at}-${idx}`} className="font-body text-body-md">
+                          <p className="font-title text-label-lg text-on-surface">{entry.action}</p>
+                          <p className="tabular-nums font-label text-label-sm text-on-surface-variant">
                             بواسطة: {entry.by || "النظام"} — {(entry.at || "").replace("T", " ").slice(0, 16)}
                           </p>
                           {entry.note && (
-                            <p className="mt-0.5 text-[11px] font-medium text-slate-700">
+                            <p className="mt-0.5 font-body text-body-md text-on-surface-variant">
                               {entry.note}
                             </p>
                           )}
@@ -591,6 +795,58 @@ export default function AdminRequests() {
           </section>
         </div>
       </div>
+
+      {/* Attachment Preview Modal */}
+      <ModalDialog
+        open={Boolean(previewModal)}
+        onClose={() => setPreviewModal(null)}
+        title={previewModal?.title || "معاينة المستند"}
+        subtitle={previewModal?.name || ""}
+        size="lg"
+        footer={
+          previewModal && (
+            <>
+              <a
+                href={previewModal.url}
+                download={previewModal.name || "attachment.jpg"}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-9 items-center gap-gutter-xs rounded-md bg-primary px-gutter-md font-label text-label-md text-on-primary transition-colors duration-state-change hover:bg-primary-container"
+              >
+                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                  download
+                </span>
+                <span>تنزيل المرفق</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => setPreviewModal(null)}
+                className="inline-flex min-h-9 items-center rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-md font-label text-label-md text-on-surface hover:bg-surface-container-low"
+              >
+                إغلاق
+              </button>
+            </>
+          )
+        }
+      >
+        {previewModal && (
+          <div className="flex justify-center rounded-lg border border-outline-variant bg-surface-container-low p-gutter-sm">
+            {previewModal.mimeType?.includes("pdf") ? (
+              <iframe
+                src={previewModal.url}
+                title={previewModal.title}
+                className="h-[60vh] w-full rounded"
+              />
+            ) : (
+              <img
+                src={previewModal.url}
+                alt={previewModal.title}
+                className="max-h-[65vh] w-auto rounded object-contain"
+              />
+            )}
+          </div>
+        )}
+      </ModalDialog>
     </AppShell>
   );
 }

@@ -12,8 +12,9 @@ import {
 } from "lucide-react";
 import AppShell from "../components/AppShell";
 import { subscribeOpportunities } from "../services/opportunitiesService";
+import { todayCairoIso } from "../utils/date";
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = todayCairoIso;
 
 function getSafeHref(method = "") {
   const trimmed = method.trim();

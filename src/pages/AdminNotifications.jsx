@@ -11,12 +11,14 @@ import {
 } from "lucide-react";
 import AppShell from "../components/AppShell";
 import { useAuth } from "../context/AuthContext";
+import { recordSystemAuditSafe } from "../services/auditService";
 import { subscribeEngineersList } from "../services/engineersService";
 import {
   deleteNotification,
   sendNotification,
   subscribeAllNotifications,
 } from "../services/notificationsService";
+import { todayCairoIso } from "../utils/date";
 
 const TYPE_OPTIONS = [
   { value: "event", label: "فعالية / رحلة / مسابقة" },
@@ -25,7 +27,7 @@ const TYPE_OPTIONS = [
   { value: "info", label: "إشعار عام" },
 ];
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = todayCairoIso;
 
 export default function AdminNotifications() {
   const { user, profile } = useAuth();
@@ -77,9 +79,17 @@ export default function AdminNotifications() {
 
     setSaving(true);
     try {
-      await sendNotification({
+      const notifId = await sendNotification({
         ...form,
         createdBy: adminName,
+      });
+      await recordSystemAuditSafe({
+        action: "إرسال إشعار",
+        entity: "notification",
+        entityId: notifId || "",
+        summary: `${form.title.trim()} (${form.target === "all" ? "الجميع" : "مستهدف"})`,
+        actorName: adminName,
+        actorUid: user?.uid || "",
       });
       setForm({ title: "", body: "", type: "event", target: "all", expiresAt: "" });
       setFeedback({ type: "success", text: "تم إرسال الإشعار بنجاح." });
@@ -92,7 +102,16 @@ export default function AdminNotifications() {
 
   const handleDelete = async (id) => {
     try {
+      const target = items.find((item) => item.id === id);
       await deleteNotification(id);
+      await recordSystemAuditSafe({
+        action: "حذف إشعار",
+        entity: "notification",
+        entityId: id,
+        summary: target?.title || id,
+        actorName: adminName,
+        actorUid: user?.uid || "",
+      });
       setConfirmDeleteId(null);
       setFeedback({ type: "success", text: "تم حذف الإشعار." });
     } catch (err) {

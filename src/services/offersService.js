@@ -10,8 +10,9 @@ import {
   update,
 } from "firebase/database";
 import { db } from "../config/firebase";
+import { todayCairoIso } from "../utils/date";
 
-export const todayIso = () => new Date().toISOString().slice(0, 10);
+export const todayIso = todayCairoIso;
 
 export function subscribeActiveOffers(callback, onError) {
   const q = query(ref(db, "offers"), orderByChild("status"), equalTo("active"));
