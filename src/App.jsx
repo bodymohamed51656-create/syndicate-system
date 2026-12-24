@@ -26,8 +26,12 @@ import NewRequest from "./pages/NewRequest";
 import MyRequests from "./pages/MyRequests";
 import ComplaintsPage from "./pages/ComplaintsPage";
 import NewsPage from "./pages/NewsPage";
+import CommitteesPage from "./pages/CommitteesPage";
 import OffersPage from "./pages/OffersPage";
 import OpportunitiesPage from "./pages/OpportunitiesPage";
+import LibraryPage from "./pages/LibraryPage";
+import EducationPage from "./pages/EducationPage";
+import SalaryGuidePage from "./pages/SalaryGuidePage";
 import AdminRequests from "./pages/AdminRequests";
 import AdminTreasury from "./pages/AdminTreasury";
 import AdminMembers from "./pages/AdminMembers";
@@ -35,6 +39,8 @@ import AdminNews from "./pages/AdminNews";
 import AdminComplaints from "./pages/AdminComplaints";
 import AdminNotifications from "./pages/AdminNotifications";
 import AdminOffersAndJobs from "./pages/AdminOffersAndJobs";
+import AdminContentHub from "./pages/AdminContentHub";
+import AdminRadar from "./pages/AdminRadar";
 import VerifyLookup from "./pages/VerifyLookup";
 import VerifyCert from "./pages/VerifyCert";
 
@@ -1043,24 +1049,6 @@ function AdminHome() {
   );
 }
 
-function PhaseNotice({ title, subtitle, note }) {
-  return (
-    <AppShell title={title} subtitle={subtitle}>
-      <div className="flex flex-col items-center rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-md bg-primary-tint text-on-primary-tint">
-          <span className="material-symbols-outlined text-headline-md" aria-hidden="true">
-            layers
-          </span>
-        </div>
-        <h2 className="mt-gutter-md font-headline text-title-lg text-on-surface">{title}</h2>
-        <p className="mx-auto mt-gutter-xs max-w-md font-body text-body-md text-on-surface-variant">
-          {note}
-        </p>
-      </div>
-    </AppShell>
-  );
-}
-
 export default function App() {
   return (
     <AuthProvider>
@@ -1127,6 +1115,14 @@ export default function App() {
             }
           />
           <Route
+            path="/engineer/committees"
+            element={
+              <RequireRole requiredRole="engineer">
+                <CommitteesPage />
+              </RequireRole>
+            }
+          />
+          <Route
             path="/engineer/offers"
             element={
               <RequireRole requiredRole="engineer">
@@ -1139,6 +1135,30 @@ export default function App() {
             element={
               <RequireRole requiredRole="engineer">
                 <OpportunitiesPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/engineer/library"
+            element={
+              <RequireRole requiredRole="engineer">
+                <LibraryPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/engineer/education"
+            element={
+              <RequireRole requiredRole="engineer">
+                <EducationPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/engineer/salaries"
+            element={
+              <RequireRole requiredRole="engineer">
+                <SalaryGuidePage />
               </RequireRole>
             }
           />
@@ -1209,14 +1229,18 @@ export default function App() {
             }
           />
           <Route
+            path="/admin/hub"
+            element={
+              <RequireRole requiredRole="admin">
+                <AdminContentHub />
+              </RequireRole>
+            }
+          />
+          <Route
             path="/admin/radar"
             element={
               <RequireRole requiredRole="admin">
-                <PhaseNotice
-                  title="الرادار التحليلي والتقارير"
-                  subtitle="المرحلة الثالثة"
-                  note="تحليل البيانات وأكثر الخدمات طلباً مع أدوات الذكاء الاصطناعي وتقارير قابلة للطباعة في المرحلة 3."
-                />
+                <AdminRadar />
               </RequireRole>
             }
           />

@@ -14,7 +14,9 @@ import {
   X,
 } from "lucide-react";
 import AppShell from "../components/AppShell";
+import AiReviewCard from "../components/ui/AiReviewCard";
 import { useAuth } from "../context/AuthContext";
+import { logAiInteraction, reviewContentWithAi } from "../services/aiService";
 import { recordSystemAuditSafe } from "../services/auditService";
 import {
   deactivateOffersBatch,
@@ -76,6 +78,10 @@ export default function AdminOffersAndJobs() {
   const [editingJobId, setEditingJobId] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState({ kind: "", id: null });
   const [saving, setSaving] = useState(false);
+  const [reviewingOfferAi, setReviewingOfferAi] = useState(false);
+  const [offerAiReview, setOfferAiReview] = useState(null);
+  const [reviewingJobAi, setReviewingJobAi] = useState(false);
+  const [jobAiReview, setJobAiReview] = useState(null);
   const [feedback, setFeedback] = useState({ type: "", text: "" });
 
   useEffect(() => {
@@ -138,11 +144,92 @@ export default function AdminOffersAndJobs() {
       });
       setOfferForm(EMPTY_OFFER);
       setEditingOfferId(null);
+      setOfferAiReview(null);
       setFeedback({ type: "success", text: "تم حفظ العرض بنجاح." });
     } catch (err) {
       setFeedback({ type: "error", text: `تعذر حفظ العرض: ${err.message}` });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleReviewOfferWithAi = async () => {
+    setFeedback({ type: "", text: "" });
+    if (!offerForm.providerName.trim() && !offerForm.offerTitle.trim()) {
+      setFeedback({ type: "error", text: "أدخل اسم مقدم الخدمة أو طبيعة العرض أولاً للفحص الذكي." });
+      return;
+    }
+    setReviewingOfferAi(true);
+    try {
+      const existingTitles = offers
+        .filter((o) => o.id !== editingOfferId)
+        .map((o) => `${o.providerName || ""} — ${o.offerTitle || ""}`.trim())
+        .filter(Boolean);
+      const result = await reviewContentWithAi({
+        contentType: "عرض / خصم نقابي",
+        draft: {
+          title: `${offerForm.providerName.trim()} — ${offerForm.offerTitle.trim()}`,
+          summary: `${offerForm.discountText.trim()} | ${offerForm.category}`,
+          content: offerForm.terms.trim(),
+        },
+        existingTitles,
+      });
+      setOfferAiReview(result);
+      await logAiInteraction({
+        engineerId: user?.uid || "admin",
+        moduleType: "content_review",
+        queryInput: `${offerForm.providerName.trim()} — ${offerForm.offerTitle.trim()}`,
+        aiResponse: result?.summary || "",
+        meta: {
+          contentType: "offer",
+          duplicateRisk: result?.duplicateRisk || "low",
+          clarityScore: result?.clarityScore ?? null,
+        },
+      });
+    } catch (err) {
+      setFeedback({ type: "error", text: `تعذر الفحص الذكي: ${err.message}` });
+    } finally {
+      setReviewingOfferAi(false);
+    }
+  };
+
+  const handleReviewJobWithAi = async () => {
+    setFeedback({ type: "", text: "" });
+    if (!jobForm.title.trim() && !jobForm.organization.trim()) {
+      setFeedback({ type: "error", text: "أدخل عنوان الفرصة أو جهة العمل أولاً للفحص الذكي." });
+      return;
+    }
+    setReviewingJobAi(true);
+    try {
+      const existingTitles = jobs
+        .filter((j) => j.id !== editingJobId)
+        .map((j) => `${j.title || ""} — ${j.organization || j.company || ""}`.trim())
+        .filter(Boolean);
+      const result = await reviewContentWithAi({
+        contentType: jobForm.type === "training" ? "فرصة تدريب" : "إعلان وظيفة",
+        draft: {
+          title: jobForm.title.trim(),
+          summary: `${jobForm.organization.trim()} | ${jobForm.specialization.trim()} | ${jobForm.location.trim()}`,
+          content: jobForm.requirements.trim(),
+        },
+        existingTitles,
+      });
+      setJobAiReview(result);
+      await logAiInteraction({
+        engineerId: user?.uid || "admin",
+        moduleType: "content_review",
+        queryInput: `${jobForm.title.trim()} — ${jobForm.organization.trim()}`,
+        aiResponse: result?.summary || "",
+        meta: {
+          contentType: "opportunity",
+          duplicateRisk: result?.duplicateRisk || "low",
+          clarityScore: result?.clarityScore ?? null,
+        },
+      });
+    } catch (err) {
+      setFeedback({ type: "error", text: `تعذر الفحص الذكي: ${err.message}` });
+    } finally {
+      setReviewingJobAi(false);
     }
   };
 
@@ -188,6 +275,7 @@ export default function AdminOffersAndJobs() {
       });
       setJobForm(EMPTY_JOB);
       setEditingJobId(null);
+      setJobAiReview(null);
     } catch (err) {
       setFeedback({ type: "error", text: `تعذر حفظ الإعلان: ${err.message}` });
     } finally {
@@ -424,6 +512,24 @@ export default function AdminOffersAndJobs() {
                       className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-semibold outline-none focus:border-blue-600 focus:bg-white"
                     />
                   </div>
+
+                  <button
+                    type="button"
+                    disabled={reviewingOfferAi}
+                    onClick={handleReviewOfferWithAi}
+                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-primary/30 bg-primary-tint px-4 py-2 text-xs font-bold text-on-primary-tint transition-colors hover:bg-primary/15 disabled:opacity-60"
+                  >
+                    {reviewingOfferAi ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                        auto_awesome
+                      </span>
+                    )}
+                    <span>{reviewingOfferAi ? "جارٍ الفحص الذكي..." : "فحص ذكي وكشف التكرار"}</span>
+                  </button>
+
+                  <AiReviewCard review={offerAiReview} onDismiss={() => setOfferAiReview(null)} />
 
                   <button
                     type="submit"
@@ -677,6 +783,24 @@ export default function AdminOffersAndJobs() {
                       className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-semibold outline-none focus:border-blue-600 focus:bg-white"
                     />
                   </div>
+
+                  <button
+                    type="button"
+                    disabled={reviewingJobAi}
+                    onClick={handleReviewJobWithAi}
+                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-primary/30 bg-primary-tint px-4 py-2 text-xs font-bold text-on-primary-tint transition-colors hover:bg-primary/15 disabled:opacity-60"
+                  >
+                    {reviewingJobAi ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                        auto_awesome
+                      </span>
+                    )}
+                    <span>{reviewingJobAi ? "جارٍ الفحص الذكي..." : "فحص ذكي وكشف التكرار"}</span>
+                  </button>
+
+                  <AiReviewCard review={jobAiReview} onDismiss={() => setJobAiReview(null)} />
 
                   <button
                     type="submit"

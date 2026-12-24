@@ -51,6 +51,11 @@ export function subscribeAllNews(callback, onError) {
 
 export async function saveNewsItem(data, existingId = null) {
   const now = new Date().toISOString();
+  const committeeFields = {
+    committeeId: String(data.committeeId || "").trim(),
+    committeeName: String(data.committeeName || "").trim(),
+  };
+
   if (existingId) {
     await update(ref(db, `news/${existingId}`), {
       title: data.title.trim(),
@@ -58,6 +63,7 @@ export async function saveNewsItem(data, existingId = null) {
       summary: data.summary.trim(),
       content: data.content.trim(),
       expiresAt: data.expiresAt || "",
+      ...committeeFields,
       updatedAt: now,
     });
     return existingId;
@@ -71,6 +77,7 @@ export async function saveNewsItem(data, existingId = null) {
     content: data.content.trim(),
     status: "draft",
     expiresAt: data.expiresAt || "",
+    ...committeeFields,
     createdBy: data.createdBy || "مسؤول النقابة",
     createdAt: now,
     publishedAt: "",

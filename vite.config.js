@@ -6,6 +6,8 @@ import react from "@vitejs/plugin-react";
 const LOCAL_API_ROUTES = {
   "/api/chat": "api/chat.js",
   "/api/verify-doc": "api/verify-doc.js",
+  "/api/edu-helper": "api/edu-helper.js",
+  "/api/review-content": "api/review-content.js",
 };
 
 function localVercelApiPlugin(env) {

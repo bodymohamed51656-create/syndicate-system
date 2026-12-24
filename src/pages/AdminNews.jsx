@@ -12,8 +12,11 @@ import {
   X,
 } from "lucide-react";
 import AppShell from "../components/AppShell";
+import AiReviewCard from "../components/ui/AiReviewCard";
 import { useAuth } from "../context/AuthContext";
+import { logAiInteraction, reviewContentWithAi } from "../services/aiService";
 import { recordSystemAuditSafe } from "../services/auditService";
+import { subscribeCommittees } from "../services/committeesService";
 import {
   deleteNewsItem,
   saveNewsItem,
@@ -33,6 +36,8 @@ const STATUS_META = {
 const EMPTY_FORM = {
   title: "",
   category: CATEGORIES[0],
+  committeeId: "",
+  committeeName: "",
   summary: "",
   content: "",
   expiresAt: "",
@@ -45,11 +50,14 @@ export default function AdminNews() {
   const adminName = profile?.fullName || user?.displayName || user?.email || "مسؤول النقابة";
 
   const [items, setItems] = useState([]);
+  const [committees, setCommittees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [reviewingAi, setReviewingAi] = useState(false);
+  const [aiReview, setAiReview] = useState(null);
   const [feedback, setFeedback] = useState({ type: "", text: "" });
 
   useEffect(() => {
@@ -63,7 +71,14 @@ export default function AdminNews() {
         setLoading(false);
       }
     );
-    return () => unsub();
+    const unsubCommittees = subscribeCommittees(
+      (list) => setCommittees(list.filter((c) => c.active !== false)),
+      () => setCommittees([])
+    );
+    return () => {
+      unsub();
+      unsubCommittees();
+    };
   }, []);
 
   const handleSave = async (e) => {
@@ -93,6 +108,7 @@ export default function AdminNews() {
       });
       setForm(EMPTY_FORM);
       setEditingId(null);
+      setAiReview(null);
     } catch (err) {
       setFeedback({ type: "error", text: `تعذر الحفظ: ${err.message}` });
     } finally {
@@ -100,11 +116,54 @@ export default function AdminNews() {
     }
   };
 
+  const handleReviewWithAi = async () => {
+    setFeedback({ type: "", text: "" });
+    if (!form.title.trim() && !form.summary.trim()) {
+      setFeedback({ type: "error", text: "أدخل عنوان الخبر أو الملخص أولاً لتشغيل الفحص الذكي." });
+      return;
+    }
+    setReviewingAi(true);
+    try {
+      const existingTitles = items
+        .filter((i) => i.id !== editingId)
+        .map((i) => i.title)
+        .filter(Boolean);
+      const result = await reviewContentWithAi({
+        contentType: "خبر / فعالية",
+        draft: {
+          title: form.title.trim(),
+          summary: form.summary.trim(),
+          content: form.content.trim(),
+        },
+        existingTitles,
+      });
+      setAiReview(result);
+      await logAiInteraction({
+        engineerId: user?.uid || "admin",
+        moduleType: "content_review",
+        queryInput: form.title.trim() || form.summary.trim(),
+        aiResponse: result?.summary || "",
+        meta: {
+          contentType: "news",
+          duplicateRisk: result?.duplicateRisk || "low",
+          clarityScore: result?.clarityScore ?? null,
+        },
+      });
+    } catch (err) {
+      setFeedback({ type: "error", text: `تعذر الفحص الذكي: ${err.message}` });
+    } finally {
+      setReviewingAi(false);
+    }
+  };
+
   const handleEdit = (item) => {
     setEditingId(item.id);
+    setAiReview(null);
     setForm({
       title: item.title || "",
       category: item.category || CATEGORIES[0],
+      committeeId: item.committeeId || "",
+      committeeName: item.committeeName || "",
       summary: item.summary || "",
       content: item.content || "",
       expiresAt: item.expiresAt || "",
@@ -180,6 +239,7 @@ export default function AdminNews() {
                   onClick={() => {
                     setEditingId(null);
                     setForm(EMPTY_FORM);
+                    setAiReview(null);
                   }}
                   className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-50"
                 >
@@ -255,6 +315,33 @@ export default function AdminNews() {
               </div>
 
               <div>
+                <label htmlFor="news-committee" className="mb-1 block text-xs font-bold text-slate-700">
+                  اللجنة المنظمة (اختياري)
+                </label>
+                <select
+                  id="news-committee"
+                  value={form.committeeId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    const found = committees.find((c) => c.id === id);
+                    setForm((f) => ({
+                      ...f,
+                      committeeId: id,
+                      committeeName: found?.name || "",
+                    }));
+                  }}
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-2.5 py-2 text-xs font-bold outline-none focus:border-blue-600 focus:bg-white"
+                >
+                  <option value="">إعلان عام (إدارة النقابة)</option>
+                  {committees.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
                 <label htmlFor="news-sum" className="mb-1 block text-xs font-bold text-slate-700">
                   ملخص قصير (يظهر في الكارت)
                 </label>
@@ -282,6 +369,24 @@ export default function AdminNews() {
                   className="w-full resize-none rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-medium outline-none focus:border-blue-600 focus:bg-white"
                 />
               </div>
+
+              <button
+                type="button"
+                disabled={reviewingAi}
+                onClick={handleReviewWithAi}
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-primary/30 bg-primary-tint px-4 py-2 text-xs font-bold text-on-primary-tint transition-colors hover:bg-primary/15 disabled:opacity-60"
+              >
+                {reviewingAi ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                    auto_awesome
+                  </span>
+                )}
+                <span>{reviewingAi ? "جارٍ الفحص الذكي..." : "فحص ذكي وكشف التكرار"}</span>
+              </button>
+
+              <AiReviewCard review={aiReview} onDismiss={() => setAiReview(null)} />
 
               <button
                 type="submit"

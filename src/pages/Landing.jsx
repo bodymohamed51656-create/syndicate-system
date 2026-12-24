@@ -22,12 +22,13 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { subscribeServices } from "../services/requestsService";
-
-const HERO_IMAGE_URL =
-  "https://lh3.googleusercontent.com/aida/ALJJyrDbbZ0liU-KfW9568NLOJnbqM5tFYCocC1JtvENEwZv-mcUacG053xm60jG0ixPtsihkdcjlQrImnT0vWiI-7LjzphWcwIUBn7751Nqe6kym5IyqF8OslmpdAQ75cOo-zqDpWyw0gV4OwJDOaivTlxhitumq0ohynq29rmAoz2RoUjJWefiuyIXKdo1jO2CGc5Sx5Zm_6JRihIQzMmyoIishPkM9g9HY6Uac-2IA4s4GmK2aCpm2edTc8LixkMq";
-
-const EDUCATION_IMAGE_URL =
-  "https://lh3.googleusercontent.com/aida/ALJJyrBNSkeI9p7VZcF27YfPDQ--TSJBzeGpkGPqGitSCOBtpOgUQvAxC9geYoT8TDqffeUI_CKJJ1hYHxCoCBx0Oay7A4Ok_sHaRJgWlPEbIXv29p-RU5m_Pdxj6Uoo2hCwF5fD3GRTSm9rFeddsnhHaiWFxzj84lB4EJX0QT6MPb1B3p8pn2er3mTwcIETQQ0xY1A9jqb8lA_RKL80aLOVaC1FJFkDAOEmUzMBXUAlJTKgqsENCrL9TJYnh_NqOitD06sy";
+import { subscribePublishedNews } from "../services/newsService";
+import { subscribeActiveOffers } from "../services/offersService";
+import { subscribeOpportunities } from "../services/opportunitiesService";
+import { subscribeCommittees } from "../services/committeesService";
+import { subscribePublishedLibrary } from "../services/libraryService";
+import { todayCairoIso } from "../utils/date";
+import heroImg from "../assets/hero.png";
 
 const NAV_LINKS = [
   { href: "#top", label: "الرئيسية" },
@@ -49,7 +50,7 @@ const PORTAL_SERVICES = [
     id: "news",
     title: "الأخبار والفعاليات",
     description: "البيانات الرسمية، مواعيد الجمعيات العمومية، الرحلات، والحفلات النقابية.",
-    meta: "3 إعلانات جديدة اليوم",
+    meta: "تحديث فوري من الإدارة",
     metaClass: "text-[#0037B0]",
     iconBg: "bg-[#EFEFFF] text-[#002682]",
     Icon: Newspaper,
@@ -59,17 +60,17 @@ const PORTAL_SERVICES = [
     id: "committees",
     title: "اللجان النقابية المتخصصة",
     description: "لجنة التحول الرقمي، التدريب، الرعاية الصحية، والإسكان واختصاصاتها.",
-    meta: "12 لجنة متاحة للتواصل",
+    meta: "دليل اللجان والاختصاصات",
     metaClass: "text-[#006C4A]",
     iconBg: "bg-[#EFEFFF] text-[#002682]",
     Icon: Users,
-    href: "#updates",
+    to: "/engineer/committees",
   },
   {
     id: "offers",
     title: "العروض والخصومات",
     description: "دليل الخصومات الطبية والتعليمية والخدمية مع شروط الاستفادة وفترة السريان.",
-    meta: "خصومات حتى 35% للأعضاء",
+    meta: "خصومات معتمدة للأعضاء",
     metaClass: "text-[#006C4A]",
     iconBg: "bg-[#82F5C1] text-[#003825]",
     Icon: Tag,
@@ -79,7 +80,7 @@ const PORTAL_SERVICES = [
     id: "jobs",
     title: "الوظائف وفرص التدريب",
     description: "فرص عمل وتدريب معتمدة بالتخصص والمواعيد النهائية وآلية التقديم.",
-    meta: "14 فرصة مفتوحة للتقديم",
+    meta: "فرص محدثة بالتخصص",
     metaClass: "text-[#0037B0]",
     iconBg: "bg-[#EFEFFF] text-[#002682]",
     Icon: Briefcase,
@@ -88,26 +89,26 @@ const PORTAL_SERVICES = [
   {
     id: "library",
     title: "المكتبة الهندسية الرقمية",
-    description: "الأكواد الهندسية، الكتب، والمواصفات الفنية المصنفة للبحث والتحميل.",
+    description: "الأكواد الهندسية، الكتب، والمواصفات الفنية المصنفة بضوابط الترخيص.",
     meta: "مكتبة مصنفة حسب التخصص",
     metaClass: "text-[#0037B0]",
     iconBg: "bg-[#EFEFFF] text-[#002682]",
     Icon: BookOpen,
-    href: "#library-education",
+    to: "/engineer/library",
   },
   {
     id: "salaries",
     title: "دليل الرواتب المهنية",
-    description: "مؤشرات استرشادية للأجور حسب التخصص وسنوات الخبرة والموقع الجغرافي.",
+    description: "مؤشرات استرشادية للأجور (متوسط/وسيط/نطاق) حسب التخصص والخبرة والمحافظة.",
     meta: "بيانات استرشادية موثقة",
     metaClass: "text-[#434655]",
     iconBg: "bg-[#82F5C1] text-[#003825]",
     Icon: BarChart3,
-    href: "#library-education",
+    to: "/engineer/salaries",
   },
 ];
 
-// بيانات عرض مبدئية للمستجدات (يمكن ربطها لاحقاً بدوال الاشتراك من Firebase)
+// بيانات عرض مبدئية للمستجدات عند عدم توفر بيانات حيّة في قاعدة البيانات
 const NEWS_ITEMS = [
   {
     id: "news-1",
@@ -231,10 +232,12 @@ export default function Landing() {
   const [activeTab, setActiveTab] = useState("news");
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResult, setSearchResult] = useState(null);
-  const [notice, setNotice] = useState("");
-  const [heroImgFailed, setHeroImgFailed] = useState(false);
-  const [eduImgFailed, setEduImgFailed] = useState(false);
   const [liveServices, setLiveServices] = useState([]);
+  const [liveNews, setLiveNews] = useState([]);
+  const [liveOffers, setLiveOffers] = useState([]);
+  const [liveJobs, setLiveJobs] = useState([]);
+  const [liveCommittees, setLiveCommittees] = useState([]);
+  const [liveLibrary, setLiveLibrary] = useState([]);
 
   // فورم الشكاوى والمقترحات (يحوّل المستخدم لصفحة الشكاوى الفعلية في البوابة)
   const [ticketType, setTicketType] = useState("استفسار نقابي");
@@ -244,12 +247,104 @@ export default function Landing() {
   const dashboardPath = role === "admin" ? "/admin" : "/engineer";
 
   useEffect(() => {
-    const unsub = subscribeServices(
+    const today = todayCairoIso();
+    const uServices = subscribeServices(
       (list) => setLiveServices(Array.isArray(list) ? list : []),
       () => setLiveServices([])
     );
-    return () => unsub();
+    const uNews = subscribePublishedNews(
+      (list) => setLiveNews(Array.isArray(list) ? list : []),
+      () => setLiveNews([])
+    );
+    const uOffers = subscribeActiveOffers(
+      (list) => setLiveOffers(Array.isArray(list) ? list : []),
+      () => setLiveOffers([])
+    );
+    const uJobs = subscribeOpportunities(
+      (list) => {
+        const active = (Array.isArray(list) ? list : []).filter(
+          (item) =>
+            ["published", "active", "open"].includes(item.status || "published") &&
+            (!item.deadline || item.deadline >= today)
+        );
+        setLiveJobs(active);
+      },
+      () => setLiveJobs([])
+    );
+    const uCommittees = subscribeCommittees(
+      (list) =>
+        setLiveCommittees((Array.isArray(list) ? list : []).filter((c) => c.active !== false)),
+      () => setLiveCommittees([])
+    );
+    const uLibrary = subscribePublishedLibrary(
+      (list) => setLiveLibrary(Array.isArray(list) ? list : []),
+      () => setLiveLibrary([])
+    );
+    return () => {
+      uServices();
+      uNews();
+      uOffers();
+      uJobs();
+      uCommittees();
+      uLibrary();
+    };
   }, []);
+
+  const displayNews = useMemo(() => {
+    if (liveNews.length === 0) return NEWS_ITEMS;
+    return liveNews.slice(0, 3).map((item) => ({
+      id: item.id,
+      committee: item.committeeName || item.category || "أخبار النقابة",
+      date: (item.publishedAt || item.createdAt || "").slice(0, 10) || todayCairoIso(),
+      title: item.title || "إعلان نقابي",
+      summary: item.summary || item.content || "",
+      cta: "اقرأ التفاصيل",
+      to: "/engineer/news",
+    }));
+  }, [liveNews]);
+
+  const displayOffers = useMemo(() => {
+    if (liveOffers.length === 0) return OFFER_ITEMS;
+    return liveOffers.slice(0, 3).map((item) => ({
+      id: item.id,
+      title: item.providerName || item.offerTitle || "عرض نقابي",
+      badge: item.discountText || "خصم خاص",
+      summary: item.offerTitle || item.terms || "",
+      validUntil: item.expiresAt || "مستمر",
+      cta: "استفد من العرض",
+      to: "/engineer/offers",
+    }));
+  }, [liveOffers]);
+
+  const displayJobs = useMemo(() => {
+    if (liveJobs.length === 0) return JOB_ITEMS;
+    return liveJobs.slice(0, 3).map((item) => {
+      const isTraining = item.type === "training";
+      return {
+        id: item.id,
+        title: item.title || "فرصة هندسية",
+        badge: isTraining ? "تدريب معتمد" : "وظيفة",
+        badgeClass: isTraining
+          ? "bg-[#82F5C1] text-[#003825]"
+          : "bg-[#EFEFFF] text-[#002682]",
+        summary: [item.organization || item.company, item.specialization || item.track, item.location]
+          .filter(Boolean)
+          .join(" • "),
+        deadline: item.deadline || "مفتوح",
+        cta: isTraining ? "سجل في التدريب" : "تقدم للوظيفة",
+        to: "/engineer/opportunities",
+      };
+    });
+  }, [liveJobs]);
+
+  const displayLibrary = useMemo(() => {
+    if (liveLibrary.length === 0) return LIBRARY_CODES;
+    return liveLibrary.slice(0, 3).map((item) => ({
+      id: item.id,
+      code: item.codeNumber || item.division || "مرجع",
+      title: item.title || "مرجع هندسي",
+    }));
+  }, [liveLibrary]);
 
   // التمرير السلس عند الدخول برابط يحتوي على #section (مثلاً من صفحة Login)
   useEffect(() => {
@@ -279,7 +374,15 @@ export default function Landing() {
         to: `/engineer/new?service=${encodeURIComponent(s.id)}`,
       })
     );
-    NEWS_ITEMS.forEach((n) =>
+    liveCommittees.forEach((c) =>
+      items.push({
+        type: "لجنة نقابية",
+        title: c.name,
+        text: `${c.name} ${c.description || ""}`,
+        to: "/engineer/committees",
+      })
+    );
+    displayNews.forEach((n) =>
       items.push({
         type: "خبر / فعالية",
         title: n.title,
@@ -287,7 +390,7 @@ export default function Landing() {
         to: n.to,
       })
     );
-    OFFER_ITEMS.forEach((o) =>
+    displayOffers.forEach((o) =>
       items.push({
         type: "عرض / خصم",
         title: `${o.title} (${o.badge})`,
@@ -295,7 +398,7 @@ export default function Landing() {
         to: o.to,
       })
     );
-    JOB_ITEMS.forEach((j) =>
+    displayJobs.forEach((j) =>
       items.push({
         type: "وظيفة / تدريب",
         title: j.title,
@@ -303,16 +406,16 @@ export default function Landing() {
         to: j.to,
       })
     );
-    LIBRARY_CODES.forEach((c) =>
+    displayLibrary.forEach((c) =>
       items.push({
-        type: "كود هندسي",
+        type: "مكتبة هندسية",
         title: `${c.code} — ${c.title}`,
         text: `${c.code} ${c.title}`,
-        href: "#library-education",
+        to: "/engineer/library",
       })
     );
     return items;
-  }, [liveServices]);
+  }, [liveServices, liveCommittees, displayNews, displayOffers, displayJobs, displayLibrary]);
 
   const runSmartSearch = (rawQuery) => {
     const q = String(rawQuery || "").trim();
@@ -340,15 +443,6 @@ export default function Landing() {
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     runSmartSearch(searchQuery);
-  };
-
-  const handleProtectedNotice = (message) => {
-    if (!user) {
-      navigate("/login", { state: { from: "/engineer" } });
-      return;
-    }
-    setNotice(message);
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleComplaintSubmit = (e) => {
@@ -503,26 +597,6 @@ export default function Landing() {
       </header>
 
       <main id="top" className="flex-1">
-        {/* Inline Info Banner */}
-        {notice && (
-          <div className="border-b border-[#C4C5D7] bg-[#EFEFFF]">
-            <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-              <div className="flex items-center gap-2">
-                <BadgeCheck className="h-5 w-5 shrink-0 text-[#0037B0]" aria-hidden="true" />
-                <p className="text-sm text-[#002682]">{notice}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setNotice("")}
-                aria-label="إغلاق التنبيه"
-                className="rounded p-1 text-[#002682] hover:bg-white/60"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        )}
-
         {/* Section 1: Hero */}
         <section className="border-b border-[#C4C5D7] bg-[#FAF8FF] py-14 lg:py-[72px]">
           <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
@@ -665,24 +739,11 @@ export default function Landing() {
             {/* Left Column (RTL): Visual + Stats */}
             <div className="flex flex-col gap-4 lg:col-span-5">
               <div className="overflow-hidden rounded-2xl border border-[#C4C5D7] bg-white">
-                {heroImgFailed ? (
-                  <div className="flex h-72 w-full flex-col items-center justify-center gap-3 bg-gradient-to-bl from-[#0037B0] via-[#1D4ED8] to-[#002682] p-6 text-center text-white">
-                    <Compass className="h-12 w-12 text-[#CAD3FF]" aria-hidden="true" />
-                    <p className="font-['Cairo',sans-serif] text-lg font-bold">
-                      نقابة المهندسين الفرعية بالبحيرة
-                    </p>
-                    <p className="text-xs text-[#CAD3FF]">
-                      خدمات إلكترونية موثقة • بطاقة رقمية بـ QR • تحول رقمي متكامل
-                    </p>
-                  </div>
-                ) : (
-                  <img
-                    src={HERO_IMAGE_URL}
-                    alt="مساحة عمل هندسية رقمية تعرض مخططات إنشائية حديثة"
-                    onError={() => setHeroImgFailed(true)}
-                    className="h-72 w-full object-cover"
-                  />
-                )}
+                <img
+                  src={heroImg}
+                  alt="بوابة نقابة المهندسين الفرعية بالبحيرة الرقمية"
+                  className="h-72 w-full object-cover"
+                />
               </div>
 
               <div className="grid grid-cols-3 gap-3 sm:gap-4">
@@ -880,7 +941,7 @@ export default function Landing() {
                   aria-labelledby="tab-news"
                   className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-3 lg:gap-6"
                 >
-                  {NEWS_ITEMS.map((item) => (
+                  {displayNews.map((item) => (
                     <Link
                       key={item.id}
                       to={item.to}
@@ -917,7 +978,7 @@ export default function Landing() {
                   aria-labelledby="tab-offers"
                   className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-3 lg:gap-6"
                 >
-                  {OFFER_ITEMS.map((item) => (
+                  {displayOffers.map((item) => (
                     <article
                       key={item.id}
                       className="flex h-full flex-col justify-between gap-4 rounded-xl border border-[#C4C5D7] bg-white p-6"
@@ -957,7 +1018,7 @@ export default function Landing() {
                   aria-labelledby="tab-jobs"
                   className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-3 lg:gap-6"
                 >
-                  {JOB_ITEMS.map((item) => (
+                  {displayJobs.map((item) => (
                     <article
                       key={item.id}
                       className="flex h-full flex-col justify-between gap-4 rounded-xl border border-[#C4C5D7] bg-white p-6"
@@ -1002,22 +1063,21 @@ export default function Landing() {
           <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
             {/* Children's Educational Services */}
             <div className="flex flex-col gap-6 rounded-2xl border border-[#C4C5D7] bg-white p-6 sm:p-8 lg:col-span-6">
-              <div className="overflow-hidden rounded-xl border border-[#C4C5D7]">
-                {eduImgFailed ? (
-                  <div className="flex h-56 w-full flex-col items-center justify-center gap-2 bg-gradient-to-bl from-[#006C4A] to-[#003825] text-white">
-                    <BookOpen className="h-10 w-10 text-[#82F5C1]" aria-hidden="true" />
-                    <p className="font-['Cairo',sans-serif] text-base font-bold">
-                      منصة أبناء المهندسين التعليمية
-                    </p>
+              <div className="relative overflow-hidden rounded-xl border border-[#C4C5D7]">
+                <img
+                  src={heroImg}
+                  alt="منصة أبناء المهندسين التعليمية"
+                  className="h-56 w-full object-cover"
+                />
+                <div className="absolute inset-0 flex flex-col items-start justify-end bg-gradient-to-t from-[#003825]/90 via-[#006C4A]/45 to-transparent p-5 text-white">
+                  <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold backdrop-blur-sm">
+                    <BookOpen className="h-3.5 w-3.5 text-[#82F5C1]" aria-hidden="true" />
+                    <span>تعليم آمن لأبناء المهندسين</span>
                   </div>
-                ) : (
-                  <img
-                    src={EDUCATION_IMAGE_URL}
-                    alt="مكتب تعليمي حديث لأبناء المهندسين مع نماذج هندسية"
-                    onError={() => setEduImgFailed(true)}
-                    className="h-56 w-full object-cover"
-                  />
-                )}
+                  <p className="font-['Cairo',sans-serif] text-base font-bold">
+                    محتوى دراسي مصنف + مساعد شرح واختبارات ذكية
+                  </p>
+                </div>
               </div>
 
               <div className="flex flex-col gap-2">
@@ -1045,17 +1105,12 @@ export default function Landing() {
               </div>
 
               <div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleProtectedNotice(
-                      "المنصة التعليمية لأبناء المهندسين قيد التجهيز للربط الفعلي بقاعدة البيانات."
-                    )
-                  }
+                <Link
+                  to="/engineer/education"
                   className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#0037B0] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
                 >
                   استكشف المنصة التعليمية
-                </button>
+                </Link>
               </div>
             </div>
 
@@ -1074,9 +1129,9 @@ export default function Landing() {
               </div>
 
               <div className="flex flex-col gap-3">
-                {LIBRARY_CODES.map((item) => (
+                {displayLibrary.map((item) => (
                   <div
-                    key={item.code}
+                    key={item.id || item.code}
                     className="flex flex-col justify-between gap-3 rounded-xl border border-[#C4C5D7] bg-[#F3F2FE] p-4 sm:flex-row sm:items-center"
                   >
                     <div className="flex flex-col gap-1">
@@ -1088,34 +1143,31 @@ export default function Landing() {
                       </span>
                       <h3 className="text-sm font-semibold text-[#1A1B23]">{item.title}</h3>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleProtectedNotice(
-                          `ملف «${item.code}» يتطلب ربط مستودع الملفات الرسمية للمكتبة الإلكترونية.`
-                        )
-                      }
+                    <Link
+                      to="/engineer/library"
                       className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#C4C5D7] bg-white px-3.5 py-2 text-xs font-semibold text-[#0037B0] transition-colors hover:bg-[#EFEFFF]"
                     >
                       <Download className="h-4 w-4" aria-hidden="true" />
-                      <span>تحميل</span>
-                    </button>
+                      <span>استعراض</span>
+                    </Link>
                   </div>
                 ))}
               </div>
 
-              <div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleProtectedNotice(
-                      "سيتم إتاحة كافة أقسام المكتبة الهندسية الرقمية بعد ربط مستندات المراجع الرسمية."
-                    )
-                  }
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  to="/engineer/library"
                   className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#C4C5D7] bg-white px-6 py-2.5 text-sm font-semibold text-[#0037B0] transition-colors hover:bg-[#EFEFFF]"
                 >
                   تصفح كافة الأقسام الهندسية
-                </button>
+                </Link>
+                <Link
+                  to="/engineer/salaries"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[#C4C5D7] bg-[#F3F2FE] px-5 py-2.5 text-sm font-semibold text-[#006C4A] transition-colors hover:bg-[#82F5C1]/30"
+                >
+                  <BarChart3 className="h-4 w-4" aria-hidden="true" />
+                  <span>دليل الرواتب</span>
+                </Link>
               </div>
             </div>
           </div>

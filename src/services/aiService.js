@@ -1,5 +1,6 @@
 import { get, push, ref, set } from "firebase/database";
 import { auth, db } from "../config/firebase";
+import { todayCairoIso } from "../utils/date";
 
 async function getAuthHeaders() {
   const user = auth.currentUser;
@@ -23,30 +24,84 @@ function formatRequiredDocs(requiredDocs) {
 }
 
 /**
- * قراءة الخدمات النشطة من Firebase وتنسيقها كنص سياق لـ /api/chat
+ * قراءة السياق الموحّد للبوابة (الخدمات، اللجان، الأخبار، العروض، الوظائف، المكتبة) لـ /api/chat
  */
 export async function fetchServicesContext() {
   try {
-    const snap = await get(ref(db, "services"));
-    if (!snap.exists()) return "";
+    const today = todayCairoIso();
+    const [servicesSnap, newsSnap, offersSnap, jobsSnap, committeesSnap, librarySnap] =
+      await Promise.all([
+        get(ref(db, "services")).catch(() => null),
+        get(ref(db, "news")).catch(() => null),
+        get(ref(db, "offers")).catch(() => null),
+        get(ref(db, "opportunities")).catch(() => null),
+        get(ref(db, "committees")).catch(() => null),
+        get(ref(db, "libraryItems")).catch(() => null),
+      ]);
 
-    const raw = snap.val();
-    const lines = Object.entries(raw || {})
-      .filter(([, s]) => s && typeof s === "object" && s.active !== false)
-      .slice(0, 40)
-      .map(([id, s]) => {
-        const parts = [`- ${s.title || id}`];
-        if (s.category) parts.push(`(القسم: ${s.category})`);
-        if (s.fee !== undefined && s.fee !== null && s.fee !== "") {
-          parts.push(`| الرسوم: ${s.fee} ج.م`);
-        }
-        if (s.description) parts.push(`| الوصف: ${String(s.description).trim()}`);
-        const docs = formatRequiredDocs(s.requiredDocs);
-        if (docs) parts.push(`| المستندات المطلوبة: ${docs}`);
-        return parts.join(" ");
-      });
+    const sections = [];
 
-    return lines.join("\n").slice(0, 6000);
+    if (servicesSnap?.exists()) {
+      const lines = Object.entries(servicesSnap.val() || {})
+        .filter(([, s]) => s && typeof s === "object" && s.active !== false)
+        .slice(0, 20)
+        .map(([id, s]) => {
+          const parts = [`- ${s.title || id}`];
+          if (s.category) parts.push(`(${s.category})`);
+          if (s.fee !== undefined && s.fee !== null && s.fee !== "") {
+            parts.push(`| الرسوم: ${s.fee} ج.م`);
+          }
+          const docs = formatRequiredDocs(s.requiredDocs);
+          if (docs) parts.push(`| المستندات: ${docs}`);
+          return parts.join(" ");
+        });
+      if (lines.length) sections.push(`الخدمات الإلكترونية:\n${lines.join("\n")}`);
+    }
+
+    if (committeesSnap?.exists()) {
+      const lines = Object.values(committeesSnap.val() || {})
+        .filter((c) => c && c.active !== false)
+        .slice(0, 10)
+        .map((c) => `- ${c.name}: ${String(c.description || "").slice(0, 90)}`);
+      if (lines.length) sections.push(`اللجان النقابية:\n${lines.join("\n")}`);
+    }
+
+    if (newsSnap?.exists()) {
+      const lines = Object.values(newsSnap.val() || {})
+        .filter((n) => n && n.status === "published" && (!n.expiresAt || n.expiresAt >= today))
+        .slice(0, 6)
+        .map((n) => `- ${n.title} (${n.committeeName || n.category || "خبر"})`);
+      if (lines.length) sections.push(`أحدث الأخبار والفعاليات:\n${lines.join("\n")}`);
+    }
+
+    if (offersSnap?.exists()) {
+      const lines = Object.values(offersSnap.val() || {})
+        .filter((o) => o && o.status === "active" && (!o.expiresAt || o.expiresAt >= today))
+        .slice(0, 6)
+        .map((o) => `- ${o.providerName}: ${o.offerTitle} (${o.discountText || "خصم"})`);
+      if (lines.length) sections.push(`أبرز العروض السارية:\n${lines.join("\n")}`);
+    }
+
+    if (jobsSnap?.exists()) {
+      const lines = Object.values(jobsSnap.val() || {})
+        .filter((j) => j && j.status === "published" && (!j.deadline || j.deadline >= today))
+        .slice(0, 6)
+        .map((j) => `- ${j.title} — ${j.organization || ""} (${j.specialization || ""})`);
+      if (lines.length) sections.push(`الوظائف والتدريب المتاح:\n${lines.join("\n")}`);
+    }
+
+    if (librarySnap?.exists()) {
+      const lines = Object.values(librarySnap.val() || {})
+        .filter((l) => l && l.status === "published")
+        .slice(0, 6)
+        .map(
+          (l) =>
+            `- ${l.codeNumber ? `[${l.codeNumber}] ` : ""}${l.title} (${l.division || "عام"})`
+        );
+      if (lines.length) sections.push(`المكتبة الهندسية:\n${lines.join("\n")}`);
+    }
+
+    return sections.join("\n\n").slice(0, 6000);
   } catch (err) {
     console.warn("fetchServicesContext failed:", err);
     return "";
@@ -79,7 +134,7 @@ export async function askSyndicateAssistant({ message, history = [], servicesCon
 }
 
 /**
- * حفظ تفاعل الذكاء الاصطناعي في المسار الموحّد aiLogs (للرادار التحليلي لاحقاً)
+ * حفظ تفاعل الذكاء الاصطناعي في المسار الموحّد aiLogs (للرادار التحليلي)
  */
 export async function logAiInteraction({
   engineerId,
@@ -127,6 +182,58 @@ export async function verifyDocumentPreCheck({
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data?.error || "تعذر فحص المستند حالياً.");
+  }
+  return data;
+}
+
+/**
+ * المساعد التعليمي لأبناء المهندسين (شرح مبسط أو توليد اختبار تدريبي من 5 أسئلة)
+ */
+export async function askEducationHelper({
+  mode = "explain",
+  stage = "",
+  grade = "",
+  subject = "",
+  lessonTitle = "",
+  lessonContent = "",
+  question = "",
+}) {
+  const headers = await getAuthHeaders();
+  const res = await fetch("/api/edu-helper", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      mode,
+      stage,
+      grade,
+      subject,
+      lessonTitle,
+      lessonContent,
+      question,
+    }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || "تعذر تشغيل المساعد التعليمي حالياً.");
+  }
+  return data;
+}
+
+/**
+ * المراجعة الذكية للمحتوى وكشف التكرار قبل الاعتماد البشري
+ */
+export async function reviewContentWithAi({ contentType, draft, existingTitles = [] }) {
+  const headers = await getAuthHeaders();
+  const res = await fetch("/api/review-content", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ contentType, draft, existingTitles }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || "تعذر فحص المحتوى ذكياً حالياً.");
   }
   return data;
 }

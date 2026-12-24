@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { subscribeMyRequests } from "../services/requestsService";
 import NotificationsBell from "./NotificationsBell";
+import GlobalSearch from "./GlobalSearch";
 
 const ENGINEER_NAV_GROUPS = [
   {
@@ -24,8 +25,12 @@ const ENGINEER_NAV_GROUPS = [
     label: "المجتمع والفرص",
     items: [
       { to: "/engineer/news", label: "الأخبار والفعاليات", icon: "newspaper" },
+      { to: "/engineer/committees", label: "اللجان النقابية", icon: "groups" },
       { to: "/engineer/offers", label: "العروض والخصومات", icon: "local_offer" },
       { to: "/engineer/opportunities", label: "الوظائف والتدريب", icon: "work" },
+      { to: "/engineer/library", label: "المكتبة الهندسية", icon: "menu_book" },
+      { to: "/engineer/education", label: "الخدمات التعليمية", icon: "school" },
+      { to: "/engineer/salaries", label: "دليل الرواتب", icon: "bar_chart" },
     ],
   },
 ];
@@ -39,7 +44,8 @@ const ADMIN_NAV = [
   { to: "/admin/complaints", label: "الشكاوى والمقترحات", icon: "chat_bubble_outline" },
   { to: "/admin/notifications", label: "الإشعارات", icon: "notifications" },
   { to: "/admin/offers", label: "العروض والوظائف", icon: "local_offer" },
-  { to: "/admin/radar", label: "الرادار والتقارير", icon: "bar_chart", soon: true },
+  { to: "/admin/hub", label: "اللجان والمحتوى المعرفي", icon: "hub" },
+  { to: "/admin/radar", label: "الرادار والتقارير", icon: "bar_chart" },
 ];
 
 const ENGINEER_FLAT_NAV = ENGINEER_NAV_GROUPS.flatMap((group) => group.items);
@@ -255,6 +261,7 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
 
           <div className="flex shrink-0 items-center gap-gutter-sm">
             {headerAction}
+            <GlobalSearch />
             <NotificationsBell />
             <button
               type="button"
