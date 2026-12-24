@@ -8,7 +8,7 @@ export default defineConfig([
   globalIgnores(['dist', 'public/sw.js']),
   {
     files: ['**/*.{js,jsx}'],
-    ignores: ['api/**/*.js', 'vite.config.js'],
+    ignores: ['api/**/*.js', 'vite.config.js', 'tests/**/*.js'],
     extends: [
       js.configs.recommended,
       reactHooks.configs.flat.recommended,
@@ -20,7 +20,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['api/**/*.js', 'vite.config.js'],
+    files: ['api/**/*.js', 'vite.config.js', 'tests/**/*.js'],
     extends: [js.configs.recommended],
     languageOptions: {
       globals: globals.node,

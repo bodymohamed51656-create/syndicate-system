@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { subscribeMyRequests } from "../services/requestsService";
 import NotificationsBell from "./NotificationsBell";
 import GlobalSearch from "./GlobalSearch";
+import FontScaleToggle from "./ui/FontScaleToggle";
 
 const ENGINEER_NAV_GROUPS = [
   {
@@ -140,6 +141,12 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
 
   return (
     <div className="flex min-h-screen bg-surface font-body text-on-surface antialiased">
+      <a
+        href="#main-content"
+        className="no-print sr-only focus:not-sr-only focus:fixed focus:right-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:font-label focus:text-label-lg focus:text-on-primary"
+      >
+        تخطي إلى المحتوى الرئيسي
+      </a>
       {/* Mobile Sidebar Backdrop */}
       {mobileMenuOpen && (
         <div
@@ -261,6 +268,7 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
 
           <div className="flex shrink-0 items-center gap-gutter-sm">
             {headerAction}
+            <FontScaleToggle />
             <GlobalSearch />
             <NotificationsBell />
             <button
@@ -277,7 +285,10 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-gutter-md py-gutter-lg pb-24 sm:px-gutter-xl lg:pb-gutter-xl">
+        <main
+          id="main-content"
+          className="mx-auto w-full max-w-7xl flex-1 px-gutter-md py-gutter-lg pb-24 sm:px-gutter-xl lg:pb-gutter-xl"
+        >
           {children}
         </main>
       </div>

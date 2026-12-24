@@ -1,28 +1,8 @@
 import { get, ref, set, update } from "firebase/database";
 import { db } from "../config/firebase";
+import { BACKUP_COLLECTIONS, validateBackupObject } from "../utils/backupValidation";
 
-// Note: "admins" is intentionally excluded from backup/restore to prevent privilege escalation.
-export const BACKUP_COLLECTIONS = [
-  "meta",
-  "services",
-  "engineers",
-  "requests",
-  "requestAttachments",
-  "certificates",
-  "treasurySlots",
-  "news",
-  "offers",
-  "opportunities",
-  "medicalNetwork",
-  "complaints",
-  "notifications",
-  "aiLogs",
-  "systemAuditLog",
-  "committees",
-  "libraryItems",
-  "educationItems",
-  "salaryGuide",
-];
+export { BACKUP_COLLECTIONS };
 
 const ALLOWED_COLLECTION_SET = new Set(BACKUP_COLLECTIONS);
 
@@ -93,48 +73,7 @@ export async function parseAndValidateBackupFile(file) {
     throw new Error("ملف JSON غير صالح أو تالف.");
   }
 
-  if (!parsed || typeof parsed !== "object" || !parsed.data || typeof parsed.data !== "object") {
-    throw new Error("صيغة ملف النسخة الاحتياطية غير مدعومة (حقل data مفقود).");
-  }
-
-  const sanitizedData = {};
-  const counts = {};
-  const skippedCollections = [];
-  let totalRecords = 0;
-
-  Object.entries(parsed.data).forEach(([key, val]) => {
-    if (!ALLOWED_COLLECTION_SET.has(key)) {
-      skippedCollections.push(key);
-      return;
-    }
-    if (!val || typeof val !== "object" || Array.isArray(val)) {
-      return;
-    }
-    const keys = Object.keys(val);
-    if (keys.length === 0) return;
-
-    sanitizedData[key] = val;
-    const count = key === "meta" ? 1 : keys.length;
-    counts[key] = count;
-    totalRecords += count;
-  });
-
-  if (Object.keys(sanitizedData).length === 0) {
-    throw new Error("الملف لا يحتوي على أي جداول تشغيلية صالحة للاستعادة.");
-  }
-
-  return {
-    payload: {
-      project: parsed.project || "Smart Syndicate Backup",
-      exportedAt: parsed.exportedAt || "",
-      data: sanitizedData,
-    },
-    counts,
-    totalRecords,
-    skippedCollections,
-    exportedAt: parsed.exportedAt || "غير محدد",
-    project: parsed.project || "غير محدد",
-  };
+  return validateBackupObject(parsed);
 }
 
 /**

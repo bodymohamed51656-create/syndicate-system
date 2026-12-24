@@ -28,6 +28,7 @@ import { subscribeOpportunities } from "../services/opportunitiesService";
 import { subscribeCommittees } from "../services/committeesService";
 import { subscribePublishedLibrary } from "../services/libraryService";
 import { todayCairoIso } from "../utils/date";
+import FontScaleToggle from "../components/ui/FontScaleToggle";
 import heroImg from "../assets/hero.png";
 
 const NAV_LINKS = [
@@ -520,6 +521,7 @@ export default function Landing() {
 
           {/* Auth Actions */}
           <div className="flex shrink-0 items-center gap-2">
+            <FontScaleToggle />
             {user ? (
               <Link
                 to={dashboardPath}

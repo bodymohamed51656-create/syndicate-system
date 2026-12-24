@@ -1,16 +1,120 @@
-# React + Vite
+# نقيبي الذكي — Smart Syndicate 360
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+البوابة الرقمية الموحدة لنقابة المهندسين الفرعية بالبحيرة، مصممة كـ **تطبيق ويب تقدمي (PWA)** متجاوب بالكامل مع الهواتف والحواسيب، ويجمع بين بوابة المهندسين، لوحة التحكم المركزية، التحقق العام من الشهادات عبر QR، ومساعدي الذكاء الاصطناعي المسؤولين — مع التوافق الكامل مع خطة **Firebase Spark (المجانية)** و**Vercel Hobby**.
 
-Currently, two official plugins are available:
+> 📄 للتفاصيل الكاملة الخاصة بالتحكيم (البنود الـ 13 للمادة السابعة من كراسة شروط مسابقة «رواد الهندسة الرقمية»)، راجع [الملف الفني للمسابقة](docs/TECHNICAL_DOSSIER.md).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## أبرز الوحدات والمزايا
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### 1. الصفحات العامة والتحقق الموثق
+- **البوابة الرئيسية الحيّة (`/`)**: تعرض الأخبار، العروض، الوظائف والتدريب، واللجان والمكتبة مباشرةً من Firebase RTDB مع بحث سريع مدمج وتجربة fallback نظيفة.
+- **التحقق من الشهادات والبطاقات (`/verify` و `/verify/:certCode`)**: فحص فوري من صلاحية الكارنيهات والشهادات عبر رمز QR مع التحقق من تاريخ الانتهاء وحالة الإلغاء/السحب.
+- **الدخول والتسجيل (`/login`)**: مصادقة Firebase Auth مع خيار تذكر الجلسة، وتحقق فوري من البيانات، واسترجاع تلقائي (rollback) عند تعثر إنشاء ملف العضو.
 
-## Expanding the ESLint configuration
+### 2. بوابة المهندس (`/engineer/*`)
+- **الرئيسية والبطاقة الرقمية (`/engineer`)**: حالة الاشتراك السنوي، كود QR موثق للبطاقة، وملخص الطلبات النشطة.
+- **تقديم الطلبات والفحص المبدئي (`/engineer/new`)**: ضغط الصور محلياً عبر Canvas (≤ 180 KB JPEG) لحماية حصة Spark، مع فحص مبدئي ذكي للمستندات في الذاكرة عبر `/api/verify-doc`.
+- **متابعة الطلبات والخزينة (`/engineer/requests`)**: تتبع خطوات الطلب، حجز موعد السداد بالخزينة بسعة مضبوطة ذرياً (`runTransaction`)، وطباعة الإيصال.
+- **نقيبي الذكي (`/engineer/assistant`)**: مساعد محادثات نقابي مع سجل محادثات محفوظ محلياً وحارس خصوصية فوري لمنع إرسال الرقم القومي أو بطاقات الدفع أو كلمات المرور.
+- **اللجان النقابية (`/engineer/committees`)**: دليل اللجان واختصاصاتها ومواعيد الاجتماعات ووسائل التواصل.
+- **الأخبار والفعاليات (`/engineer/news`)**: متابعة القرارات والإعلانات الرسمية المرتبطة باللجان.
+- **العروض والخصومات (`/engineer/offers`)**: دليل التعاقدات الطبية والخدمية مع شروط الاستفادة وفترة السريان.
+- **الوظائف والتدريب (`/engineer/opportunities`)**: فرص العمل والتدريب المعتمدة بالتخصص والموعد النهائي.
+- **المكتبة الهندسية الرقمية (`/engineer/library`)**: أكواد ومراجع مصنفة حسب الشعبة مع إبراز نوع الترخيص وحقوق النشر.
+- **الخدمات التعليمية لأبناء المهندسين (`/engineer/education`)**: محتوى مصنف بالمرحلة والصف والمادة + شرح مبسط وتوليد اختبارات من 5 أسئلة عبر `/api/edu-helper` بضوابط حماية بيانات الأطفال.
+- **دليل الرواتب المهنية (`/engineer/salaries`)**: مؤشرات استرشادية تفصل بوضوح بين المتوسط والوسيط والنطاق مع الإفصاح عن حجم العينة والمنهجية والمصدر.
+- **الشكاوى والمقترحات (`/engineer/complaints`)**: تقديم الشكاوى وتتبع ردود الإدارة.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+### 3. لوحة التحكم المركزية (`/admin/*`)
+- **قائمة عملي والنسخ الاحتياطي (`/admin`)**: مؤشرات حيّة، قائمة مراجعة الطلبات، سجل التدقيق غير القابل للتعديل (`systemAuditLog`)، وتصدير/استعادة JSON مع معاينة إلزامية واستبعاد `admins`.
+- **إدارة الطلبات (`/admin/requests`)** و**الخزينة (`/admin/treasury`)** و**الأعضاء والشهادات (`/admin/members`)** (تفعيل الاشتراكات وسحب الشهادات).
+- **إدارة الأخبار (`/admin/news`)** و**العروض والوظائف (`/admin/offers`)**: دورة اعتماد قبل النشر مع أداة «فحص ذكي وكشف التكرار» عبر `/api/review-content`.
+- **اللجان والمحتوى المعرفي (`/admin/hub`)**: إدارة اللجان والمكتبة والمحتوى التعليمي ودليل الرواتب من واجهة موحدة.
+- **الرادار التحليلي والتقارير (`/admin/radar`)**: رسوم بيانية تفاعلية (`recharts`)، تحليل مجهول الهوية لأكثر الاستفسارات، طباعة مباشرة، وتصدير CSV بترميز UTF-8 BOM.
+- **الشكاوى (`/admin/complaints`)** و**الإشعارات (`/admin/notifications`)**.
+
+### 4. الأداء وإتاحة الوصول وتجربة PWA
+- **تقسيم الكود على مستوى المسارات (`React.lazy` + `Suspense`)** مع `ErrorBoundary` لاستقرار العرض.
+- **البحث الشامل (`Ctrl+K` / `Cmd+K`)** عبر جميع الكيانات الحيّة من الشريط العلوي.
+- **إتاحة الوصول**: زر تبديل حجم الخط (`A` / `A+` / `A++`) المحفوظ محلياً مع تحويل وحدات الخطوط إلى `rem`، رابط «تخطي إلى المحتوى الرئيسي»، حلقات تركيز لوحة المفاتيح `:focus-visible`، ودعم `prefers-reduced-motion`.
+- **تطبيق ويب تقدمي (PWA)**: `manifest.json` و`sw.js` لتسريع التحميل والتخزين المؤقت للواجهات الأساسية.
+
+---
+
+## المعمارية التقنية
+
+| الطبقة | التقنية |
+|---|---|
+| الواجهة الأمامية | React 19, Vite 8, Tailwind CSS v3, React Router v7, Recharts, Lucide React, `qrcode.react` |
+| المصادقة وقاعدة البيانات | Firebase Auth + Firebase Realtime Database (خطة **Spark المجانية**) |
+| الوظائف السيرفرلس (API) | Vercel Serverless Functions (`api/*.js`) مع تحقق RS256 لتوكن Firebase عبر `node:crypto` دون الحاجة لـ Firebase Admin SDK |
+| الذكاء الاصطناعي | Google Gemini (`@google/genai`) خلف وسائط `/api/chat`, `/api/verify-doc`, `/api/edu-helper`, `/api/review-content` |
+| الاختبارات والجودة | Vitest (`tests/*.test.js`) + ESLint 10 (`react-hooks` strict) |
+
+---
+
+## التشغيل المحلي السريع
+
+### 1. تثبيت الحزم
+```bash
+npm ci
+```
+
+### 2. إعداد متغيرات البيئة
+انسخ ملف المثال وأضف القيم الخاصة بمشروعك (لا ترفع ملف `.env` أبداً إلى Git):
+```bash
+cp .env.example .env
+```
+
+أهم المتغيرات:
+- **عميل Firebase (`VITE_FIREBASE_*`)**: `API_KEY`, `AUTH_DOMAIN`, `DATABASE_URL`, `PROJECT_ID`, `STORAGE_BUCKET`, `MESSAGING_SENDER_ID`, `APP_ID`.
+- **خادم API (سري على السيرفر فقط، بدون بادئة `VITE_`)**:
+  - `GEMINI_API_KEY`: مفتاح Gemini API.
+  - `GEMINI_MODEL`: اختياري (الافتراضي `gemini-2.5-flash`).
+  - `FIREBASE_PROJECT_ID`: يطابق `VITE_FIREBASE_PROJECT_ID` للتحقق من توكن المستخدمين.
+- **اختياري (مرفقات كبيرة على Spark)**: `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_UPLOAD_PRESET`.
+
+### 3. أوامر التطوير والتحقق
+```bash
+npm run dev       # تشغيل الخادم المحلي مع محاكي مسارات /api/*
+npm test          # تشغيل اختبارات الوحدة عبر Vitest
+npm run lint      # فحص جودة الكود عبر ESLint
+npm run build     # بناء نسخة الإنتاج في dist/
+npm run preview   # معاينة نسخة الإنتاج محلياً
+```
+
+---
+
+## قائمة التحقق قبل النشر على الإنتاج
+
+1. **Firebase Realtime Database**: انشر قواعد الأمان والفهارس من الملف [database.rules.json](database.rules.json) داخل لوحة Firebase Console (أو عبر `firebase deploy --only database`).
+2. **صلاحيات المدير الأول**: أضف معرف المستخدم (`uid`) تحت المسار `admins/{uid}` في RTDB بقيمة `true` أو `{ "role": "super_admin", "committees": [] }`.
+3. **إعدادات Vercel**: أضف كافة متغيرات `VITE_FIREBASE_*` بالإضافة إلى `GEMINI_API_KEY` و`FIREBASE_PROJECT_ID` كمتغيرات بيئة في إعدادات المشروع.
+4. **تهيئة البيانات التجريبية**: بعد تسجيل الدخول بحساب مدير، يمكن تشغيل زر «تهيئة البيانات التجريبية» من `/admin` لإضافة بيانات العرض المجهولة الهوية دون مسح الحسابات الحالية.
+
+---
+
+## هيكل المجلدات المختصر
+
+```text
+api/                 # وظائف Vercel السيرفرلس + _auth.js (RS256) + _security.js (rate-limit/PII/magic-bytes)
+docs/                # الملف الفني الرسمي لمسابقة رواد الهندسة الرقمية (TECHNICAL_DOSSIER.md)
+public/              # manifest.json, sw.js, icon-svg.svg
+src/
+  components/        # AppShell, GlobalSearch, SyndicateAssistant, ErrorBoundary, ui/*
+  context/           # AuthContext (الجلسة والصلاحيات RBAC)
+  data/              # seedData.js (بيانات تجريبية مجهولة الهوية)
+  pages/             # صفحات البوابة العامة، بوابة المهندس، ولوحة الإدارة
+  services/          # خدمات Firebase RTDB وواجهات الذكاء الاصطناعي
+  utils/             # دوال نقية قابلة للاختبار (date, validation, piiGuard, roles, salaryStats, backupValidation)
+tests/               # اختبارات الوحدة (Vitest)
+database.rules.json  # قواعد الأمان والفهارس لـ Firebase RTDB
+```
+
+---
+
+## الترخيص والأصالة
+
+مشروع **نقيبي الذكي (Smart Syndicate 360)** مُعد للمشاركة في مسابقة «رواد الهندسة الرقمية» — نقابة المهندسين بالبحيرة (لجنة التحول الرقمي). تُستخدم كافة المكتبات مفتوحة المصدر وفق تراخيصها الأصلية (`MIT` / `Apache-2.0`) والموثقة بالتفصيل في [الملف الفني للمسابقة](docs/TECHNICAL_DOSSIER.md).
