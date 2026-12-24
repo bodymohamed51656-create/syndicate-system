@@ -1,6 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
-  <rect width="192" height="192" rx="40" fill="#0f766e" />
-  <path d="M96 36L146 62V104C146 132 124 152 96 160C68 152 46 132 46 104V62L96 36Z" fill="#ffffff" fill-opacity="0.18" />
-  <path d="M96 50L134 70V102C134 124 117 140 96 146C75 140 58 124 58 102V70L96 50Z" fill="none" stroke="#ffffff" stroke-width="6" stroke-linejoin="round" />
-  <path d="M78 98L91 111L116 84" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0037B0" />
+      <stop offset="100%" stop-color="#002682" />
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="40" fill="url(#bg)" />
+  <path d="M96 34L148 60V104C148 134 125 154 96 162C67 154 44 134 44 104V60L96 34Z" fill="#ffffff" fill-opacity="0.14" />
+  <path d="M96 48L135 68V102C135 125 118 141 96 148C74 141 57 125 57 102V68L96 48Z" fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linejoin="round" />
+  <path d="M77 98L91 112L118 84" fill="none" stroke="#82F5C1" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
 </svg>

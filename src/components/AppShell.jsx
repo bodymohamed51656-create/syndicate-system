@@ -5,6 +5,7 @@ import { subscribeMyRequests } from "../services/requestsService";
 import { canManageAdminSection } from "../utils/roles";
 import NotificationsBell from "./NotificationsBell";
 import GlobalSearch from "./GlobalSearch";
+import InstallAppButton from "./pwa/InstallAppButton";
 
 const ENGINEER_NAV_GROUPS = [
   {
@@ -227,6 +228,8 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
               {accountLabel}
             </span>
           </div>
+
+          <InstallAppButton variant="sidebar" />
 
           <button
             type="button"

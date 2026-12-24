@@ -13,6 +13,11 @@ import {
 } from "firebase/auth";
 import { get, onValue, ref, set } from "firebase/database";
 import { auth, db } from "../config/firebase";
+import {
+  clearUserOfflineCaches,
+  readOfflineCache,
+  writeOfflineCache,
+} from "../utils/offlineCache";
 
 const AuthContext = createContext(null);
 
@@ -109,7 +114,9 @@ export function AuthProvider({ children }) {
         ref(db, `engineers/${uid}`),
         (snap) => {
           if (snap.exists()) {
-            setProfile(snap.val());
+            const nextProfile = snap.val();
+            setProfile(nextProfile);
+            writeOfflineCache(`engineer_profile_${uid}`, nextProfile);
           }
         },
         (err) => {
@@ -125,6 +132,25 @@ export function AuthProvider({ children }) {
       setLoading(true);
       setAuthError("");
       try {
+        // Offline-first fallback ONLY for previously verified engineer profiles (never admin)
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          const cachedEngineer = readOfflineCache(`engineer_profile_${firebaseUser.uid}`, null);
+          if (cachedEngineer) {
+            setUser(firebaseUser);
+            setRole("engineer");
+            setAdminRole(null);
+            setAllowedCommittees(null);
+            setProfile(cachedEngineer);
+            attachEngineerProfileListener(firebaseUser.uid);
+            return {
+              role: "engineer",
+              adminRole: null,
+              allowedCommittees: null,
+              profile: cachedEngineer,
+            };
+          }
+        }
+
         const resolved = await resolveUserRoleAndProfile(firebaseUser);
         setUser(firebaseUser);
         setRole(resolved.role);
@@ -132,6 +158,9 @@ export function AuthProvider({ children }) {
         setAllowedCommittees(resolved.allowedCommittees);
         setProfile(resolved.profile);
         if (resolved.role === "engineer") {
+          if (resolved.profile) {
+            writeOfflineCache(`engineer_profile_${firebaseUser.uid}`, resolved.profile);
+          }
           attachEngineerProfileListener(firebaseUser.uid);
         } else {
           clearProfileListener();
@@ -139,6 +168,21 @@ export function AuthProvider({ children }) {
         return resolved;
       } catch (err) {
         console.error("Auth role check failed:", err);
+        const cachedEngineer = readOfflineCache(`engineer_profile_${firebaseUser.uid}`, null);
+        if (cachedEngineer && typeof navigator !== "undefined" && !navigator.onLine) {
+          setUser(firebaseUser);
+          setRole("engineer");
+          setAdminRole(null);
+          setAllowedCommittees(null);
+          setProfile(cachedEngineer);
+          attachEngineerProfileListener(firebaseUser.uid);
+          return {
+            role: "engineer",
+            adminRole: null,
+            allowedCommittees: null,
+            profile: cachedEngineer,
+          };
+        }
         clearProfileListener();
         setUser(firebaseUser);
         setRole(null);
@@ -259,6 +303,10 @@ export function AuthProvider({ children }) {
   };
 
   const logout = async () => {
+    const currentUid = auth.currentUser?.uid || user?.uid;
+    if (currentUid) {
+      clearUserOfflineCaches(currentUid);
+    }
     clearProfileListener();
     setAuthError("");
     setAdminRole(null);

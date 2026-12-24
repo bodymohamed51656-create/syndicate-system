@@ -27,6 +27,7 @@ import { subscribeOpportunities } from "../services/opportunitiesService";
 import { subscribeCommittees } from "../services/committeesService";
 import { subscribePublishedLibrary } from "../services/libraryService";
 import { todayCairoIso } from "../utils/date";
+import InstallAppButton from "../components/pwa/InstallAppButton";
 import heroImg from "../assets/hero.png";
 
 const NAV_LINKS = [
@@ -519,6 +520,7 @@ export default function Landing() {
 
           {/* Auth Actions */}
           <div className="flex shrink-0 items-center gap-2">
+            <InstallAppButton variant="landing-header" />
             {user ? (
               <Link
                 to={dashboardPath}
@@ -581,6 +583,9 @@ export default function Landing() {
                 <QrCode className="h-4 w-4" aria-hidden="true" />
                 التحقق من شهادة
               </Link>
+              <div className="mt-2 pt-2 border-t border-[#EFEFFF]">
+                <InstallAppButton variant="sidebar" />
+              </div>
               {!user && (
                 <Link
                   to="/login?mode=register"
@@ -1251,9 +1256,10 @@ export default function Landing() {
                   من هاتفك بتكامل مباشر مع قاعدة البيانات.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-lg bg-white px-4 py-2 text-xs font-semibold text-[#0037B0]">
-                  متاح لنظامي Android و iOS
+              <div className="flex flex-wrap items-center gap-3">
+                <InstallAppButton variant="landing-card" />
+                <span className="rounded-lg border border-white/25 bg-[#1D4ED8] px-3.5 py-2 text-xs font-semibold text-[#EFEFFF]">
+                  يدعم Android و iOS والكمبيوتر
                 </span>
               </div>
             </div>

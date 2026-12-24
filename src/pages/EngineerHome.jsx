@@ -10,6 +10,7 @@ import {
 } from "../services/requestsService";
 import { subscribeMyTreasurySlots } from "../services/treasuryService";
 import { todayCairoIso } from "../utils/date";
+import { readOfflineCache, writeOfflineCache } from "../utils/offlineCache";
 
 const ACTIVE_STATUSES = new Set(["pending_review", "needs_info", "awaiting_payment"]);
 
@@ -198,10 +199,16 @@ export default function EngineerHome() {
   const copyTimerRef = useRef(null);
   const toastTimerRef = useRef(null);
 
-  const [services, setServices] = useState([]);
-  const [requests, setRequests] = useState([]);
-  const [slots, setSlots] = useState([]);
-  const [loadingServices, setLoadingServices] = useState(true);
+  const [services, setServices] = useState(() => readOfflineCache("services_catalog", []));
+  const [requests, setRequests] = useState(() =>
+    user?.uid ? readOfflineCache(`engineer_requests_${user.uid}`, []) : []
+  );
+  const [slots, setSlots] = useState(() =>
+    user?.uid ? readOfflineCache(`engineer_slots_${user.uid}`, []) : []
+  );
+  const [loadingServices, setLoadingServices] = useState(
+    () => readOfflineCache("services_catalog", []).length === 0
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [copied, setCopied] = useState(false);
@@ -211,6 +218,7 @@ export default function EngineerHome() {
     const unsubServices = subscribeServices(
       (list) => {
         setServices(list);
+        writeOfflineCache("services_catalog", list);
         setLoadingServices(false);
       },
       () => setLoadingServices(false)
@@ -224,8 +232,22 @@ export default function EngineerHome() {
       };
     }
 
-    const unsubRequests = subscribeMyRequests(user.uid, setRequests, () => setRequests([]));
-    const unsubSlots = subscribeMyTreasurySlots(user.uid, setSlots, () => setSlots([]));
+    const unsubRequests = subscribeMyRequests(
+      user.uid,
+      (list) => {
+        setRequests(list);
+        writeOfflineCache(`engineer_requests_${user.uid}`, list);
+      },
+      () => {}
+    );
+    const unsubSlots = subscribeMyTreasurySlots(
+      user.uid,
+      (list) => {
+        setSlots(list);
+        writeOfflineCache(`engineer_slots_${user.uid}`, list);
+      },
+      () => {}
+    );
 
     return () => {
       unsubServices();

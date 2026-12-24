@@ -1,8 +1,10 @@
 import { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { PwaProvider } from "./context/PwaContext";
 import { canManageAdminSection } from "./utils/roles";
 import ErrorBoundary from "./components/ErrorBoundary";
+import PwaStatusBanner from "./components/pwa/PwaStatusBanner";
 import Landing from "./pages/Landing";
 
 // Lazy-loaded pages & modules for route-level code splitting
@@ -120,11 +122,12 @@ function RequireRole({ requiredRole, requiredSection, children }) {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <ErrorBoundary>
-          <Suspense fallback={<FullPageLoader />}>
-            <Routes>
+    <PwaProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <ErrorBoundary>
+            <Suspense fallback={<FullPageLoader />}>
+              <Routes>
               {/* Public */}
               <Route path="/" element={<Landing />} />
               <Route path="/login" element={<Login />} />
@@ -319,8 +322,10 @@ export default function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
+          <PwaStatusBanner />
         </ErrorBoundary>
       </BrowserRouter>
     </AuthProvider>
+    </PwaProvider>
   );
 }
