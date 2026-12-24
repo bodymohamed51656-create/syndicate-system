@@ -72,7 +72,7 @@ cp .env.example .env
 - **عميل Firebase (`VITE_FIREBASE_*`)**: `API_KEY`, `AUTH_DOMAIN`, `DATABASE_URL`, `PROJECT_ID`, `STORAGE_BUCKET`, `MESSAGING_SENDER_ID`, `APP_ID`.
 - **خادم API (سري على السيرفر فقط، بدون بادئة `VITE_`)**:
   - `GEMINI_API_KEY`: مفتاح Gemini API.
-  - `GEMINI_MODEL`: اختياري (الافتراضي `gemini-2.5-flash`).
+  - `GEMINI_MODEL`: اختياري (الافتراضي `gemini-3.5-flash-lite`).
   - `FIREBASE_PROJECT_ID`: يطابق `VITE_FIREBASE_PROJECT_ID` للتحقق من توكن المستخدمين.
 - **اختياري (مرفقات كبيرة على Spark)**: `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_UPLOAD_PRESET`.
 

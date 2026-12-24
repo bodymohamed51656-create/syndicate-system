@@ -84,16 +84,17 @@ function getServiceVisuals(srv) {
 
 function getSubscriptionMeta(profile) {
   const today = todayCairoIso();
-  const expiry = profile?.subscriptionExpiry || "";
+  const rawExpiry = String(profile?.subscriptionExpiry || "").trim();
+  const hasRealExpiry = Boolean(rawExpiry && rawExpiry !== "—");
   const isFlagActive = profile?.subscriptionStatus === "active";
-  const isNotExpired = !expiry || expiry >= today;
+  const isNotExpired = !hasRealExpiry || rawExpiry >= today;
   const active = isFlagActive && isNotExpired;
 
   if (active) {
     return {
       active: true,
       label: "سارٍ",
-      detail: expiry ? `حتى ${expiry}` : "مفعّل",
+      detail: hasRealExpiry ? `حتى ${rawExpiry}` : "مفعّل",
       badgeCls: "bg-secondary-container text-on-secondary-container",
       kpiValueCls: "text-secondary",
     };
@@ -101,8 +102,8 @@ function getSubscriptionMeta(profile) {
 
   return {
     active: false,
-    label: expiry ? "منتهي" : "غير مفعّل",
-    detail: expiry ? `انتهى ${expiry}` : "قدّم تجديد",
+    label: hasRealExpiry ? "منتهي" : "غير مفعّل",
+    detail: hasRealExpiry ? `انتهى ${rawExpiry}` : "قدّم تجديد",
     badgeCls: "bg-tertiary-container text-on-tertiary-container",
     kpiValueCls: "text-tertiary",
   };

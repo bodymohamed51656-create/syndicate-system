@@ -1,14 +1,6 @@
 import { useEffect, useState } from "react";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  CornerDownLeft,
-  Loader2,
-  MessageSquare,
-  Send,
-} from "lucide-react";
 import AppShell from "../components/AppShell";
+import FeedbackBanner from "../components/ui/FeedbackBanner";
 import { useAuth } from "../context/AuthContext";
 import { submitComplaint, subscribeMyComplaints } from "../services/complaintsService";
 
@@ -19,24 +11,50 @@ const TYPES = [
 ];
 
 const STATUS_META = {
-  open: { label: "تم الاستلام", cls: "border-blue-200 bg-blue-50 text-blue-700", icon: Clock },
+  open: {
+    label: "تم الاستلام",
+    cls: "border-primary/25 bg-primary-tint text-on-primary-tint",
+    icon: "schedule",
+  },
   in_progress: {
     label: "قيد المراجعة",
-    cls: "border-amber-200 bg-amber-50 text-amber-800",
-    icon: Clock,
+    cls: "border-tertiary/30 bg-tertiary-container text-on-tertiary-container",
+    icon: "pending",
   },
   resolved: {
     label: "تم الرد",
-    cls: "border-emerald-200 bg-emerald-50 text-emerald-700",
-    icon: CheckCircle2,
+    cls: "border-secondary/30 bg-secondary-container text-on-secondary-container",
+    icon: "check_circle",
   },
 };
+
+function loadLandingComplaintDraft() {
+  try {
+    const raw = sessionStorage.getItem("syndicate_draft_complaint");
+    if (!raw) return { type: "inquiry", subject: "", message: "" };
+    sessionStorage.removeItem("syndicate_draft_complaint");
+    const parsed = JSON.parse(raw);
+    const rawType = String(parsed?.type || "");
+    const type = rawType.includes("شكوى")
+      ? "complaint"
+      : rawType.includes("مقترح")
+      ? "suggestion"
+      : "inquiry";
+    return {
+      type,
+      subject: String(parsed?.subject || ""),
+      message: String(parsed?.details || parsed?.message || ""),
+    };
+  } catch {
+    return { type: "inquiry", subject: "", message: "" };
+  }
+}
 
 export default function ComplaintsPage() {
   const { user, profile } = useAuth();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState({ type: "inquiry", subject: "", message: "" });
+  const [form, setForm] = useState(loadLandingComplaintDraft);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState({ type: "", text: "" });
 
@@ -88,50 +106,46 @@ export default function ComplaintsPage() {
 
   return (
     <AppShell title="الشكاوى والمقترحات" subtitle="قناة تواصل موثقة مع إدارة النقابة">
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid gap-gutter-lg font-body text-on-surface lg:grid-cols-12">
         {/* Form */}
         <section className="lg:col-span-5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700">
-                <MessageSquare className="h-4 w-4" aria-hidden="true" />
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm">
+            <div className="flex items-center gap-gutter-sm">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-primary/20 bg-primary-tint text-primary">
+                <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
+                  chat_bubble_outline
+                </span>
               </div>
               <div>
-                <h2 className="text-sm font-extrabold text-slate-900">إرسال رسالة جديدة</h2>
-                <p className="text-[11px] text-slate-500">استفسار، شكوى، أو مقترح للنقابة</p>
+                <h2 className="font-headline text-title-md text-on-surface">إرسال رسالة جديدة</h2>
+                <p className="font-label text-label-sm text-on-surface-variant">
+                  استفسار، شكوى، أو مقترح للنقابة
+                </p>
               </div>
             </div>
 
-            {feedback.text && (
-              <div
-                className={`mt-4 flex items-start gap-2 rounded-xl border p-3 text-xs font-bold ${
-                  feedback.type === "error"
-                    ? "border-rose-200 bg-rose-50 text-rose-800"
-                    : "border-emerald-200 bg-emerald-50 text-emerald-800"
-                }`}
-              >
-                {feedback.type === "error" ? (
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                ) : (
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                )}
-                <span>{feedback.text}</span>
-              </div>
-            )}
+            <FeedbackBanner
+              type={feedback.type || "info"}
+              message={feedback.text}
+              onDismiss={() => setFeedback({ type: "", text: "" })}
+              className="mt-gutter-md"
+            />
 
-            <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
+            <form onSubmit={handleSubmit} className="mt-gutter-md flex flex-col gap-gutter-md">
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-slate-700">نوع الرسالة</label>
-                <div className="grid grid-cols-3 gap-2">
+                <label className="mb-1.5 block font-label text-label-lg text-on-surface">
+                  نوع الرسالة
+                </label>
+                <div className="grid grid-cols-3 gap-gutter-xs">
                   {TYPES.map((t) => (
                     <button
                       key={t.value}
                       type="button"
                       onClick={() => setForm((f) => ({ ...f, type: t.value }))}
-                      className={`rounded-lg border px-2 py-2 text-xs font-bold transition ${
+                      className={`rounded-md border px-2 py-2 font-label text-label-md transition-colors duration-state-change ${
                         form.type === t.value
-                          ? "border-blue-600 bg-blue-50 text-blue-700"
-                          : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                          ? "border-primary bg-primary-tint text-on-primary-tint"
+                          : "border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
                       }`}
                     >
                       {t.label}
@@ -140,10 +154,10 @@ export default function ComplaintsPage() {
                 </div>
               </div>
 
-              <div>
+              <div className="flex flex-col gap-1">
                 <label
                   htmlFor="complaint-subject"
-                  className="mb-1 block text-xs font-bold text-slate-700"
+                  className="font-label text-label-lg text-on-surface"
                 >
                   الموضوع
                 </label>
@@ -154,14 +168,14 @@ export default function ComplaintsPage() {
                   value={form.subject}
                   onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value }))}
                   placeholder="مثال: استفسار عن تجديد الاشتراك"
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm font-semibold outline-none focus:border-blue-600 focus:bg-white"
+                  className="w-full rounded-md border border-outline-variant bg-surface px-3 py-2 font-body text-body-md text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 
-              <div>
+              <div className="flex flex-col gap-1">
                 <label
                   htmlFor="complaint-message"
-                  className="mb-1 block text-xs font-bold text-slate-700"
+                  className="font-label text-label-lg text-on-surface"
                 >
                   التفاصيل
                 </label>
@@ -172,26 +186,24 @@ export default function ComplaintsPage() {
                   value={form.message}
                   onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
                   placeholder="اكتب رسالتك بوضوح ليتمكن فريق النقابة من الرد عليك..."
-                  className="w-full resize-none rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm font-medium outline-none focus:border-blue-600 focus:bg-white"
+                  className="w-full resize-none rounded-md border border-outline-variant bg-surface px-3 py-2 font-body text-body-md text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-extrabold text-white transition hover:bg-blue-800 disabled:opacity-60"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-gutter-xs rounded-md bg-primary px-gutter-lg font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container disabled:opacity-60"
               >
-                {submitting ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    جاري الإرسال...
-                  </>
-                ) : (
-                  <>
-                    <Send className="h-4 w-4" aria-hidden="true" />
-                    إرسال للإدارة
-                  </>
-                )}
+                <span
+                  className={`material-symbols-outlined text-title-md ${
+                    submitting ? "animate-spin" : "-scale-x-100"
+                  }`}
+                  aria-hidden="true"
+                >
+                  {submitting ? "progress_activity" : "send"}
+                </span>
+                <span>{submitting ? "جارٍ الإرسال..." : "إرسال للإدارة"}</span>
               </button>
             </form>
           </div>
@@ -199,62 +211,78 @@ export default function ComplaintsPage() {
 
         {/* History */}
         <section className="lg:col-span-7">
-          <h2 className="mb-3 text-sm font-extrabold text-slate-900">سجل رسائلي وردود الإدارة</h2>
+          <h2 className="mb-gutter-sm font-headline text-title-lg text-on-surface">
+            سجل رسائلي وردود الإدارة
+          </h2>
 
           {loading ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-16 text-slate-500">
-              <Loader2 className="h-6 w-6 animate-spin text-blue-700" aria-hidden="true" />
-              <p className="mt-2 text-xs font-semibold">جاري التحميل...</p>
+            <div className="flex flex-col items-center justify-center gap-gutter-sm rounded-xl border border-outline-variant bg-surface-container-lowest py-16 text-on-surface-variant shadow-sm">
+              <span
+                className="material-symbols-outlined animate-spin text-headline-md text-primary"
+                aria-hidden="true"
+              >
+                progress_activity
+              </span>
+              <p className="font-label text-label-md">جارٍ التحميل...</p>
             </div>
           ) : items.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
-              <MessageSquare className="mx-auto h-8 w-8 text-slate-400" aria-hidden="true" />
-              <p className="mt-3 text-sm font-bold text-slate-800">لا توجد رسائل سابقة</p>
-              <p className="mt-1 text-xs text-slate-500">
+            <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center shadow-sm">
+              <span className="material-symbols-outlined text-headline-lg text-outline" aria-hidden="true">
+                forum
+              </span>
+              <p className="mt-gutter-sm font-headline text-title-md text-on-surface">
+                لا توجد رسائل سابقة
+              </p>
+              <p className="mt-gutter-xs font-body text-body-md text-on-surface-variant">
                 أرسل أول استفسار أو مقترح وستتمكن من متابعة حالة الرد هنا لحظياً.
               </p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="flex flex-col gap-gutter-sm">
               {items.map((item) => {
                 const st = STATUS_META[item.status] || STATUS_META.open;
-                const StatusIcon = st.icon;
                 const typeLabel = TYPES.find((t) => t.value === item.type)?.label || "رسالة";
 
                 return (
                   <article
                     key={item.id}
-                    className="rounded-2xl border border-slate-200 bg-white p-5"
+                    className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <span className="inline-block rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                        <span className="inline-block rounded-md border border-outline-variant bg-surface-container-low px-2 py-0.5 font-label text-label-sm text-on-surface-variant">
                           {typeLabel}
                         </span>
-                        <h3 className="mt-1.5 text-sm font-extrabold text-slate-900">
+                        <h3 className="mt-1.5 font-headline text-title-md text-on-surface">
                           {item.subject}
                         </h3>
                       </div>
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold ${st.cls}`}
+                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-label text-label-sm ${st.cls}`}
                       >
-                        <StatusIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                        {st.label}
+                        <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
+                          {st.icon}
+                        </span>
+                        <span>{st.label}</span>
                       </span>
                     </div>
 
-                    <p className="mt-2 text-xs leading-relaxed text-slate-700">{item.message}</p>
-                    <p className="tabular-nums mt-2 text-[11px] font-semibold text-slate-400">
+                    <p className="mt-gutter-sm font-body text-body-md leading-relaxed text-on-surface-variant">
+                      {item.message}
+                    </p>
+                    <p className="tabular-nums mt-gutter-sm font-label text-label-sm text-outline">
                       تاريخ الإرسال: {(item.createdAt || "").slice(0, 10)}
                     </p>
 
                     {item.adminReply && (
-                      <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5">
-                        <p className="flex items-center gap-1.5 text-[11px] font-extrabold text-emerald-800">
-                          <CornerDownLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                          رد الإدارة ({item.repliedBy || "مسؤول النقابة"})
+                      <div className="mt-gutter-md rounded-lg border border-secondary/30 bg-secondary-container/50 p-gutter-md">
+                        <p className="flex items-center gap-1.5 font-title text-label-md text-on-secondary-container">
+                          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                            reply
+                          </span>
+                          <span>رد الإدارة ({item.repliedBy || "مسؤول النقابة"})</span>
                         </p>
-                        <p className="mt-1 text-xs leading-relaxed text-emerald-900">
+                        <p className="mt-1 font-body text-body-md leading-relaxed text-on-secondary-container">
                           {item.adminReply}
                         </p>
                       </div>

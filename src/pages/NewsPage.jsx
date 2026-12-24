@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Calendar, Loader2, Newspaper, Search, X } from "lucide-react";
 import AppShell from "../components/AppShell";
+import ModalDialog from "../components/ui/ModalDialog";
 import { subscribePublishedNews } from "../services/newsService";
 
 export default function NewsPage() {
@@ -44,20 +44,22 @@ export default function NewsPage() {
       title="الأخبار والفعاليات"
       subtitle="إعلانات وفعاليات نقابة المهندسين بالبحيرة المعتمدة"
     >
-      <div className="space-y-5">
+      <div className="flex flex-col gap-gutter-md font-body text-on-surface">
         {/* Search & Filter */}
-        <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-gutter-sm rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-md shadow-sm sm:flex-row sm:items-center sm:justify-between">
           <div className="relative flex-1">
-            <Search
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            <span
+              className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-title-md text-outline"
               aria-hidden="true"
-            />
+            >
+              search
+            </span>
             <input
               type="text"
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
               placeholder="ابحث في الأخبار والفعاليات..."
-              className="w-full rounded-lg border border-slate-200 bg-slate-50/50 py-2 pl-3 pr-10 text-sm font-semibold outline-none focus:border-blue-600 focus:bg-white"
+              className="w-full rounded-md border border-outline-variant bg-surface py-2 pl-3 pr-10 font-body text-body-md text-on-surface outline-none transition-colors duration-state-change focus:border-primary focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
@@ -67,10 +69,10 @@ export default function NewsPage() {
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+                className={`rounded-md border px-gutter-sm py-1.5 font-label text-label-md transition-colors duration-state-change ${
                   selectedCategory === cat
-                    ? "border-blue-600 bg-blue-50 text-blue-700"
-                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    ? "border-primary bg-primary-tint text-on-primary-tint"
+                    : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
                 }`}
               >
                 {cat === "all" ? "الكل" : cat}
@@ -81,41 +83,54 @@ export default function NewsPage() {
 
         {/* Content */}
         {loading ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-20 text-slate-500">
-            <Loader2 className="h-6 w-6 animate-spin text-blue-700" aria-hidden="true" />
-            <p className="mt-2 text-xs font-semibold">جاري تحميل الأخبار...</p>
+          <div className="flex flex-col items-center justify-center gap-gutter-sm rounded-xl border border-outline-variant bg-surface-container-lowest py-20 text-on-surface-variant shadow-sm">
+            <span
+              className="material-symbols-outlined animate-spin text-headline-md text-primary"
+              aria-hidden="true"
+            >
+              progress_activity
+            </span>
+            <p className="font-label text-label-md">جارٍ تحميل الأخبار...</p>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
-            <Newspaper className="mx-auto h-9 w-9 text-slate-400" aria-hidden="true" />
-            <p className="mt-3 text-sm font-bold text-slate-800">لا توجد أخبار مطابقة حالياً</p>
-            <p className="mt-1 text-xs text-slate-500">
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center shadow-sm">
+            <span className="material-symbols-outlined text-headline-lg text-outline" aria-hidden="true">
+              newspaper
+            </span>
+            <p className="mt-gutter-sm font-headline text-title-md text-on-surface">
+              لا توجد أخبار مطابقة حالياً
+            </p>
+            <p className="mt-gutter-xs font-body text-body-md text-on-surface-variant">
               تُعرض هنا الأخبار والفعاليات المعتمدة والسارية فقط.
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-gutter-md md:grid-cols-2 lg:grid-cols-3">
             {filtered.map((item) => (
               <article
                 key={item.id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-blue-500"
+                className="flex h-full flex-col justify-between gap-gutter-md rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm transition-colors duration-state-change hover:border-primary"
               >
-                <div>
+                <div className="flex flex-col gap-gutter-sm">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+                    <span className="rounded-full bg-primary-tint px-2.5 py-0.5 font-label text-label-sm text-on-primary-tint">
                       {item.category || "خبر"}
                     </span>
-                    <span className="tabular-nums inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500">
-                      <Calendar className="h-3 w-3" aria-hidden="true" />
+                    <span className="tabular-nums inline-flex items-center gap-1 font-label text-label-sm text-on-surface-variant">
+                      <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
+                        calendar_today
+                      </span>
                       {(item.publishedAt || item.createdAt || "").slice(0, 10)}
                     </span>
                   </div>
-                  <h2 className="mt-3 text-sm font-extrabold text-slate-900">{item.title}</h2>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{item.summary}</p>
+                  <h2 className="font-headline text-title-lg text-on-surface">{item.title}</h2>
+                  <p className="font-body text-body-md leading-relaxed text-on-surface-variant">
+                    {item.summary}
+                  </p>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-                  <span className="text-[11px] font-semibold text-slate-500">
+                <div className="flex items-center justify-between border-t border-outline-variant/60 pt-gutter-sm">
+                  <span className="font-label text-label-sm text-on-surface-variant">
                     {item.expiresAt ? (
                       <span className="tabular-nums">سارٍ حتى {item.expiresAt}</span>
                     ) : (
@@ -125,9 +140,12 @@ export default function NewsPage() {
                   <button
                     type="button"
                     onClick={() => setActiveItem(item)}
-                    className="text-xs font-bold text-blue-700 hover:underline"
+                    className="inline-flex items-center gap-1 font-label text-label-md text-primary hover:underline"
                   >
-                    قراءة التفاصيل
+                    <span>قراءة التفاصيل</span>
+                    <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                      arrow_back
+                    </span>
                   </button>
                 </div>
               </article>
@@ -137,47 +155,32 @@ export default function NewsPage() {
       </div>
 
       {/* Article Detail Modal */}
-      {activeItem && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
-          onClick={() => setActiveItem(null)}
-        >
-          <div
-            className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
-              <div>
-                <span className="inline-block rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
-                  {activeItem.category || "خبر"}
-                </span>
-                <h2 className="mt-2 text-base font-extrabold text-slate-900">
-                  {activeItem.title}
-                </h2>
-                <p className="tabular-nums mt-1 text-[11px] font-semibold text-slate-500">
-                  تاريخ النشر: {(activeItem.publishedAt || activeItem.createdAt || "").slice(0, 10)}
-                  {activeItem.approvedBy ? ` — اعتماد: ${activeItem.approvedBy}` : ""}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveItem(null)}
-                aria-label="إغلاق نافذة الخبر"
-                className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs font-bold leading-relaxed text-slate-800">
+      <ModalDialog
+        open={Boolean(activeItem)}
+        onClose={() => setActiveItem(null)}
+        title={activeItem?.title || ""}
+        subtitle={
+          activeItem
+            ? `${activeItem.category || "خبر"} • تاريخ النشر: ${(
+                activeItem.publishedAt ||
+                activeItem.createdAt ||
+                ""
+              ).slice(0, 10)}${activeItem.approvedBy ? ` • اعتماد: ${activeItem.approvedBy}` : ""}`
+            : ""
+        }
+        size="lg"
+      >
+        {activeItem && (
+          <div className="flex flex-col gap-gutter-md font-body text-on-surface">
+            <p className="rounded-lg border border-outline-variant bg-surface-container-low p-gutter-md font-title text-body-md leading-relaxed text-on-surface">
               {activeItem.summary}
             </p>
-            <div className="mt-4 whitespace-pre-line text-sm leading-loose text-slate-700">
+            <div className="whitespace-pre-line font-body text-body-lg leading-loose text-on-surface-variant">
               {activeItem.content || activeItem.summary}
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </ModalDialog>
     </AppShell>
   );
 }

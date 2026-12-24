@@ -1,13 +1,65 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { get, ref } from "firebase/database";
 import ModalDialog from "./ui/ModalDialog";
+import { useAuth } from "../context/AuthContext";
 import { db } from "../config/firebase";
 import { todayCairoIso } from "../utils/date";
+import { canManageAdminSection } from "../utils/roles";
 
-function buildSearchItems(raw) {
+function normalizeArabic(text = "") {
+  return String(text)
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .trim();
+}
+
+const ENGINEER_SHORTCUTS = [
+  { id: "page-home", group: "صفحات البوابة", icon: "grid_view", title: "الرئيسية — بوابة المهندس", subtitle: "الملخص السريع وحالة الاشتراك", to: "/engineer" },
+  { id: "page-new", group: "صفحات البوابة", icon: "post_add", title: "تقديم طلب جديد", subtitle: "الشهادات، الكارنيه، التجديد، والإفادات", to: "/engineer/new" },
+  { id: "page-assistant", group: "صفحات البوابة", icon: "smart_toy", title: "نقيبي الذكي", subtitle: "المساعد الهندسي والخدمي الذكي", to: "/engineer/assistant" },
+  { id: "page-requests", group: "صفحات البوابة", icon: "assignment", title: "طلباتي", subtitle: "متابعة الطلبات ومواعيد الخزينة", to: "/engineer/requests" },
+  { id: "page-complaints", group: "صفحات البوابة", icon: "chat_bubble_outline", title: "الشكاوى والمقترحات", subtitle: "إرسال شكوى أو مقترح ومتابعة الرد", to: "/engineer/complaints" },
+  { id: "page-salaries", group: "صفحات البوابة", icon: "bar_chart", title: "دليل الرواتب المهنية", subtitle: "متوسطات الرواتب حسب التخصص والخبرة", to: "/engineer/salaries" },
+];
+
+const ADMIN_SHORTCUTS = [
+  { id: "adm-home", group: "صفحات الإدارة", icon: "grid_view", title: "قائمة عملي", subtitle: "لوحة المتابعة والإحصاءات والنسخ الاحتياطي", to: "/admin", section: "overview" },
+  { id: "adm-requests", group: "صفحات الإدارة", icon: "assignment", title: "إدارة الطلبات", subtitle: "مراجعة الطلبات واعتمادها", to: "/admin/requests", section: "requests" },
+  { id: "adm-treasury", group: "صفحات الإدارة", icon: "schedule", title: "الخزينة والمواعيد", subtitle: "تأكيد السداد وإصدار الشهادات", to: "/admin/treasury", section: "treasury" },
+  { id: "adm-members", group: "صفحات الإدارة", icon: "groups", title: "الأعضاء والشهادات", subtitle: "سجل المهندسين والتحقق من العضوية", to: "/admin/members", section: "members" },
+  { id: "adm-news", group: "صفحات الإدارة", icon: "newspaper", title: "الأخبار والفعاليات", subtitle: "نشر وإدارة الأخبار والرحلات", to: "/admin/news", section: "news" },
+  { id: "adm-complaints", group: "صفحات الإدارة", icon: "chat_bubble_outline", title: "الشكاوى والمقترحات", subtitle: "الرد على تذاكر المهندسين", to: "/admin/complaints", section: "complaints" },
+  { id: "adm-notifications", group: "صفحات الإدارة", icon: "notifications", title: "إرسال الإشعارات", subtitle: "تنبيهات جماعية أو مخصصة للأعضاء", to: "/admin/notifications", section: "notifications" },
+  { id: "adm-offers", group: "صفحات الإدارة", icon: "local_offer", title: "العروض والوظائف", subtitle: "إدارة الخصومات وفرص العمل والتدريب", to: "/admin/offers", section: "offers" },
+  { id: "adm-hub", group: "صفحات الإدارة", icon: "hub", title: "اللجان والمحتوى المعرفي", subtitle: "اللجان والمكتبة والتعليم والرواتب", to: "/admin/hub", section: "committees" },
+  { id: "adm-radar", group: "صفحات الإدارة", icon: "bar_chart", title: "الرادار والتقارير", subtitle: "تحليلات الذكاء الاصطناعي ومؤشرات الأداء", to: "/admin/radar", section: "radar" },
+];
+
+function resolveSearchTarget(isAdmin, adminRole, engineerPath, adminPath, adminSection) {
+  if (!isAdmin) return engineerPath;
+  if (!adminSection || canManageAdminSection(adminRole, adminSection)) {
+    return adminPath;
+  }
+  return "/admin";
+}
+
+function buildSearchItems(raw, { isAdmin = false, adminRole = null } = {}) {
   const today = todayCairoIso();
   const items = [];
+
+  if (isAdmin) {
+    ADMIN_SHORTCUTS.forEach((shortcut) => {
+      if (canManageAdminSection(adminRole, shortcut.section)) {
+        items.push(shortcut);
+      }
+    });
+  } else {
+    items.push(...ENGINEER_SHORTCUTS);
+  }
 
   if (raw.services) {
     Object.entries(raw.services).forEach(([id, s]) => {
@@ -18,7 +70,13 @@ function buildSearchItems(raw) {
         icon: "post_add",
         title: s.title || id,
         subtitle: s.description || s.category || "",
-        to: `/engineer/new?service=${encodeURIComponent(id)}`,
+        to: resolveSearchTarget(
+          isAdmin,
+          adminRole,
+          `/engineer/new?service=${encodeURIComponent(id)}`,
+          "/admin/requests",
+          "requests"
+        ),
       });
     });
   }
@@ -32,7 +90,7 @@ function buildSearchItems(raw) {
         icon: c.icon || "groups",
         title: c.name,
         subtitle: c.description || "",
-        to: "/engineer/committees",
+        to: resolveSearchTarget(isAdmin, adminRole, "/engineer/committees", "/admin/hub", "committees"),
       });
     });
   }
@@ -46,7 +104,7 @@ function buildSearchItems(raw) {
         icon: "newspaper",
         title: n.title,
         subtitle: n.summary || n.committeeName || "",
-        to: "/engineer/news",
+        to: resolveSearchTarget(isAdmin, adminRole, "/engineer/news", "/admin/news", "news"),
       });
     });
   }
@@ -60,7 +118,7 @@ function buildSearchItems(raw) {
         icon: "local_offer",
         title: `${o.providerName || ""} — ${o.offerTitle || ""}`,
         subtitle: o.discountText || "",
-        to: "/engineer/offers",
+        to: resolveSearchTarget(isAdmin, adminRole, "/engineer/offers", "/admin/offers", "offers"),
       });
     });
   }
@@ -74,7 +132,7 @@ function buildSearchItems(raw) {
         icon: "work",
         title: j.title,
         subtitle: `${j.organization || ""} • ${j.specialization || ""}`,
-        to: "/engineer/opportunities",
+        to: resolveSearchTarget(isAdmin, adminRole, "/engineer/opportunities", "/admin/offers", "offers"),
       });
     });
   }
@@ -88,7 +146,7 @@ function buildSearchItems(raw) {
         icon: "menu_book",
         title: l.codeNumber ? `${l.codeNumber} — ${l.title}` : l.title,
         subtitle: l.division || l.summary || "",
-        to: "/engineer/library",
+        to: resolveSearchTarget(isAdmin, adminRole, "/engineer/library", "/admin/hub", "committees"),
       });
     });
   }
@@ -102,7 +160,7 @@ function buildSearchItems(raw) {
         icon: "school",
         title: e.title,
         subtitle: `${e.stage || ""} • ${e.grade || ""} • ${e.subject || ""}`,
-        to: "/engineer/education",
+        to: resolveSearchTarget(isAdmin, adminRole, "/engineer/education", "/admin/hub", "committees"),
       });
     });
   }
@@ -111,12 +169,16 @@ function buildSearchItems(raw) {
 }
 
 export default function GlobalSearch() {
+  const { role, adminRole } = useAuth();
+  const isAdmin = role === "admin";
   const navigate = useNavigate();
+  const inputRef = useRef(null);
   const [open, setOpen] = useState(false);
   const [queryText, setQueryText] = useState("");
-  const [index, setIndex] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [rawData, setRawData] = useState(null);
   const [loaded, setLoaded] = useState(false);
+
+  const loading = open && !loaded;
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -128,6 +190,14 @@ export default function GlobalSearch() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const timer = window.setTimeout(() => {
+      inputRef.current?.focus();
+    }, 30);
+    return () => window.clearTimeout(timer);
+  }, [open]);
 
   useEffect(() => {
     if (!open || loaded) return undefined;
@@ -147,34 +217,35 @@ export default function GlobalSearch() {
           .then((snap) => [key, snap.exists() ? snap.val() : {}])
           .catch(() => [key, {}])
       )
-    )
-      .then((entries) => {
-        if (!mounted) return;
-        const built = buildSearchItems(Object.fromEntries(entries));
-        setIndex(built);
-        setLoaded(true);
-        setLoading(false);
-      });
+    ).then((entries) => {
+      if (!mounted) return;
+      setRawData(Object.fromEntries(entries));
+      setLoaded(true);
+    });
     return () => {
       mounted = false;
     };
   }, [open, loaded]);
 
+  const index = useMemo(
+    () => buildSearchItems(rawData || {}, { isAdmin, adminRole }),
+    [rawData, isAdmin, adminRole]
+  );
+
   const handleOpen = () => {
-    if (!loaded) setLoading(true);
     setOpen(true);
   };
 
   const results = useMemo(() => {
-    const q = queryText.trim().toLowerCase();
+    const q = normalizeArabic(queryText);
     if (!q) return index.slice(0, 12);
     return index
-      .filter(
-        (item) =>
-          (item.title || "").toLowerCase().includes(q) ||
-          (item.subtitle || "").toLowerCase().includes(q) ||
-          (item.group || "").toLowerCase().includes(q)
-      )
+      .filter((item) => {
+        const haystack = normalizeArabic(
+          `${item.title || ""} ${item.subtitle || ""} ${item.group || ""}`
+        );
+        return haystack.includes(q);
+      })
       .slice(0, 20);
   }, [index, queryText]);
 
@@ -208,7 +279,7 @@ export default function GlobalSearch() {
         open={open}
         onClose={() => setOpen(false)}
         title="البحث الشامل في منظومة نقيبي الذكي"
-        subtitle="ابحث في الخدمات، اللجان، الأخبار، العروض، الوظائف، المكتبة، والتعليمية"
+        subtitle="ابحث في الصفحات، الخدمات، اللجان، الأخبار، العروض، الوظائف، المكتبة، والتعليمية"
         size="lg"
       >
         <div className="flex flex-col gap-gutter-md font-body">
@@ -220,10 +291,17 @@ export default function GlobalSearch() {
               search
             </span>
             <input
+              ref={inputRef}
               autoFocus
               type="text"
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && results.length > 0) {
+                  e.preventDefault();
+                  handleSelect(results[0]);
+                }
+              }}
               placeholder="اكتب كلمة البحث (مثل: شهادة، ECP 203، خصم، BIM، فيزياء)..."
               className="w-full rounded-lg border border-primary/50 bg-surface py-3 pl-4 pr-11 font-body text-body-lg text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />

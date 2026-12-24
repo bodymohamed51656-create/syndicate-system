@@ -1,16 +1,14 @@
-import { AlertCircle, CheckCircle2, Clock, CreditCard, FileText, XCircle } from "lucide-react";
-
 const STEPS = [
-  { key: "submitted", label: "تم الإرسال", icon: FileText },
-  { key: "review", label: "قيد المراجعة", icon: Clock },
-  { key: "payment", label: "السداد / الخزينة", icon: CreditCard },
-  { key: "issued", label: "إصدار الوثيقة", icon: CheckCircle2 },
+  { key: "submitted", label: "تم الإرسال", icon: "send" },
+  { key: "review", label: "قيد المراجعة", icon: "schedule" },
+  { key: "payment", label: "السداد / الخزينة", icon: "payments" },
+  { key: "issued", label: "إصدار الوثيقة", icon: "verified" },
 ];
 
 export default function RequestStepper({ status }) {
   if (status === "draft") {
     return (
-      <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-[11px] font-bold text-slate-600">
+      <div className="rounded-lg border border-dashed border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">
         مسودة محفوظة — لم يتم إرسال الطلب للمراجعة بعد.
       </div>
     );
@@ -18,8 +16,10 @@ export default function RequestStepper({ status }) {
 
   if (status === "rejected") {
     return (
-      <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-800">
-        <XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <div className="flex items-center gap-gutter-xs rounded-lg border border-error/35 bg-error-container px-gutter-md py-gutter-sm font-label text-label-md text-on-error-container">
+        <span className="material-symbols-outlined shrink-0 text-title-md" aria-hidden="true">
+          cancel
+        </span>
         <span>تم رفض الطلب — راجع ملاحظات الإدارة بالأسفل.</span>
       </div>
     );
@@ -27,8 +27,10 @@ export default function RequestStepper({ status }) {
 
   if (status === "needs_info") {
     return (
-      <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-900">
-        <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <div className="flex items-center gap-gutter-xs rounded-lg border border-tertiary/35 bg-tertiary-container px-gutter-md py-gutter-sm font-label text-label-md text-on-tertiary-container">
+        <span className="material-symbols-outlined shrink-0 text-title-md" aria-hidden="true">
+          warning
+        </span>
         <span>مطلوب استكمال بيانات أو مستندات قبل المتابعة — يمكنك تعديل الطلب وإعادة إرساله.</span>
       </div>
     );
@@ -46,7 +48,6 @@ export default function RequestStepper({ status }) {
   return (
     <div className="grid grid-cols-4 gap-1.5" role="list" aria-label="مراحل تنفيذ الطلب">
       {STEPS.map((step, idx) => {
-        const Icon = step.icon;
         const done = idx < activeIndex || status === "issued";
         const current = idx === activeIndex && status !== "issued";
         return (
@@ -58,33 +59,43 @@ export default function RequestStepper({ status }) {
             <div className="flex w-full items-center">
               <div
                 className={`h-0.5 flex-1 ${
-                  idx === 0 ? "bg-transparent" : idx <= activeIndex ? "bg-blue-600" : "bg-slate-200"
+                  idx === 0
+                    ? "bg-transparent"
+                    : idx <= activeIndex
+                    ? "bg-primary"
+                    : "bg-outline-variant"
                 }`}
               />
               <div
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs transition ${
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors ${
                   done
-                    ? "border-emerald-600 bg-emerald-600 text-white"
+                    ? "border-secondary bg-secondary text-on-secondary"
                     : current
-                    ? "border-blue-700 bg-blue-50 text-blue-700"
-                    : "border-slate-200 bg-white text-slate-400"
+                    ? "border-primary bg-primary-tint text-primary"
+                    : "border-outline-variant bg-surface-container-lowest text-outline"
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
+                  {step.icon}
+                </span>
               </div>
               <div
                 className={`h-0.5 flex-1 ${
                   idx === STEPS.length - 1
                     ? "bg-transparent"
                     : idx < activeIndex
-                    ? "bg-blue-600"
-                    : "bg-slate-200"
+                    ? "bg-primary"
+                    : "bg-outline-variant"
                 }`}
               />
             </div>
             <span
-              className={`text-[10px] font-bold leading-tight sm:text-[11px] ${
-                done ? "text-emerald-700" : current ? "text-blue-700" : "text-slate-500"
+              className={`font-label text-[10px] leading-tight sm:text-label-sm ${
+                done
+                  ? "text-secondary"
+                  : current
+                  ? "text-primary"
+                  : "text-on-surface-variant"
               }`}
             >
               {step.label}

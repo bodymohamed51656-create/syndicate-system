@@ -27,8 +27,10 @@ describe("admin RBAC permissions", () => {
     expect(canManageAdminSection("committee_editor", "backup")).toBe(false);
   });
 
-  it("falls back to legacy super_admin access when adminRole is unspecified", () => {
-    expect(canManageAdminSection(undefined, "backup")).toBe(true);
-    expect(canManageAdminSection("unknown_role", "seed")).toBe(true);
+  it("fails closed when adminRole is missing or unknown", () => {
+    expect(canManageAdminSection(undefined, "backup")).toBe(false);
+    expect(canManageAdminSection(null, "overview")).toBe(false);
+    expect(canManageAdminSection("unknown_role", "seed")).toBe(false);
+    expect(canManageAdminSection("toString", "overview")).toBe(false);
   });
 });

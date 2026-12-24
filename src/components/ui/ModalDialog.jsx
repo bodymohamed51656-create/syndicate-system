@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 
 const SIZE_CLASSES = {
   sm: "max-w-sm",
@@ -25,11 +26,20 @@ export default function ModalDialog({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, onClose]);
 
+  useEffect(() => {
+    if (!open || typeof document === "undefined") return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open]);
+
   if (!open) return null;
 
   const widthClass = SIZE_CLASSES[size] || SIZE_CLASSES.md;
 
-  return (
+  const dialogContent = (
     <div
       className="no-print fixed inset-0 z-50 flex items-center justify-center bg-on-surface/45 p-gutter-md backdrop-blur-sm"
       role="dialog"
@@ -80,4 +90,8 @@ export default function ModalDialog({
       </div>
     </div>
   );
+
+  return typeof document !== "undefined"
+    ? createPortal(dialogContent, document.body)
+    : dialogContent;
 }

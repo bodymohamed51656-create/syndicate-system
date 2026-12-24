@@ -1,6 +1,7 @@
 import { Suspense, lazy } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { canManageAdminSection } from "./utils/roles";
 import ErrorBoundary from "./components/ErrorBoundary";
 import Landing from "./pages/Landing";
 
@@ -90,10 +91,11 @@ function AuthErrorScreen({ message, onRetry, onLogout }) {
   );
 }
 
-function RequireRole({ requiredRole, children }) {
-  const { user, role, loading, authError, retryProfileLoad, logout } = useAuth();
+function RequireRole({ requiredRole, requiredSection, children }) {
+  const { user, role, adminRole, loading, authError, retryProfileLoad, logout } = useAuth();
+  const location = useLocation();
   if (loading) return <FullPageLoader />;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
   if (authError || !role) {
     return (
       <AuthErrorScreen
@@ -105,6 +107,13 @@ function RequireRole({ requiredRole, children }) {
   }
   if (role !== requiredRole) {
     return <Navigate to={role === "admin" ? "/admin" : "/engineer"} replace />;
+  }
+  if (
+    requiredRole === "admin" &&
+    requiredSection &&
+    !canManageAdminSection(adminRole, requiredSection)
+  ) {
+    return <Navigate to="/admin" replace />;
   }
   return children;
 }
@@ -229,7 +238,7 @@ export default function App() {
               <Route
                 path="/admin"
                 element={
-                  <RequireRole requiredRole="admin">
+                  <RequireRole requiredRole="admin" requiredSection="overview">
                     <AdminHome />
                   </RequireRole>
                 }
@@ -237,7 +246,7 @@ export default function App() {
               <Route
                 path="/admin/requests"
                 element={
-                  <RequireRole requiredRole="admin">
+                  <RequireRole requiredRole="admin" requiredSection="requests">
                     <AdminRequests />
                   </RequireRole>
                 }
@@ -245,7 +254,7 @@ export default function App() {
               <Route
                 path="/admin/treasury"
                 element={
-                  <RequireRole requiredRole="admin">
+                  <RequireRole requiredRole="admin" requiredSection="treasury">
                     <AdminTreasury />
                   </RequireRole>
                 }
@@ -253,7 +262,7 @@ export default function App() {
               <Route
                 path="/admin/members"
                 element={
-                  <RequireRole requiredRole="admin">
+                  <RequireRole requiredRole="admin" requiredSection="members">
                     <AdminMembers />
                   </RequireRole>
                 }
@@ -261,7 +270,7 @@ export default function App() {
               <Route
                 path="/admin/news"
                 element={
-                  <RequireRole requiredRole="admin">
+                  <RequireRole requiredRole="admin" requiredSection="news">
                     <AdminNews />
                   </RequireRole>
                 }
@@ -269,7 +278,7 @@ export default function App() {
               <Route
                 path="/admin/complaints"
                 element={
-                  <RequireRole requiredRole="admin">
+                  <RequireRole requiredRole="admin" requiredSection="complaints">
                     <AdminComplaints />
                   </RequireRole>
                 }
@@ -277,7 +286,7 @@ export default function App() {
               <Route
                 path="/admin/notifications"
                 element={
-                  <RequireRole requiredRole="admin">
+                  <RequireRole requiredRole="admin" requiredSection="notifications">
                     <AdminNotifications />
                   </RequireRole>
                 }
@@ -285,7 +294,7 @@ export default function App() {
               <Route
                 path="/admin/offers"
                 element={
-                  <RequireRole requiredRole="admin">
+                  <RequireRole requiredRole="admin" requiredSection="offers">
                     <AdminOffersAndJobs />
                   </RequireRole>
                 }
@@ -293,7 +302,7 @@ export default function App() {
               <Route
                 path="/admin/hub"
                 element={
-                  <RequireRole requiredRole="admin">
+                  <RequireRole requiredRole="admin" requiredSection="committees">
                     <AdminContentHub />
                   </RequireRole>
                 }
@@ -301,7 +310,7 @@ export default function App() {
               <Route
                 path="/admin/radar"
                 element={
-                  <RequireRole requiredRole="admin">
+                  <RequireRole requiredRole="admin" requiredSection="radar">
                     <AdminRadar />
                   </RequireRole>
                 }

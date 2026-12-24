@@ -1,5 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
-import { verifyFirebaseRequest } from "./_auth.js";
+import { verifyAdminRequest } from "./_auth.js";
 import { checkRateLimit } from "./_security.js";
 
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
@@ -28,7 +28,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method Not Allowed" });
   }
 
-  const authResult = await verifyFirebaseRequest(req);
+  const authResult = await verifyAdminRequest(req);
   if (!authResult.ok) {
     return res.status(authResult.status).json({ error: authResult.error });
   }

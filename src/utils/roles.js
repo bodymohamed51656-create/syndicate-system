@@ -35,6 +35,8 @@ const ROLE_SECTION_ACCESS = {
 };
 
 export function canManageAdminSection(adminRole, section) {
-  const effective = ROLE_SECTION_ACCESS[adminRole] || ROLE_SECTION_ACCESS.super_admin;
-  return effective.has(section);
+  if (!adminRole || !Object.prototype.hasOwnProperty.call(ROLE_SECTION_ACCESS, adminRole)) {
+    return false;
+  }
+  return ROLE_SECTION_ACCESS[adminRole].has(section);
 }

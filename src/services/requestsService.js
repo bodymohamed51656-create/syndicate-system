@@ -188,20 +188,18 @@ export async function saveEngineerRequest({
     if (safeStatus === "pending_review") {
       patch.submittedAt = now;
       patch.adminNote = "";
-    }
-
-    await update(ref(db, `requests/${existingId}`), patch);
-
-    if (safeStatus === "pending_review") {
-      await push(ref(db, `requests/${existingId}/auditLog`), {
+      const logKey = push(ref(db, `requests/${existingId}/auditLog`)).key;
+      patch[`auditLog/${logKey}`] = {
         action: "إرسال / إعادة إرسال الطلب للمراجعة",
         status: "pending_review",
         by: engineer.fullName || engineer.email || "مهندس",
         role: "engineer",
         note: notes.trim() ? "تم إرفاق ملاحظات المهندس." : "",
         at: now,
-      });
+      };
     }
+
+    await update(ref(db, `requests/${existingId}`), patch);
     return existingId;
   }
 
@@ -261,8 +259,9 @@ export async function deleteDraftRequest(reqId) {
   if (statusSnap.val() !== "draft") {
     throw new Error("لا يمكن حذف إلا المسودات غير المرسلة للمراجعة.");
   }
-  await remove(ref(db, `requests/${reqId}`));
+  // Delete attachments BEFORE removing the request so RTDB rules can still verify engineerId ownership
   await deleteRequestAttachments(reqId).catch(() => {});
+  await remove(ref(db, `requests/${reqId}`));
 }
 
 export async function adminDecideRequest({

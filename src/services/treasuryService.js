@@ -67,15 +67,32 @@ function makeTicketCode(dateStr) {
   return `T${day}-${generateSecureDigits(4)}`;
 }
 
+function getPeriodKey(timeSlot) {
+  const idx = TREASURY_PERIODS.indexOf(timeSlot);
+  return idx >= 0 ? `p${idx}` : "p0";
+}
+
 export async function bookTreasurySlot({ request, engineer, date, timeSlot }) {
   const today = todayCairoIso();
   if (!date || date < today) {
     throw new Error("لا يمكن حجز موعد في تاريخ سابق لليوم.");
   }
+  if (!request?.id || !engineer?.id) {
+    throw new Error("بيانات الطلب أو المهندس غير مكتملة.");
+  }
+  if (request.status && request.status !== "awaiting_payment") {
+    throw new Error("لا يمكن حجز موعد خزينة إلا للطلبات المعتمدة مبدئياً وبانتظار السداد.");
+  }
 
-  const allSnap = await get(ref(db, "treasurySlots"));
-  if (allSnap.exists()) {
-    const existingList = Object.values(allSnap.val() || {});
+  // Query only the engineer's own slots (compliant with RTDB security rules)
+  const mySlotsQuery = query(
+    ref(db, "treasurySlots"),
+    orderByChild("engineerId"),
+    equalTo(engineer.id)
+  );
+  const mySlotsSnap = await get(mySlotsQuery);
+  if (mySlotsSnap.exists()) {
+    const existingList = Object.values(mySlotsSnap.val() || {});
     const duplicate = existingList.find(
       (s) =>
         s &&
@@ -89,13 +106,19 @@ export async function bookTreasurySlot({ request, engineer, date, timeSlot }) {
           : `يوجد موعد خزينة محجوز بالفعل لهذا الطلب (${duplicate.date} — ${duplicate.ticketCode || "—"}).`
       );
     }
+  }
 
-    const periodCount = existingList.filter(
-      (s) => s && s.date === date && s.timeSlot === timeSlot && s.status === "booked"
-    ).length;
-    if (periodCount >= MAX_SLOTS_PER_PERIOD) {
-      throw new Error("اكتمل العدد المسموح به لهذه الفترة. يرجى اختيار فترة أو يوم آخر.");
-    }
+  // Atomically reserve a capacity slot for (date, timeSlot) without exposing other members' records
+  const periodKey = getPeriodKey(timeSlot);
+  const counterRef = ref(db, `treasurySlotCounts/${date}/${periodKey}`);
+  const tx = await runTransaction(counterRef, (current) => {
+    const count = typeof current === "number" ? current : 0;
+    if (count >= MAX_SLOTS_PER_PERIOD) return undefined;
+    return count + 1;
+  });
+
+  if (!tx.committed) {
+    throw new Error("اكتمل العدد المسموح به لهذه الفترة. يرجى اختيار فترة أو يوم آخر.");
   }
 
   const now = new Date().toISOString();
@@ -122,28 +145,62 @@ export async function bookTreasurySlot({ request, engineer, date, timeSlot }) {
     createdAt: now,
   };
 
-  await set(newRef, slot);
+  try {
+    await set(newRef, slot);
+  } catch (err) {
+    await runTransaction(counterRef, (current) => {
+      const count = typeof current === "number" ? current : 0;
+      return count > 0 ? count - 1 : 0;
+    }).catch(() => {});
+    throw err;
+  }
+
   return { id: newRef.key, ...slot };
 }
 
 export async function cancelTreasurySlot(slotId) {
-  const statusRef = ref(db, `treasurySlots/${slotId}/status`);
-  const tx = await runTransaction(statusRef, (current) => {
-    if (current === "booked") return "cancelled";
-    return undefined;
+  const slotRef = ref(db, `treasurySlots/${slotId}`);
+  const preSnap = await get(slotRef);
+  if (!preSnap.exists()) {
+    throw new Error("الحجز غير موجود أو تم حذفه مسبقاً.");
+  }
+  const existing = preSnap.val();
+  if (existing.status === "paid") {
+    throw new Error("لا يمكن إلغاء حجز تم سداده وإصدار شهادته بالفعل.");
+  }
+  if (existing.status !== "booked") {
+    throw new Error("تم إلغاء هذا الحجز مسبقاً أو لم يعد متاحاً للتعديل.");
+  }
+
+  const cancelledAt = new Date().toISOString();
+  const tx = await runTransaction(slotRef, (current) => {
+    if (current === null) return null;
+    if (current.status !== "booked") return undefined;
+    return {
+      ...current,
+      status: "cancelled",
+      cancelledAt,
+    };
   });
 
   if (!tx.committed) {
-    const snap = await get(statusRef);
+    const snap = await get(ref(db, `treasurySlots/${slotId}/status`));
     if (snap.val() === "paid") {
       throw new Error("لا يمكن إلغاء حجز تم سداده وإصدار شهادته بالفعل.");
     }
     throw new Error("تم إلغاء هذا الحجز مسبقاً أو لم يعد متاحاً للتعديل.");
   }
 
-  await update(ref(db, `treasurySlots/${slotId}`), {
-    cancelledAt: new Date().toISOString(),
-  });
+  if (existing.date && existing.timeSlot) {
+    const counterRef = ref(
+      db,
+      `treasurySlotCounts/${existing.date}/${getPeriodKey(existing.timeSlot)}`
+    );
+    await runTransaction(counterRef, (current) => {
+      const count = typeof current === "number" ? current : 0;
+      return count > 0 ? count - 1 : 0;
+    }).catch(() => {});
+  }
 }
 
 export async function confirmTreasuryPaymentAndIssue({

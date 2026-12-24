@@ -117,6 +117,7 @@ export async function verifyFirebaseRequest(req) {
       ok: true,
       uid: payload.sub,
       email: payload.email || "",
+      idToken: token,
     };
   } catch (err) {
     console.error("verifyFirebaseRequest error:", err);
@@ -124,6 +125,76 @@ export async function verifyFirebaseRequest(req) {
       ok: false,
       status: 401,
       error: "تعذر التحقق من جلسة المستخدم. يُرجى إعادة تسجيل الدخول.",
+    };
+  }
+}
+
+const VALID_ADMIN_ROLES = new Set(["super_admin", "reviewer", "committee_editor"]);
+
+/**
+ * Verifies both Firebase ID Token authenticity and admin membership in RTDB (/admins/$uid)
+ * without requiring Firebase Admin SDK (Spark compatible).
+ */
+export async function verifyAdminRequest(req) {
+  const authResult = await verifyFirebaseRequest(req);
+  if (!authResult.ok) return authResult;
+
+  const dbUrl = (
+    process.env.FIREBASE_DATABASE_URL ||
+    process.env.VITE_FIREBASE_DATABASE_URL ||
+    ""
+  )
+    .trim()
+    .replace(/\/+$/, "");
+
+  if (!dbUrl) {
+    return {
+      ok: false,
+      status: 500,
+      error: "FIREBASE_DATABASE_URL غير مضبوط على السيرفر.",
+    };
+  }
+
+  try {
+    const res = await fetch(
+      `${dbUrl}/admins/${encodeURIComponent(authResult.uid)}.json?auth=${encodeURIComponent(
+        authResult.idToken
+      )}`
+    );
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: 403,
+        error: "هذه الخدمة مخصصة لمسؤولي النقابة فقط.",
+      };
+    }
+
+    const adminVal = await res.json();
+    const isLegacyBool = adminVal === true;
+    const isRoleObj =
+      adminVal &&
+      typeof adminVal === "object" &&
+      typeof adminVal.role === "string" &&
+      VALID_ADMIN_ROLES.has(adminVal.role);
+
+    if (!isLegacyBool && !isRoleObj) {
+      return {
+        ok: false,
+        status: 403,
+        error: "هذه الخدمة مخصصة لمسؤولي النقابة فقط.",
+      };
+    }
+
+    return {
+      ...authResult,
+      adminRole: isLegacyBool ? "super_admin" : adminVal.role,
+    };
+  } catch (err) {
+    console.error("verifyAdminRequest error:", err);
+    return {
+      ok: false,
+      status: 500,
+      error: "تعذر التحقق من صلاحيات الإدارة حالياً.",
     };
   }
 }

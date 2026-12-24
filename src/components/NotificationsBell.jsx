@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Calendar, CheckCheck, FileCheck2, Info, Megaphone, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import {
   markAllNotificationsRead,
@@ -11,10 +10,22 @@ import {
 } from "../services/notificationsService";
 
 const TYPE_META = {
-  event: { icon: Calendar, cls: "bg-blue-50 text-blue-700 border-blue-100" },
-  request: { icon: FileCheck2, cls: "bg-emerald-50 text-emerald-700 border-emerald-100" },
-  alert: { icon: Megaphone, cls: "bg-amber-50 text-amber-700 border-amber-100" },
-  info: { icon: Info, cls: "bg-slate-100 text-slate-700 border-slate-200" },
+  event: {
+    icon: "event",
+    cls: "border-primary/25 bg-primary-tint text-on-primary-tint",
+  },
+  request: {
+    icon: "task_alt",
+    cls: "border-secondary/30 bg-secondary-container/70 text-on-secondary-container",
+  },
+  alert: {
+    icon: "campaign",
+    cls: "border-tertiary/30 bg-tertiary-container text-on-tertiary-container",
+  },
+  info: {
+    icon: "info",
+    cls: "border-outline-variant bg-surface-container text-on-surface-variant",
+  },
 };
 
 export default function NotificationsBell() {
@@ -42,8 +53,15 @@ export default function NotificationsBell() {
         setOpen(false);
       }
     };
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setOpen(false);
+    };
     document.addEventListener("mousedown", onClickOutside);
-    return () => document.removeEventListener("mousedown", onClickOutside);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onClickOutside);
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [open]);
 
   const unreadIds = useMemo(
@@ -69,27 +87,30 @@ export default function NotificationsBell() {
   };
 
   return (
-    <div className="relative" ref={panelRef}>
+    <div className="relative font-body" ref={panelRef}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label="الإشعارات والتنبيهات"
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50"
+        aria-expanded={open}
+        className="relative inline-flex h-10 w-10 items-center justify-center rounded-md border border-outline-variant bg-surface text-on-surface-variant transition-colors duration-state-change hover:border-primary hover:bg-primary-tint/50 hover:text-primary"
       >
-        <Bell className="h-4 w-4" aria-hidden="true" />
+        <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+          notifications
+        </span>
         {unreadIds.length > 0 && (
-          <span className="tabular-nums absolute -left-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-extrabold text-white">
+          <span className="tabular-nums absolute -left-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-error px-1 font-label text-[10px] font-bold text-on-error">
             {unreadIds.length > 9 ? "9+" : unreadIds.length}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute left-0 top-11 z-40 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg">
-          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+        <div className="absolute left-0 top-12 z-40 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-xl">
+          <div className="flex items-center justify-between border-b border-outline-variant bg-surface-container-low/60 px-gutter-md py-gutter-sm">
             <div>
-              <p className="text-xs font-extrabold text-slate-900">الإشعارات والتنبيهات</p>
-              <p className="text-[10px] text-slate-500">
+              <p className="font-headline text-title-md text-on-surface">الإشعارات والتنبيهات</p>
+              <p className="font-label text-label-sm text-on-surface-variant">
                 {unreadIds.length > 0
                   ? `${unreadIds.length} إشعار غير مقروء`
                   : "لا توجد تنبيهات جديدة"}
@@ -100,59 +121,64 @@ export default function NotificationsBell() {
                 <button
                   type="button"
                   onClick={handleMarkAll}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-bold text-blue-700 hover:bg-blue-50"
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-label text-label-sm text-primary transition-colors hover:bg-primary-tint"
                   title="تحديد الكل كمقروء"
                 >
-                  <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                  قراءة الكل
+                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                    done_all
+                  </span>
+                  <span>قراءة الكل</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="إغلاق الإشعارات"
-                className="rounded-md p-1 text-slate-500 hover:bg-slate-100"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface"
               >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                  close
+                </span>
               </button>
             </div>
           </div>
 
-          <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+          <div className="max-h-80 divide-y divide-outline-variant/60 overflow-y-auto">
             {items.length === 0 ? (
-              <p className="px-4 py-10 text-center text-xs font-semibold text-slate-500">
+              <p className="px-gutter-md py-10 text-center font-label text-label-md text-on-surface-variant">
                 لا توجد إشعارات مرسلة حالياً.
               </p>
             ) : (
               items.map((item) => {
                 const isRead = Boolean(readMap[item.id]);
                 const meta = TYPE_META[item.type] || TYPE_META.info;
-                const Icon = meta.icon;
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => handleNotificationClick(item)}
-                    className={`flex w-full items-start gap-3 px-4 py-3 text-right transition hover:bg-slate-50 ${
-                      isRead ? "bg-white" : "bg-blue-50/40"
+                    className={`flex w-full items-start gap-gutter-sm px-gutter-md py-gutter-sm text-right transition-colors duration-state-change hover:bg-surface-container-low ${
+                      isRead ? "bg-surface-container-lowest" : "bg-primary-tint/40"
                     }`}
                   >
                     <div
-                      className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${meta.cls}`}
+                      className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border ${meta.cls}`}
                     >
-                      <Icon className="h-4 w-4" aria-hidden="true" />
+                      <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                        {meta.icon}
+                      </span>
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
-                        <p className="text-xs font-extrabold text-slate-900">{item.title}</p>
+                        <p className="font-title text-label-lg text-on-surface">{item.title}</p>
                         {!isRead && (
-                          <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-blue-600" />
+                          <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
                         )}
                       </div>
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600">
+                      <p className="mt-0.5 font-body text-label-md leading-relaxed text-on-surface-variant">
                         {item.body}
                       </p>
-                      <p className="tabular-nums mt-1 text-[10px] font-semibold text-slate-400">
+                      <p className="tabular-nums mt-1 font-label text-[11px] text-outline">
                         {(item.createdAt || "").slice(0, 10)}
                       </p>
                     </div>

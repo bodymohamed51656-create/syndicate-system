@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Calendar, Loader2, MapPin, Phone, Search, Stethoscope, Tag } from "lucide-react";
 import AppShell from "../components/AppShell";
 import { subscribeActiveOffers, subscribeMedicalNetwork } from "../services/offersService";
 
@@ -17,12 +16,15 @@ function normalizeMedicalItem(raw) {
     isLegacyMedical: true,
     providerName: raw.name || raw.providerName || raw.title || "جهة طبية متعاقدة",
     category: raw.category || raw.type || "الشبكة الطبية",
-    offerTitle: raw.specialty || raw.services || raw.description || "خدمات طبية مخفضة للمهندسين وأسرهم",
+    offerTitle:
+      raw.specialty || raw.services || raw.description || "خدمات طبية مخفضة للمهندسين وأسرهم",
     discountText: String(discountVal),
     terms: raw.terms || "بإبراز كارنيه النقابة الساري.",
     validFrom: "",
     expiresAt: raw.expiresAt || "",
-    contact: [raw.city || raw.branch, raw.address, raw.phone || raw.contact].filter(Boolean).join(" — "),
+    contact: [raw.city || raw.branch, raw.address, raw.phone || raw.contact]
+      .filter(Boolean)
+      .join(" — "),
   };
 }
 
@@ -96,19 +98,21 @@ export default function OffersPage() {
       title="العروض والخصومات"
       subtitle="دليل الشبكة الطبية والشركات والخدمات المتعاقدة مع النقابة"
     >
-      <div className="space-y-5">
-        <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+      <div className="flex flex-col gap-gutter-md font-body text-on-surface">
+        <div className="flex flex-col gap-gutter-sm rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-md shadow-sm">
           <div className="relative">
-            <Search
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            <span
+              className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-title-md text-outline"
               aria-hidden="true"
-            />
+            >
+              search
+            </span>
             <input
               type="text"
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
               placeholder="ابحث باسم المستشفى، المعمل، الشركة، أو المدينة..."
-              className="w-full rounded-lg border border-slate-200 bg-slate-50/50 py-2 pl-3 pr-10 text-sm font-semibold outline-none focus:border-blue-600 focus:bg-white"
+              className="w-full rounded-md border border-outline-variant bg-surface py-2 pl-3 pr-10 font-body text-body-md text-on-surface outline-none transition-colors duration-state-change focus:border-primary focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
@@ -118,10 +122,10 @@ export default function OffersPage() {
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+                className={`rounded-md border px-gutter-sm py-1.5 font-label text-label-md transition-colors duration-state-change ${
                   selectedCategory === cat
-                    ? "border-blue-600 bg-blue-50 text-blue-700"
-                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    ? "border-primary bg-primary-tint text-on-primary-tint"
+                    : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
                 }`}
               >
                 {cat === "all" ? `الكل (${allItems.length})` : cat}
@@ -131,67 +135,76 @@ export default function OffersPage() {
         </div>
 
         {loading ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-20 text-slate-500">
-            <Loader2 className="h-6 w-6 animate-spin text-blue-700" aria-hidden="true" />
-            <p className="mt-2 text-xs font-semibold">جاري تحميل دليل العروض...</p>
+          <div className="flex flex-col items-center justify-center gap-gutter-sm rounded-xl border border-outline-variant bg-surface-container-lowest py-20 text-on-surface-variant shadow-sm">
+            <span
+              className="material-symbols-outlined animate-spin text-headline-md text-primary"
+              aria-hidden="true"
+            >
+              progress_activity
+            </span>
+            <p className="font-label text-label-md">جارٍ تحميل دليل العروض...</p>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
-            <Tag className="mx-auto h-9 w-9 text-slate-400" aria-hidden="true" />
-            <p className="mt-3 text-sm font-bold text-slate-800">لا توجد عروض مطابقة حالياً</p>
-            <p className="mt-1 text-xs text-slate-500">
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center shadow-sm">
+            <span className="material-symbols-outlined text-headline-lg text-outline" aria-hidden="true">
+              local_offer
+            </span>
+            <p className="mt-gutter-sm font-headline text-title-md text-on-surface">
+              لا توجد عروض مطابقة حالياً
+            </p>
+            <p className="mt-gutter-xs font-body text-body-md text-on-surface-variant">
               جرّب تغيير كلمة البحث أو اختيار تصنيف آخر.
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-gutter-md md:grid-cols-2 lg:grid-cols-3">
             {filtered.map((item) => (
               <article
                 key={item.id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5"
+                className="flex h-full flex-col justify-between gap-gutter-md rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm transition-colors duration-state-change hover:border-primary"
               >
-                <div>
+                <div className="flex flex-col gap-gutter-sm">
                   <div className="flex items-start justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-700">
-                      {item.isLegacyMedical ? (
-                        <Stethoscope className="h-3 w-3 text-blue-700" aria-hidden="true" />
-                      ) : (
-                        <Tag className="h-3 w-3 text-blue-700" aria-hidden="true" />
-                      )}
-                      {item.category}
+                    <span className="inline-flex items-center gap-1 rounded-md border border-outline-variant bg-surface-container-low px-2 py-0.5 font-label text-label-sm text-on-surface-variant">
+                      <span className="material-symbols-outlined text-body-lg text-primary" aria-hidden="true">
+                        {item.isLegacyMedical ? "medical_services" : "local_offer"}
+                      </span>
+                      <span>{item.category}</span>
                     </span>
-                    <span className="tabular-nums shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-extrabold text-emerald-700">
+                    <span className="tabular-nums shrink-0 rounded-full border border-secondary/30 bg-secondary-container/75 px-2.5 py-0.5 font-label text-label-md text-on-secondary-container">
                       {item.discountText}
                     </span>
                   </div>
 
-                  <h2 className="mt-3 text-sm font-extrabold text-slate-900">
+                  <h2 className="font-headline text-title-lg text-on-surface">
                     {item.providerName}
                   </h2>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-600">{item.offerTitle}</p>
+                  <p className="font-body text-body-md leading-relaxed text-on-surface-variant">
+                    {item.offerTitle}
+                  </p>
 
                   {item.terms && (
-                    <p className="mt-3 rounded-lg border border-slate-100 bg-slate-50 p-2.5 text-[11px] leading-relaxed text-slate-700">
-                      <span className="font-extrabold text-slate-900">الشروط: </span>
+                    <p className="rounded-lg border border-outline-variant/60 bg-surface-container-low p-gutter-sm font-body text-label-md leading-relaxed text-on-surface-variant">
+                      <span className="font-title font-bold text-on-surface">الشروط: </span>
                       {item.terms}
                     </p>
                   )}
                 </div>
 
-                <div className="mt-4 space-y-1.5 border-t border-slate-100 pt-3 text-[11px] font-semibold text-slate-600">
+                <div className="flex flex-col gap-1.5 border-t border-outline-variant/60 pt-gutter-sm font-label text-label-sm text-on-surface-variant">
                   {item.contact && (
                     <p className="flex items-start gap-1.5">
-                      {item.isLegacyMedical ? (
-                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-                      ) : (
-                        <Phone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-                      )}
+                      <span className="material-symbols-outlined mt-0.5 shrink-0 text-body-lg text-outline" aria-hidden="true">
+                        {item.isLegacyMedical ? "location_on" : "call"}
+                      </span>
                       <span>{item.contact}</span>
                     </p>
                   )}
                   {(item.validFrom || item.expiresAt) && (
-                    <p className="tabular-nums flex items-center gap-1.5 text-slate-500">
-                      <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                    <p className="tabular-nums flex items-center gap-1.5 text-outline">
+                      <span className="material-symbols-outlined shrink-0 text-body-lg" aria-hidden="true">
+                        calendar_today
+                      </span>
                       <span>
                         {item.validFrom ? `من ${item.validFrom} ` : ""}
                         {item.expiresAt ? `حتى ${item.expiresAt}` : "سارٍ"}

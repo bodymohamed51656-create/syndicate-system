@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { subscribeMyRequests } from "../services/requestsService";
+import { canManageAdminSection } from "../utils/roles";
 import NotificationsBell from "./NotificationsBell";
 import GlobalSearch from "./GlobalSearch";
-import FontScaleToggle from "./ui/FontScaleToggle";
 
 const ENGINEER_NAV_GROUPS = [
   {
@@ -37,25 +37,28 @@ const ENGINEER_NAV_GROUPS = [
 ];
 
 const ADMIN_NAV = [
-  { to: "/admin", label: "قائمة عملي", icon: "grid_view", end: true },
-  { to: "/admin/requests", label: "الطلبات", icon: "assignment" },
-  { to: "/admin/treasury", label: "الخزينة", icon: "schedule" },
-  { to: "/admin/members", label: "الأعضاء والشهادات", icon: "groups" },
-  { to: "/admin/news", label: "الأخبار والفعاليات", icon: "newspaper" },
-  { to: "/admin/complaints", label: "الشكاوى والمقترحات", icon: "chat_bubble_outline" },
-  { to: "/admin/notifications", label: "الإشعارات", icon: "notifications" },
-  { to: "/admin/offers", label: "العروض والوظائف", icon: "local_offer" },
-  { to: "/admin/hub", label: "اللجان والمحتوى المعرفي", icon: "hub" },
-  { to: "/admin/radar", label: "الرادار والتقارير", icon: "bar_chart" },
+  { to: "/admin", label: "قائمة عملي", icon: "grid_view", section: "overview", end: true },
+  { to: "/admin/requests", label: "الطلبات", icon: "assignment", section: "requests" },
+  { to: "/admin/treasury", label: "الخزينة", icon: "schedule", section: "treasury" },
+  { to: "/admin/members", label: "الأعضاء والشهادات", icon: "groups", section: "members" },
+  { to: "/admin/news", label: "الأخبار والفعاليات", icon: "newspaper", section: "news" },
+  { to: "/admin/complaints", label: "الشكاوى والمقترحات", icon: "chat_bubble_outline", section: "complaints" },
+  { to: "/admin/notifications", label: "الإشعارات", icon: "notifications", section: "notifications" },
+  { to: "/admin/offers", label: "العروض والوظائف", icon: "local_offer", section: "offers" },
+  { to: "/admin/hub", label: "اللجان والمحتوى المعرفي", icon: "hub", section: "committees" },
+  { to: "/admin/radar", label: "الرادار والتقارير", icon: "bar_chart", section: "radar" },
 ];
 
 const ENGINEER_FLAT_NAV = ENGINEER_NAV_GROUPS.flatMap((group) => group.items);
 const ACTIVE_REQUEST_STATUSES = new Set(["pending_review", "needs_info", "awaiting_payment"]);
 
 export default function AppShell({ title, subtitle, children, headerAction }) {
-  const { user, role, profile, logout } = useAuth();
+  const { user, role, adminRole, profile, logout } = useAuth();
   const navigate = useNavigate();
   const isAdmin = role === "admin";
+  const visibleAdminNav = isAdmin
+    ? ADMIN_NAV.filter((item) => canManageAdminSection(adminRole, item.section))
+    : [];
   const [activeRequestCount, setActiveRequestCount] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -86,7 +89,7 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
   }, [mobileMenuOpen]);
 
   const displayedActiveCount = isAdmin || !user?.uid ? 0 : activeRequestCount;
-  const mobileItems = isAdmin ? ADMIN_NAV.slice(0, 4) : ENGINEER_FLAT_NAV.slice(0, 5);
+  const mobileItems = isAdmin ? visibleAdminNav.slice(0, 4) : ENGINEER_FLAT_NAV.slice(0, 5);
 
   const handleLogout = async () => {
     setMobileMenuOpen(false);
@@ -197,7 +200,7 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
         {/* Navigation Links */}
         <nav className="flex-1 overflow-y-auto p-gutter-md" aria-label="القائمة الجانبية">
           {isAdmin ? (
-            <div className="flex flex-col gap-gutter-xs">{ADMIN_NAV.map(renderNavLink)}</div>
+            <div className="flex flex-col gap-gutter-xs">{visibleAdminNav.map(renderNavLink)}</div>
           ) : (
             <div className="flex flex-col gap-gutter-lg">
               {ENGINEER_NAV_GROUPS.map((group) => (
@@ -268,9 +271,8 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
 
           <div className="flex shrink-0 items-center gap-gutter-sm">
             {headerAction}
-            <FontScaleToggle />
             <GlobalSearch />
-            <NotificationsBell />
+            {!isAdmin && <NotificationsBell />}
             <button
               type="button"
               onClick={handleLogout}

@@ -542,7 +542,7 @@ export default function NewRequest() {
     >
       <div className="mx-auto flex max-w-4xl flex-col gap-gutter-lg font-body text-on-surface">
         {/* Stepper Header */}
-        <div className="grid grid-cols-3 gap-gutter-sm rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-sm">
+        <div className="grid grid-cols-3 gap-gutter-xs rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xs shadow-sm sm:gap-gutter-sm sm:p-gutter-sm">
           {WIZARD_STEPS.map((s) => {
             const active = step === s.num;
             const passed = step > s.num;
@@ -573,11 +573,11 @@ export default function NewRequest() {
                     }
                   }
                 }}
-                className={`flex items-center justify-center gap-gutter-xs rounded border px-gutter-sm py-gutter-sm font-label text-label-md transition-colors duration-state-change sm:text-label-lg ${
+                className={`flex flex-col items-center justify-center gap-1 rounded-lg border px-2 py-2 text-center font-label text-[11px] leading-tight transition-colors duration-state-change sm:flex-row sm:gap-gutter-xs sm:px-gutter-sm sm:py-gutter-sm sm:text-label-lg ${
                   active
                     ? "border-primary bg-primary-tint text-on-primary-tint"
                     : passed
-                    ? "border-outline-variant bg-secondary-container/60 text-on-secondary-container"
+                    ? "border-secondary/30 bg-secondary-container/60 text-on-secondary-container"
                     : "border-transparent bg-surface-container-low text-on-surface-variant"
                 }`}
               >
@@ -598,7 +598,7 @@ export default function NewRequest() {
                     s.num
                   )}
                 </span>
-                <span className="truncate">{s.title}</span>
+                <span className="leading-snug">{s.title}</span>
               </button>
             );
           })}

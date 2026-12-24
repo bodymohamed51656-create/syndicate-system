@@ -15,7 +15,7 @@ import {
   restoreBackupPayload,
 } from "../services/backupService";
 import { formatAuditTime, formatDateShort, todayCairoIso, toMillis } from "../utils/date";
-import { ADMIN_ROLE_LABELS } from "../utils/roles";
+import { ADMIN_ROLE_LABELS, canManageAdminSection } from "../utils/roles";
 import AppShell from "../components/AppShell";
 import ModalDialog from "../components/ui/ModalDialog";
 
@@ -75,7 +75,13 @@ const BAR_COLORS = [
 export default function AdminHome() {
   const { user, profile, adminRole } = useAuth();
   const adminName = profile?.fullName || user?.displayName || user?.email || "مسؤول النقابة";
-  const adminRoleLabel = ADMIN_ROLE_LABELS[adminRole] || ADMIN_ROLE_LABELS.super_admin;
+  const adminRoleLabel = ADMIN_ROLE_LABELS[adminRole] || "مستخدم إدارة";
+  const canViewMembers = canManageAdminSection(adminRole, "members");
+  const canViewRequests = canManageAdminSection(adminRole, "requests");
+  const canViewTreasury = canManageAdminSection(adminRole, "treasury");
+  const canViewComplaints = canManageAdminSection(adminRole, "complaints");
+  const canBackup = canManageAdminSection(adminRole, "backup");
+  const canSeed = canManageAdminSection(adminRole, "seed");
 
   const [counts, setCounts] = useState({
     engineers: 0,
@@ -94,58 +100,92 @@ export default function AdminHome() {
   const [restoring, setRestoring] = useState(false);
 
   useEffect(() => {
-    const u1 = onValue(ref(db, "engineers"), (s) =>
-      setCounts((c) => ({ ...c, engineers: s.exists() ? Object.keys(s.val()).length : 0 }))
+    const unsubs = [];
+
+    if (canViewMembers) {
+      unsubs.push(
+        onValue(
+          ref(db, "engineers"),
+          (s) => setCounts((c) => ({ ...c, engineers: s.exists() ? Object.keys(s.val()).length : 0 })),
+          () => {}
+        )
+      );
+    }
+
+    if (canViewRequests) {
+      unsubs.push(
+        onValue(
+          ref(db, "requests"),
+          (s) => {
+            if (!s.exists()) {
+              setRequests([]);
+              setLoadingRequests(false);
+              return;
+            }
+            const raw = s.val() || {};
+            const list = Object.entries(raw)
+              .filter(([, val]) => val && typeof val === "object")
+              .map(([id, val]) => ({ id, ...val }));
+            setRequests(list);
+            setLoadingRequests(false);
+          },
+          () => {
+            setRequests([]);
+            setLoadingRequests(false);
+          }
+        )
+      );
+    }
+
+    if (canViewTreasury) {
+      unsubs.push(
+        onValue(
+          ref(db, "treasurySlots"),
+          (s) => {
+            if (!s.exists()) {
+              setCounts((c) => ({ ...c, bookedTreasury: 0 }));
+              return;
+            }
+            const booked = Object.values(s.val()).filter((t) => t?.status === "booked").length;
+            setCounts((c) => ({ ...c, bookedTreasury: booked }));
+          },
+          () => {}
+        )
+      );
+    }
+
+    if (canViewComplaints) {
+      unsubs.push(
+        onValue(
+          ref(db, "complaints"),
+          (s) => {
+            if (!s.exists()) {
+              setCounts((c) => ({ ...c, openComplaints: 0 }));
+              return;
+            }
+            const open = Object.values(s.val()).filter((item) => item?.status !== "resolved").length;
+            setCounts((c) => ({ ...c, openComplaints: open }));
+          },
+          () => {}
+        )
+      );
+    }
+
+    unsubs.push(
+      onValue(
+        ref(db, "news"),
+        (s) => setCounts((c) => ({ ...c, news: s.exists() ? Object.keys(s.val()).length : 0 })),
+        () => {}
+      )
     );
-    const u2 = onValue(
-      ref(db, "requests"),
-      (s) => {
-        if (!s.exists()) {
-          setRequests([]);
-          setLoadingRequests(false);
-          return;
-        }
-        const raw = s.val() || {};
-        const list = Object.entries(raw)
-          .filter(([, val]) => val && typeof val === "object")
-          .map(([id, val]) => ({ id, ...val }));
-        setRequests(list);
-        setLoadingRequests(false);
-      },
-      () => {
-        setRequests([]);
-        setLoadingRequests(false);
-      }
-    );
-    const u3 = onValue(ref(db, "treasurySlots"), (s) => {
-      if (!s.exists()) {
-        setCounts((c) => ({ ...c, bookedTreasury: 0 }));
-        return;
-      }
-      const booked = Object.values(s.val()).filter((t) => t?.status === "booked").length;
-      setCounts((c) => ({ ...c, bookedTreasury: booked }));
-    });
-    const u4 = onValue(ref(db, "complaints"), (s) => {
-      if (!s.exists()) {
-        setCounts((c) => ({ ...c, openComplaints: 0 }));
-        return;
-      }
-      const open = Object.values(s.val()).filter((item) => item?.status !== "resolved").length;
-      setCounts((c) => ({ ...c, openComplaints: open }));
-    });
-    const u5 = onValue(ref(db, "news"), (s) =>
-      setCounts((c) => ({ ...c, news: s.exists() ? Object.keys(s.val()).length : 0 }))
-    );
-    const u6 = subscribeSystemAuditLog(setSystemAuditLogs, () => setSystemAuditLogs([]), 25);
+    unsubs.push(subscribeSystemAuditLog(setSystemAuditLogs, () => setSystemAuditLogs([]), 25));
+
     return () => {
-      u1();
-      u2();
-      u3();
-      u4();
-      u5();
-      u6();
+      unsubs.forEach((fn) => fn());
     };
-  }, []);
+  }, [canViewMembers, canViewRequests, canViewTreasury, canViewComplaints]);
+
+  const isRequestsLoading = canViewRequests && loadingRequests;
 
   const pendingReviewCount = useMemo(
     () => requests.filter((r) => r.status === "pending_review").length,
@@ -263,9 +303,13 @@ export default function AdminHome() {
         actorName: adminName,
         actorUid: user?.uid || "",
       });
+      const skippedNote =
+        res.skippedCollections?.length > 0
+          ? ` (تم تخطي: ${res.skippedCollections.join("، ")} — انشر أحدث database.rules.json)`
+          : "";
       setBackupState({
         loading: false,
-        message: `تم تنزيل النسخة الاحتياطية (${res.totalRecords} سجل): ${res.filename}`,
+        message: `تم تنزيل النسخة الاحتياطية (${res.totalRecords} سجل): ${res.filename}${skippedNote}`,
         error: false,
       });
     } catch (err) {
@@ -510,7 +554,7 @@ export default function AdminHome() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant font-body text-body-md">
-                {loadingRequests ? (
+                {isRequestsLoading ? (
                   <tr>
                     <td colSpan={6} className="px-gutter-lg py-gutter-xl text-center">
                       <span className="inline-flex items-center gap-gutter-sm font-label text-label-md text-on-surface-variant">
@@ -692,111 +736,117 @@ export default function AdminHome() {
         </div>
 
         {/* Row 4: Admin Maintenance Tools (Backup & Restore & Seed) */}
-        <section className="no-print grid grid-cols-1 gap-gutter-md md:grid-cols-2">
-          {/* Backup & Restore Tool */}
-          <div className="flex flex-col justify-between gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg">
-            <div className="flex flex-col gap-gutter-xs">
-              <h2 className="font-title text-title-md text-on-surface">
-                النسخ الاحتياطي والاستعادة (JSON)
-              </h2>
-              <p className="font-body text-body-md text-on-surface-variant">
-                تنزيل نسخة منظّمة من جميع الجداول التشغيلية أو استعادتها بأمان مع معاينة قبل التنفيذ (جدول الصلاحيات مستثنى للحماية).
-              </p>
-            </div>
-            <div className="flex flex-col gap-gutter-sm">
-              <div className="flex flex-wrap items-center gap-gutter-sm">
-                <button
-                  type="button"
-                  onClick={handleBackup}
-                  disabled={backupState.loading}
-                  className="inline-flex min-h-10 w-fit items-center justify-center gap-gutter-xs rounded-md bg-inverse-surface px-gutter-md py-gutter-sm font-label text-label-lg text-inverse-on-surface transition-opacity hover:opacity-90 disabled:opacity-60"
-                >
-                  <span
-                    className={`material-symbols-outlined text-title-md ${
-                      backupState.loading ? "animate-spin" : ""
-                    }`}
-                    aria-hidden="true"
-                  >
-                    {backupState.loading ? "progress_activity" : "download"}
-                  </span>
-                  <span>تصدير نسخة احتياطية</span>
-                </button>
+        {(canBackup || canSeed) && (
+          <section className="no-print grid grid-cols-1 gap-gutter-md md:grid-cols-2">
+            {/* Backup & Restore Tool */}
+            {canBackup && (
+              <div className="flex flex-col justify-between gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg">
+                <div className="flex flex-col gap-gutter-xs">
+                  <h2 className="font-title text-title-md text-on-surface">
+                    النسخ الاحتياطي والاستعادة (JSON)
+                  </h2>
+                  <p className="font-body text-body-md text-on-surface-variant">
+                    تنزيل نسخة منظّمة من جميع الجداول التشغيلية أو استعادتها بأمان مع معاينة قبل التنفيذ (جدول الصلاحيات مستثنى للحماية).
+                  </p>
+                </div>
+                <div className="flex flex-col gap-gutter-sm">
+                  <div className="flex flex-wrap items-center gap-gutter-sm">
+                    <button
+                      type="button"
+                      onClick={handleBackup}
+                      disabled={backupState.loading}
+                      className="inline-flex min-h-10 w-fit items-center justify-center gap-gutter-xs rounded-md bg-inverse-surface px-gutter-md py-gutter-sm font-label text-label-lg text-inverse-on-surface transition-opacity hover:opacity-90 disabled:opacity-60"
+                    >
+                      <span
+                        className={`material-symbols-outlined text-title-md ${
+                          backupState.loading ? "animate-spin" : ""
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {backupState.loading ? "progress_activity" : "download"}
+                      </span>
+                      <span>تصدير نسخة احتياطية</span>
+                    </button>
 
-                <label className="inline-flex min-h-10 w-fit cursor-pointer items-center justify-center gap-gutter-xs rounded-md border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm font-label text-label-lg text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint">
-                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                    upload
-                  </span>
-                  <span>استعادة من ملف JSON</span>
-                  <input
-                    type="file"
-                    accept="application/json,.json"
-                    onChange={handleSelectRestoreFile}
-                    disabled={backupState.loading}
-                    className="sr-only"
-                  />
-                </label>
+                    <label className="inline-flex min-h-10 w-fit cursor-pointer items-center justify-center gap-gutter-xs rounded-md border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm font-label text-label-lg text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint">
+                      <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                        upload
+                      </span>
+                      <span>استعادة من ملف JSON</span>
+                      <input
+                        type="file"
+                        accept="application/json,.json"
+                        onChange={handleSelectRestoreFile}
+                        disabled={backupState.loading}
+                        className="sr-only"
+                      />
+                    </label>
+                  </div>
+                  {backupState.message && (
+                    <p
+                      className={`flex items-center gap-gutter-xs rounded-sm px-gutter-sm py-gutter-xs font-label text-label-md ${
+                        backupState.error
+                          ? "bg-error-container text-on-error-container"
+                          : "bg-secondary-container text-on-secondary-container"
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">
+                        {backupState.error ? "error" : "check_circle"}
+                      </span>
+                      <span>{backupState.message}</span>
+                    </p>
+                  )}
+                </div>
               </div>
-              {backupState.message && (
-                <p
-                  className={`flex items-center gap-gutter-xs rounded-sm px-gutter-sm py-gutter-xs font-label text-label-md ${
-                    backupState.error
-                      ? "bg-error-container text-on-error-container"
-                      : "bg-secondary-container text-on-secondary-container"
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">
-                    {backupState.error ? "error" : "check_circle"}
-                  </span>
-                  <span>{backupState.message}</span>
-                </p>
-              )}
-            </div>
-          </div>
+            )}
 
-          {/* Seed Tool */}
-          <div className="flex flex-col justify-between gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg">
-            <div className="flex flex-col gap-gutter-xs">
-              <h2 className="font-title text-title-md text-on-surface">
-                أداة الأدمن: تهيئة البيانات التجريبية
-              </h2>
-              <p className="font-body text-body-md text-on-surface-variant">
-                تضيف الخدمات والبيانات التجريبية بدون مسح حسابات المهندسين المسجلين.
-              </p>
-            </div>
-            <div className="flex flex-col gap-gutter-sm">
-              <button
-                type="button"
-                onClick={handleSeed}
-                disabled={seedState.loading}
-                className="inline-flex min-h-10 w-fit items-center justify-center gap-gutter-xs rounded-md border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm font-label text-label-lg text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint disabled:opacity-60"
-              >
-                <span
-                  className={`material-symbols-outlined text-title-md ${
-                    seedState.loading ? "animate-spin" : ""
-                  }`}
-                  aria-hidden="true"
-                >
-                  {seedState.loading ? "progress_activity" : "database"}
-                </span>
-                <span>تهيئة البيانات التجريبية</span>
-              </button>
-              {seedState.message && (
-                <p
-                  className={`flex items-center gap-gutter-xs rounded-sm px-gutter-sm py-gutter-xs font-label text-label-md ${
-                    seedState.error
-                      ? "bg-error-container text-on-error-container"
-                      : "bg-secondary-container text-on-secondary-container"
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">
-                    {seedState.error ? "error" : "check_circle"}
-                  </span>
-                  <span>{seedState.message}</span>
-                </p>
-              )}
-            </div>
-          </div>
-        </section>
+            {/* Seed Tool */}
+            {canSeed && (
+              <div className="flex flex-col justify-between gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg">
+                <div className="flex flex-col gap-gutter-xs">
+                  <h2 className="font-title text-title-md text-on-surface">
+                    أداة الأدمن: تهيئة البيانات التجريبية
+                  </h2>
+                  <p className="font-body text-body-md text-on-surface-variant">
+                    تضيف الخدمات والبيانات التجريبية بدون مسح حسابات المهندسين المسجلين.
+                  </p>
+                </div>
+                <div className="flex flex-col gap-gutter-sm">
+                  <button
+                    type="button"
+                    onClick={handleSeed}
+                    disabled={seedState.loading}
+                    className="inline-flex min-h-10 w-fit items-center justify-center gap-gutter-xs rounded-md border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm font-label text-label-lg text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint disabled:opacity-60"
+                  >
+                    <span
+                      className={`material-symbols-outlined text-title-md ${
+                        seedState.loading ? "animate-spin" : ""
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {seedState.loading ? "progress_activity" : "database"}
+                    </span>
+                    <span>تهيئة البيانات التجريبية</span>
+                  </button>
+                  {seedState.message && (
+                    <p
+                      className={`flex items-center gap-gutter-xs rounded-sm px-gutter-sm py-gutter-xs font-label text-label-md ${
+                        seedState.error
+                          ? "bg-error-container text-on-error-container"
+                          : "bg-secondary-container text-on-secondary-container"
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">
+                        {seedState.error ? "error" : "check_circle"}
+                      </span>
+                      <span>{seedState.message}</span>
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
       </div>
 
       {/* Backup Restore Confirmation Modal */}

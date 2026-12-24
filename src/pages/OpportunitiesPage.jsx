@@ -1,16 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  Briefcase,
-  Building2,
-  Calendar,
-  ExternalLink,
-  GraduationCap,
-  Info,
-  Loader2,
-  MapPin,
-  Search,
-} from "lucide-react";
 import AppShell from "../components/AppShell";
+import FeedbackBanner from "../components/ui/FeedbackBanner";
 import { subscribeOpportunities } from "../services/opportunitiesService";
 import { todayCairoIso } from "../utils/date";
 
@@ -77,30 +67,27 @@ export default function OpportunitiesPage() {
       title="الوظائف والتدريب"
       subtitle="فرص العمل والدورات الهندسية المعتمدة للمهندسين"
     >
-      <div className="space-y-5">
-        {/* Syndicate Approval Policy Notice */}
-        <div className="flex items-start gap-2.5 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-xs leading-relaxed text-blue-900">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-700" aria-hidden="true" />
-          <p>
-            <strong>سياسة التحقق والاعتماد:</strong> تتم مراجعة الإعلانات واعتمادها قبل النشر وفق
-            سياسة نقابة المهندسين بالبحيرة، ويُرجى مراجعة تفاصيل التعاقد أو التدريب مباشرةً مع جهة
-            العمل قبل التقديم.
-          </p>
-        </div>
+      <div className="flex flex-col gap-gutter-md font-body text-on-surface">
+        <FeedbackBanner
+          type="info"
+          message="سياسة التحقق والاعتماد: تتم مراجعة الإعلانات واعتمادها قبل النشر وفق سياسة نقابة المهندسين بالبحيرة، ويُرجى مراجعة تفاصيل التعاقد أو التدريب مباشرةً مع جهة العمل قبل التقديم."
+        />
 
         {/* Filters */}
-        <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-12">
+        <div className="grid gap-gutter-sm rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-md shadow-sm md:grid-cols-12">
           <div className="relative md:col-span-6">
-            <Search
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            <span
+              className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-title-md text-outline"
               aria-hidden="true"
-            />
+            >
+              search
+            </span>
             <input
               type="text"
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
               placeholder="ابحث بالمسمى الوظيفي، جهة العمل، أو المهارات..."
-              className="w-full rounded-lg border border-slate-200 bg-slate-50/50 py-2 pl-3 pr-10 text-sm font-semibold outline-none focus:border-blue-600 focus:bg-white"
+              className="w-full rounded-md border border-outline-variant bg-surface py-2 pl-3 pr-10 font-body text-body-md text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
@@ -114,10 +101,10 @@ export default function OpportunitiesPage() {
                 key={t.value}
                 type="button"
                 onClick={() => setTypeFilter(t.value)}
-                className={`flex-1 rounded-lg border px-2 py-2 text-xs font-bold transition ${
+                className={`flex-1 rounded-md border px-2 py-2 font-label text-label-md transition-colors duration-state-change ${
                   typeFilter === t.value
-                    ? "border-blue-600 bg-blue-50 text-blue-700"
-                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    ? "border-primary bg-primary-tint text-on-primary-tint"
+                    : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
                 }`}
               >
                 {t.label}
@@ -130,7 +117,7 @@ export default function OpportunitiesPage() {
               aria-label="تصفية حسب التخصص"
               value={specFilter}
               onChange={(e) => setSpecFilter(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-bold text-slate-800 outline-none focus:border-blue-600 focus:bg-white"
+              className="w-full rounded-md border border-outline-variant bg-surface px-gutter-sm py-2 font-label text-label-md text-on-surface outline-none focus:border-primary"
             >
               {specializations.map((s) => (
                 <option key={s} value={s}>
@@ -143,20 +130,29 @@ export default function OpportunitiesPage() {
 
         {/* Cards */}
         {loading ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-20 text-slate-500">
-            <Loader2 className="h-6 w-6 animate-spin text-blue-700" aria-hidden="true" />
-            <p className="mt-2 text-xs font-semibold">جاري تحميل الفرص...</p>
+          <div className="flex flex-col items-center justify-center gap-gutter-sm rounded-xl border border-outline-variant bg-surface-container-lowest py-20 text-on-surface-variant shadow-sm">
+            <span
+              className="material-symbols-outlined animate-spin text-headline-md text-primary"
+              aria-hidden="true"
+            >
+              progress_activity
+            </span>
+            <p className="font-label text-label-md">جارٍ تحميل الفرص...</p>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
-            <Briefcase className="mx-auto h-9 w-9 text-slate-400" aria-hidden="true" />
-            <p className="mt-3 text-sm font-bold text-slate-800">لا توجد فرص مطابقة حالياً</p>
-            <p className="mt-1 text-xs text-slate-500">
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center shadow-sm">
+            <span className="material-symbols-outlined text-headline-lg text-outline" aria-hidden="true">
+              work
+            </span>
+            <p className="mt-gutter-sm font-headline text-title-md text-on-surface">
+              لا توجد فرص مطابقة حالياً
+            </p>
+            <p className="mt-gutter-xs font-body text-body-md text-on-surface-variant">
               يتم تحديث الوظائف وفرص التدريب بعد اعتمادها من لوحة الإدارة.
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-gutter-md md:grid-cols-2">
             {filtered.map((item) => {
               const isTraining = item.type === "training";
               const org = item.organization || item.company || "جهة متعاونة";
@@ -169,59 +165,63 @@ export default function OpportunitiesPage() {
               return (
                 <article
                   key={item.id}
-                  className={`flex flex-col justify-between rounded-2xl border bg-white p-5 ${
-                    isExpired ? "border-slate-200 opacity-75" : "border-slate-200"
+                  className={`flex h-full flex-col justify-between gap-gutter-md rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm transition-colors duration-state-change hover:border-primary ${
+                    isExpired ? "opacity-75" : ""
                   }`}
                 >
-                  <div>
+                  <div className="flex flex-col gap-gutter-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold ${
+                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-label text-label-sm ${
                           isTraining
-                            ? "border-indigo-200 bg-indigo-50 text-indigo-700"
-                            : "border-blue-200 bg-blue-50 text-blue-700"
+                            ? "border-secondary/30 bg-secondary-container/70 text-on-secondary-container"
+                            : "border-primary/25 bg-primary-tint text-on-primary-tint"
                         }`}
                       >
-                        {isTraining ? (
-                          <GraduationCap className="h-3 w-3" aria-hidden="true" />
-                        ) : (
-                          <Briefcase className="h-3 w-3" aria-hidden="true" />
-                        )}
-                        {isTraining ? "فرصة تدريب" : "وظيفة"}
+                        <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
+                          {isTraining ? "school" : "work"}
+                        </span>
+                        <span>{isTraining ? "فرصة تدريب" : "وظيفة"}</span>
                       </span>
 
                       {isExpired ? (
-                        <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[10px] font-bold text-rose-700">
+                        <span className="rounded-full border border-error/35 bg-error-container px-2.5 py-0.5 font-label text-label-sm text-on-error-container">
                           انتهى موعد التقديم
                         </span>
                       ) : (
                         deadline && (
-                          <span className="tabular-nums inline-flex items-center gap-1 text-[11px] font-bold text-slate-600">
-                            <Calendar className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                            حتى {deadline}
+                          <span className="tabular-nums inline-flex items-center gap-1 font-label text-label-sm text-on-surface-variant">
+                            <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
+                              calendar_today
+                            </span>
+                            <span>حتى {deadline}</span>
                           </span>
                         )
                       )}
                     </div>
 
-                    <h2 className="mt-3 text-base font-extrabold text-slate-900">{item.title}</h2>
-                    <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-slate-600">
+                    <h2 className="font-headline text-title-lg text-on-surface">{item.title}</h2>
+                    <div className="flex flex-wrap gap-x-gutter-md gap-y-1 font-label text-label-md text-on-surface-variant">
                       <span className="inline-flex items-center gap-1">
-                        <Building2 className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                        {org}
+                        <span className="material-symbols-outlined text-body-lg text-outline" aria-hidden="true">
+                          apartment
+                        </span>
+                        <span>{org}</span>
                       </span>
-                      <span className="inline-flex items-center gap-1 text-blue-700">{spec}</span>
+                      <span className="inline-flex items-center gap-1 text-primary">{spec}</span>
                       {item.location && (
                         <span className="inline-flex items-center gap-1">
-                          <MapPin className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                          {item.location}
+                          <span className="material-symbols-outlined text-body-lg text-outline" aria-hidden="true">
+                            location_on
+                          </span>
+                          <span>{item.location}</span>
                         </span>
                       )}
                     </div>
 
                     {item.requirements && (
-                      <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">
-                        <p className="mb-1 text-[11px] font-extrabold text-slate-900">
+                      <div className="rounded-lg border border-outline-variant/60 bg-surface-container-low p-gutter-md font-body text-body-md leading-relaxed text-on-surface-variant">
+                        <p className="mb-1 font-title text-label-lg text-on-surface">
                           الشروط والمتطلبات:
                         </p>
                         <p className="whitespace-pre-line">{item.requirements}</p>
@@ -229,11 +229,11 @@ export default function OpportunitiesPage() {
                     )}
                   </div>
 
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                    <div className="min-w-0 text-[11px] font-semibold text-slate-600">
-                      <span className="font-extrabold text-slate-800">طريقة التقديم: </span>
+                  <div className="flex flex-wrap items-center justify-between gap-gutter-sm border-t border-outline-variant/60 pt-gutter-sm">
+                    <div className="min-w-0 font-label text-label-sm text-on-surface-variant">
+                      <span className="font-bold text-on-surface">طريقة التقديم: </span>
                       {safeHref ? (
-                        <span dir="ltr" className="break-all font-mono text-slate-700">
+                        <span dir="ltr" className="break-all font-mono text-on-surface">
                           {applyMethod}
                         </span>
                       ) : (
@@ -246,10 +246,12 @@ export default function OpportunitiesPage() {
                         href={safeHref}
                         target={safeHref.startsWith("http") ? "_blank" : undefined}
                         rel={safeHref.startsWith("http") ? "noreferrer" : undefined}
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-800"
+                        className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md bg-primary px-gutter-md font-label text-label-md text-on-primary transition-colors duration-state-change hover:bg-primary-container"
                       >
-                        تقديم الآن
-                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>تقديم الآن</span>
+                        <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                          open_in_new
+                        </span>
                       </a>
                     )}
                   </div>

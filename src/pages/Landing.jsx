@@ -5,7 +5,6 @@ import {
   BadgeCheck,
   BarChart3,
   BookOpen,
-  Bot,
   Briefcase,
   Compass,
   Download,
@@ -28,7 +27,6 @@ import { subscribeOpportunities } from "../services/opportunitiesService";
 import { subscribeCommittees } from "../services/committeesService";
 import { subscribePublishedLibrary } from "../services/libraryService";
 import { todayCairoIso } from "../utils/date";
-import FontScaleToggle from "../components/ui/FontScaleToggle";
 import heroImg from "../assets/hero.png";
 
 const NAV_LINKS = [
@@ -521,7 +519,6 @@ export default function Landing() {
 
           {/* Auth Actions */}
           <div className="flex shrink-0 items-center gap-2">
-            <FontScaleToggle />
             {user ? (
               <Link
                 to={dashboardPath}
@@ -646,18 +643,6 @@ export default function Landing() {
                       className="inline-flex min-h-[40px] flex-1 items-center justify-center rounded-lg bg-[#0037B0] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#1D4ED8] sm:flex-initial"
                     >
                       بحث
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        user
-                          ? navigate("/engineer")
-                          : runSmartSearch("تجديد الكارنيه وشهادة القيد")
-                      }
-                      className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#006C4A] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:flex-initial"
-                    >
-                      <Bot className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>المساعد الذكي</span>
                     </button>
                   </div>
                 </form>

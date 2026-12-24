@@ -21,6 +21,12 @@ function localVercelApiPlugin(env) {
       if (env.VITE_FIREBASE_PROJECT_ID) {
         process.env.VITE_FIREBASE_PROJECT_ID = env.VITE_FIREBASE_PROJECT_ID;
       }
+      if (env.FIREBASE_DATABASE_URL) {
+        process.env.FIREBASE_DATABASE_URL = env.FIREBASE_DATABASE_URL;
+      }
+      if (env.VITE_FIREBASE_DATABASE_URL) {
+        process.env.VITE_FIREBASE_DATABASE_URL = env.VITE_FIREBASE_DATABASE_URL;
+      }
 
       server.middlewares.use(async (req, res, next) => {
         const urlPath = (req.url || "").split("?")[0];

@@ -1,20 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  AlertTriangle,
-  Archive,
-  Briefcase,
-  CheckCircle2,
-  Loader2,
-  Pause,
-  Pencil,
-  Play,
-  Plus,
-  Tag,
-  Trash2,
-  X,
-} from "lucide-react";
 import AppShell from "../components/AppShell";
 import AiReviewCard from "../components/ui/AiReviewCard";
+import FeedbackBanner from "../components/ui/FeedbackBanner";
 import { useAuth } from "../context/AuthContext";
 import { logAiInteraction, reviewContentWithAi } from "../services/aiService";
 import { recordSystemAuditSafe } from "../services/auditService";
@@ -41,6 +28,9 @@ const OFFER_CATEGORIES = [
   "تدريب وتعليم",
   "سياحة وضيافة",
 ];
+
+const INPUT_CLS =
+  "w-full rounded-md border border-outline-variant bg-surface px-3 py-2 font-body text-body-md text-on-surface outline-none transition-colors duration-state-change focus:border-primary focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20";
 
 const EMPTY_OFFER = {
   providerName: "",
@@ -328,24 +318,26 @@ export default function AdminOffersAndJobs() {
       title="إدارة العروض والوظائف"
       subtitle="دليل الخصومات والتعاقدات + إعلانات الوظائف والتدريب المعتمدة"
     >
-      <div className="space-y-5">
+      <div className="flex flex-col gap-gutter-md font-body text-on-surface">
         {/* Tabs */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
+        <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div className="inline-flex flex-wrap gap-1 rounded-xl border border-outline-variant bg-surface-container-lowest p-1.5 shadow-sm">
             <button
               type="button"
               onClick={() => {
                 setTab("offers");
                 setFeedback({ type: "", text: "" });
               }}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-extrabold transition ${
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-gutter-md font-label text-label-md transition-colors ${
                 tab === "offers"
-                  ? "bg-blue-700 text-white"
-                  : "text-slate-700 hover:bg-slate-50"
+                  ? "bg-primary text-on-primary"
+                  : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
               }`}
             >
-              <Tag className="h-3.5 w-3.5" aria-hidden="true" />
-              العروض والخصومات ({offers.length})
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                local_offer
+              </span>
+              <span>العروض والخصومات ({offers.length})</span>
             </button>
             <button
               type="button"
@@ -353,14 +345,16 @@ export default function AdminOffersAndJobs() {
                 setTab("jobs");
                 setFeedback({ type: "", text: "" });
               }}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-extrabold transition ${
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-gutter-md font-label text-label-md transition-colors ${
                 tab === "jobs"
-                  ? "bg-blue-700 text-white"
-                  : "text-slate-700 hover:bg-slate-50"
+                  ? "bg-primary text-on-primary"
+                  : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
               }`}
             >
-              <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
-              الوظائف والتدريب ({jobs.length})
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                work
+              </span>
+              <span>الوظائف والتدريب ({jobs.length})</span>
             </button>
           </div>
 
@@ -368,40 +362,33 @@ export default function AdminOffersAndJobs() {
             <button
               type="button"
               onClick={handleStopExpired}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800 hover:bg-rose-100"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-error/35 bg-error-container px-gutter-md font-label text-label-md text-on-error-container transition-opacity hover:opacity-90"
             >
-              <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-              إيقاف العروض المنتهية ({expiredActiveOfferIds.length})
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                pause_circle
+              </span>
+              <span>إيقاف العروض المنتهية ({expiredActiveOfferIds.length})</span>
             </button>
           )}
         </div>
 
-        {feedback.text && (
-          <div
-            className={`flex items-start gap-2 rounded-xl border p-3 text-xs font-bold ${
-              feedback.type === "error"
-                ? "border-rose-200 bg-rose-50 text-rose-800"
-                : "border-emerald-200 bg-emerald-50 text-emerald-800"
-            }`}
-          >
-            {feedback.type === "error" ? (
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            ) : (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            )}
-            <span>{feedback.text}</span>
-          </div>
-        )}
+        <FeedbackBanner
+          type={feedback.type || "info"}
+          message={feedback.text}
+          onDismiss={() => setFeedback({ type: "", text: "" })}
+        />
 
         {tab === "offers" ? (
-          <div className="grid gap-6 lg:grid-cols-12">
+          <div className="grid gap-gutter-lg lg:grid-cols-12">
             {/* Offer Form */}
             <section className="lg:col-span-5">
-              <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
-                    <Plus className="h-4 w-4 text-blue-700" aria-hidden="true" />
-                    {editingOfferId ? "تعديل عرض" : "إضافة عرض أو خصم جديد"}
+                  <h2 className="flex items-center gap-gutter-xs font-headline text-title-md text-on-surface">
+                    <span className="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">
+                      add_circle
+                    </span>
+                    <span>{editingOfferId ? "تعديل عرض" : "إضافة عرض أو خصم جديد"}</span>
                   </h2>
                   {editingOfferId && (
                     <button
@@ -409,34 +396,42 @@ export default function AdminOffersAndJobs() {
                       onClick={() => {
                         setEditingOfferId(null);
                         setOfferForm(EMPTY_OFFER);
+                        setOfferAiReview(null);
                       }}
-                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[11px] font-bold text-slate-600"
+                      className="inline-flex items-center gap-1 rounded-md border border-outline-variant px-2 py-1 font-label text-label-sm text-on-surface-variant hover:bg-surface-container-low"
                     >
-                      <X className="h-3 w-3" aria-hidden="true" /> إلغاء
+                      <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
+                        close
+                      </span>
+                      <span>إلغاء</span>
                     </button>
                   )}
                 </div>
 
-                <form onSubmit={handleSaveOffer} className="mt-4 space-y-3">
+                <form onSubmit={handleSaveOffer} className="mt-gutter-md flex flex-col gap-gutter-sm">
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-700">اسم مقدم الخدمة</label>
+                    <label className="mb-1 block font-label text-label-md text-on-surface">
+                      اسم مقدم الخدمة
+                    </label>
                     <input
                       type="text"
                       required
                       value={offerForm.providerName}
                       onChange={(e) => setOfferForm((f) => ({ ...f, providerName: e.target.value }))}
                       placeholder="مثال: معامل المختبر — فرع دمنهور"
-                      className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-semibold outline-none focus:border-blue-600 focus:bg-white"
+                      className={INPUT_CLS}
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-gutter-sm">
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">التصنيف</label>
+                      <label className="mb-1 block font-label text-label-md text-on-surface">
+                        التصنيف
+                      </label>
                       <select
                         value={offerForm.category}
                         onChange={(e) => setOfferForm((f) => ({ ...f, category: e.target.value }))}
-                        className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-2 py-2 text-xs font-bold outline-none focus:border-blue-600 focus:bg-white"
+                        className={INPUT_CLS}
                       >
                         {OFFER_CATEGORIES.map((c) => (
                           <option key={c} value={c}>
@@ -446,70 +441,82 @@ export default function AdminOffersAndJobs() {
                       </select>
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">نسبة / قيمة الخصم</label>
+                      <label className="mb-1 block font-label text-label-md text-on-surface">
+                        نسبة / قيمة الخصم
+                      </label>
                       <input
                         type="text"
                         required
                         value={offerForm.discountText}
                         onChange={(e) => setOfferForm((f) => ({ ...f, discountText: e.target.value }))}
                         placeholder="خصم 20%"
-                        className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-semibold outline-none focus:border-blue-600 focus:bg-white"
+                        className={INPUT_CLS}
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-700">طبيعة العرض</label>
+                    <label className="mb-1 block font-label text-label-md text-on-surface">
+                      طبيعة العرض
+                    </label>
                     <input
                       type="text"
                       required
                       value={offerForm.offerTitle}
                       onChange={(e) => setOfferForm((f) => ({ ...f, offerTitle: e.target.value }))}
                       placeholder="خصم على جميع التحاليل والأشعة للمهندس وأسرته"
-                      className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-semibold outline-none focus:border-blue-600 focus:bg-white"
+                      className={INPUT_CLS}
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-700">شروط الاستفادة</label>
+                    <label className="mb-1 block font-label text-label-md text-on-surface">
+                      شروط الاستفادة
+                    </label>
                     <textarea
                       rows={2}
                       value={offerForm.terms}
                       onChange={(e) => setOfferForm((f) => ({ ...f, terms: e.target.value }))}
                       placeholder="إبراز كارنيه النقابة الساري..."
-                      className="w-full resize-none rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-medium outline-none focus:border-blue-600 focus:bg-white"
+                      className={`${INPUT_CLS} resize-none`}
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-gutter-sm">
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">سارٍ من</label>
+                      <label className="mb-1 block font-label text-label-md text-on-surface">
+                        سارٍ من
+                      </label>
                       <input
                         type="date"
                         value={offerForm.validFrom}
                         onChange={(e) => setOfferForm((f) => ({ ...f, validFrom: e.target.value }))}
-                        className="tabular-nums w-full rounded-lg border border-slate-200 bg-slate-50/50 px-2 py-2 text-xs font-bold outline-none focus:border-blue-600 focus:bg-white"
+                        className={`${INPUT_CLS} tabular-nums`}
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">سارٍ حتى</label>
+                      <label className="mb-1 block font-label text-label-md text-on-surface">
+                        سارٍ حتى
+                      </label>
                       <input
                         type="date"
                         value={offerForm.expiresAt}
                         onChange={(e) => setOfferForm((f) => ({ ...f, expiresAt: e.target.value }))}
-                        className="tabular-nums w-full rounded-lg border border-slate-200 bg-slate-50/50 px-2 py-2 text-xs font-bold outline-none focus:border-blue-600 focus:bg-white"
+                        className={`${INPUT_CLS} tabular-nums`}
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-700">وسيلة التواصل / العنوان</label>
+                    <label className="mb-1 block font-label text-label-md text-on-surface">
+                      وسيلة التواصل / العنوان
+                    </label>
                     <input
                       type="text"
                       value={offerForm.contact}
                       onChange={(e) => setOfferForm((f) => ({ ...f, contact: e.target.value }))}
                       placeholder="دمنهور — شارع الجمهورية — 045..."
-                      className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-semibold outline-none focus:border-blue-600 focus:bg-white"
+                      className={INPUT_CLS}
                     />
                   </div>
 
@@ -517,15 +524,16 @@ export default function AdminOffersAndJobs() {
                     type="button"
                     disabled={reviewingOfferAi}
                     onClick={handleReviewOfferWithAi}
-                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-primary/30 bg-primary-tint px-4 py-2 text-xs font-bold text-on-primary-tint transition-colors hover:bg-primary/15 disabled:opacity-60"
+                    className="inline-flex min-h-10 w-full items-center justify-center gap-gutter-xs rounded-md border border-primary/30 bg-primary-tint px-gutter-md font-label text-label-md text-on-primary-tint transition-colors hover:bg-primary/15 disabled:opacity-60"
                   >
-                    {reviewingOfferAi ? (
-                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                        auto_awesome
-                      </span>
-                    )}
+                    <span
+                      className={`material-symbols-outlined text-title-md ${
+                        reviewingOfferAi ? "animate-spin" : ""
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {reviewingOfferAi ? "progress_activity" : "auto_awesome"}
+                    </span>
                     <span>{reviewingOfferAi ? "جارٍ الفحص الذكي..." : "فحص ذكي وكشف التكرار"}</span>
                   </button>
 
@@ -534,23 +542,32 @@ export default function AdminOffersAndJobs() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-extrabold text-white hover:bg-blue-800 disabled:opacity-60"
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-gutter-xs rounded-md bg-primary px-gutter-lg font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container disabled:opacity-60"
                   >
-                    {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                    {editingOfferId ? "حفظ تعديل العرض" : "إضافة وتفعيل العرض"}
+                    {saving && (
+                      <span className="material-symbols-outlined animate-spin text-title-md" aria-hidden="true">
+                        progress_activity
+                      </span>
+                    )}
+                    <span>{editingOfferId ? "حفظ تعديل العرض" : "إضافة وتفعيل العرض"}</span>
                   </button>
                 </form>
               </div>
             </section>
 
             {/* Offers List */}
-            <section className="space-y-3 lg:col-span-7">
+            <section className="flex flex-col gap-gutter-sm lg:col-span-7">
               {loading ? (
-                <div className="flex justify-center rounded-2xl border border-slate-200 bg-white py-16">
-                  <Loader2 className="h-6 w-6 animate-spin text-blue-700" aria-hidden="true" />
+                <div className="flex justify-center rounded-xl border border-outline-variant bg-surface-container-lowest py-16 shadow-sm">
+                  <span
+                    className="material-symbols-outlined animate-spin text-headline-md text-primary"
+                    aria-hidden="true"
+                  >
+                    progress_activity
+                  </span>
                 </div>
               ) : offers.length === 0 ? (
-                <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-xs font-semibold text-slate-500">
+                <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center font-label text-label-md text-on-surface-variant shadow-sm">
                   لا توجد عروض مضافة في جدول العروض الجديد بعد (البيانات الطبية التأسيسية تظهر للمهندسين تلقائياً).
                 </div>
               ) : (
@@ -558,53 +575,53 @@ export default function AdminOffersAndJobs() {
                   const isExpired = Boolean(item.expiresAt && item.expiresAt < today);
                   const isActive = item.status === "active";
                   return (
-                    <article key={item.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+                    <article
+                      key={item.id}
+                      className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-md shadow-sm"
+                    >
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                            <span className="rounded-md border border-outline-variant bg-surface-container-low px-2 py-0.5 font-label text-label-sm text-on-surface-variant">
                               {item.category}
                             </span>
-                            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">
+                            <span className="rounded-full border border-secondary/30 bg-secondary-container/75 px-2.5 py-0.5 font-label text-label-sm text-on-secondary-container">
                               {item.discountText}
                             </span>
                             <span
-                              className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                              className={`rounded-full border px-2.5 py-0.5 font-label text-label-sm ${
                                 isActive
-                                  ? "border-blue-200 bg-blue-50 text-blue-700"
-                                  : "border-slate-200 bg-slate-100 text-slate-600"
+                                  ? "border-primary/25 bg-primary-tint text-on-primary-tint"
+                                  : "border-outline-variant bg-surface-container text-on-surface-variant"
                               }`}
                             >
                               {isActive ? "سارٍ" : "موقوف"}
                             </span>
                             {isExpired && (
-                              <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                              <span className="rounded-full border border-error/35 bg-error-container px-2.5 py-0.5 font-label text-label-sm text-on-error-container">
                                 انتهى التاريخ
                               </span>
                             )}
                           </div>
-                          <h3 className="mt-2 text-sm font-extrabold text-slate-900">
+                          <h3 className="mt-gutter-sm font-headline text-title-md text-on-surface">
                             {item.providerName}
                           </h3>
-                          <p className="mt-0.5 text-xs text-slate-600">{item.offerTitle}</p>
+                          <p className="mt-0.5 font-body text-body-md text-on-surface-variant">
+                            {item.offerTitle}
+                          </p>
                         </div>
                       </div>
 
-                      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                      <div className="mt-gutter-sm flex flex-wrap items-center gap-gutter-xs border-t border-outline-variant/60 pt-gutter-sm">
                         <button
                           type="button"
                           onClick={() => setOfferStatus(item.id, isActive ? "inactive" : "active")}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                          className="inline-flex min-h-8 items-center gap-1 rounded-md border border-outline-variant bg-surface-container-low px-gutter-sm font-label text-label-md text-on-surface-variant hover:bg-surface-container"
                         >
-                          {isActive ? (
-                            <>
-                              <Pause className="h-3.5 w-3.5" aria-hidden="true" /> إيقاف
-                            </>
-                          ) : (
-                            <>
-                              <Play className="h-3.5 w-3.5" aria-hidden="true" /> تفعيل
-                            </>
-                          )}
+                          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                            {isActive ? "pause" : "play_arrow"}
+                          </span>
+                          <span>{isActive ? "إيقاف" : "تفعيل"}</span>
                         </button>
                         <button
                           type="button"
@@ -621,9 +638,12 @@ export default function AdminOffersAndJobs() {
                               contact: item.contact || "",
                             });
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                          className="inline-flex min-h-8 items-center gap-1 rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-sm font-label text-label-md text-on-surface-variant hover:bg-surface-container-low"
                         >
-                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> تعديل
+                          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                            edit
+                          </span>
+                          <span>تعديل</span>
                         </button>
 
                         {confirmDelete.kind === "offer" && confirmDelete.id === item.id ? (
@@ -631,14 +651,14 @@ export default function AdminOffersAndJobs() {
                             <button
                               type="button"
                               onClick={() => handleDeleteConfirmed("offer", item.id)}
-                              className="rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-bold text-white"
+                              className="inline-flex min-h-8 items-center rounded-md bg-error px-gutter-sm font-label text-label-md text-on-error"
                             >
                               تأكيد الحذف
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDelete({ kind: "", id: null })}
-                              className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-bold text-slate-600"
+                              className="inline-flex min-h-8 items-center rounded-md border border-outline-variant px-gutter-sm font-label text-label-md text-on-surface-variant"
                             >
                               إلغاء
                             </button>
@@ -647,9 +667,12 @@ export default function AdminOffersAndJobs() {
                           <button
                             type="button"
                             onClick={() => setConfirmDelete({ kind: "offer", id: item.id })}
-                            className="mr-auto inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                            className="mr-auto inline-flex min-h-8 items-center gap-1 rounded-md border border-error/35 bg-error-container px-gutter-sm font-label text-label-md text-on-error-container transition-opacity hover:opacity-90"
                           >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> حذف
+                            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                              delete
+                            </span>
+                            <span>حذف</span>
                           </button>
                         )}
                       </div>
@@ -660,14 +683,16 @@ export default function AdminOffersAndJobs() {
             </section>
           </div>
         ) : (
-          <div className="grid gap-6 lg:grid-cols-12">
+          <div className="grid gap-gutter-lg lg:grid-cols-12">
             {/* Job Form */}
             <section className="lg:col-span-5">
-              <div className="rounded-2xl border border-slate-200 bg-white p-5">
+              <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
-                    <Plus className="h-4 w-4 text-blue-700" aria-hidden="true" />
-                    {editingJobId ? "تعديل إعلان" : "إضافة وظيفة أو تدريب"}
+                  <h2 className="flex items-center gap-gutter-xs font-headline text-title-md text-on-surface">
+                    <span className="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">
+                      add_circle
+                    </span>
+                    <span>{editingJobId ? "تعديل إعلان" : "إضافة وظيفة أو تدريب"}</span>
                   </h2>
                   {editingJobId && (
                     <button
@@ -675,103 +700,121 @@ export default function AdminOffersAndJobs() {
                       onClick={() => {
                         setEditingJobId(null);
                         setJobForm(EMPTY_JOB);
+                        setJobAiReview(null);
                       }}
-                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[11px] font-bold text-slate-600"
+                      className="inline-flex items-center gap-1 rounded-md border border-outline-variant px-2 py-1 font-label text-label-sm text-on-surface-variant hover:bg-surface-container-low"
                     >
-                      <X className="h-3 w-3" aria-hidden="true" /> إلغاء
+                      <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
+                        close
+                      </span>
+                      <span>إلغاء</span>
                     </button>
                   )}
                 </div>
 
-                <p className="mt-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-[11px] text-blue-800">
+                <p className="mt-gutter-sm rounded-md border border-primary/25 bg-primary-tint px-gutter-sm py-gutter-xs font-label text-label-sm text-on-primary-tint">
                   تُحفظ الإعلانات الجديدة كمسودة لمراجعتها واعتمادها قبل النشر وفق سياسة النقابة.
                 </p>
 
-                <form onSubmit={handleSaveJob} className="mt-4 space-y-3">
+                <form onSubmit={handleSaveJob} className="mt-gutter-md flex flex-col gap-gutter-sm">
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-700">عنوان الفرصة</label>
+                    <label className="mb-1 block font-label text-label-md text-on-surface">
+                      عنوان الفرصة
+                    </label>
                     <input
                       type="text"
                       required
                       value={jobForm.title}
                       onChange={(e) => setJobForm((f) => ({ ...f, title: e.target.value }))}
                       placeholder="مهندس موقع مدني / تدريب صيفي شبكات"
-                      className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-semibold outline-none focus:border-blue-600 focus:bg-white"
+                      className={INPUT_CLS}
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-gutter-sm">
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">النوع</label>
+                      <label className="mb-1 block font-label text-label-md text-on-surface">
+                        النوع
+                      </label>
                       <select
                         value={jobForm.type}
                         onChange={(e) => setJobForm((f) => ({ ...f, type: e.target.value }))}
-                        className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-2 py-2 text-xs font-bold outline-none focus:border-blue-600 focus:bg-white"
+                        className={INPUT_CLS}
                       >
                         <option value="job">وظيفة</option>
                         <option value="training">تدريب</option>
                       </select>
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">آخر موعد للتقديم</label>
+                      <label className="mb-1 block font-label text-label-md text-on-surface">
+                        آخر موعد للتقديم
+                      </label>
                       <input
                         type="date"
                         value={jobForm.deadline}
                         onChange={(e) => setJobForm((f) => ({ ...f, deadline: e.target.value }))}
-                        className="tabular-nums w-full rounded-lg border border-slate-200 bg-slate-50/50 px-2 py-2 text-xs font-bold outline-none focus:border-blue-600 focus:bg-white"
+                        className={`${INPUT_CLS} tabular-nums`}
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-gutter-sm">
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">جهة العمل</label>
+                      <label className="mb-1 block font-label text-label-md text-on-surface">
+                        جهة العمل
+                      </label>
                       <input
                         type="text"
                         required
                         value={jobForm.organization}
                         onChange={(e) => setJobForm((f) => ({ ...f, organization: e.target.value }))}
                         placeholder="شركة المقاولات..."
-                        className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-semibold outline-none focus:border-blue-600 focus:bg-white"
+                        className={INPUT_CLS}
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold text-slate-700">التخصص المطلوب</label>
+                      <label className="mb-1 block font-label text-label-md text-on-surface">
+                        التخصص المطلوب
+                      </label>
                       <input
                         type="text"
                         required
                         value={jobForm.specialization}
                         onChange={(e) => setJobForm((f) => ({ ...f, specialization: e.target.value }))}
                         placeholder="هندسة مدنية"
-                        className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-semibold outline-none focus:border-blue-600 focus:bg-white"
+                        className={INPUT_CLS}
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-700">المكان / نظام العمل</label>
+                    <label className="mb-1 block font-label text-label-md text-on-surface">
+                      المكان / نظام العمل
+                    </label>
                     <input
                       type="text"
                       value={jobForm.location}
                       onChange={(e) => setJobForm((f) => ({ ...f, location: e.target.value }))}
                       placeholder="دمنهور / هجين / عن بُعد"
-                      className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-semibold outline-none focus:border-blue-600 focus:bg-white"
+                      className={INPUT_CLS}
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-700">الشروط والمتطلبات</label>
+                    <label className="mb-1 block font-label text-label-md text-on-surface">
+                      الشروط والمتطلبات
+                    </label>
                     <textarea
                       rows={3}
                       value={jobForm.requirements}
                       onChange={(e) => setJobForm((f) => ({ ...f, requirements: e.target.value }))}
                       placeholder="سنوات الخبرة، البرامج المطلوبة، إلخ..."
-                      className="w-full resize-none rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-medium outline-none focus:border-blue-600 focus:bg-white"
+                      className={`${INPUT_CLS} resize-none`}
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                    <label className="mb-1 block font-label text-label-md text-on-surface">
                       طريقة التقديم (رابط أو بريد أو عنوان)
                     </label>
                     <input
@@ -780,7 +823,7 @@ export default function AdminOffersAndJobs() {
                       value={jobForm.applyMethod}
                       onChange={(e) => setJobForm((f) => ({ ...f, applyMethod: e.target.value }))}
                       placeholder="hr@company.com أو https://..."
-                      className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-semibold outline-none focus:border-blue-600 focus:bg-white"
+                      className={INPUT_CLS}
                     />
                   </div>
 
@@ -788,15 +831,16 @@ export default function AdminOffersAndJobs() {
                     type="button"
                     disabled={reviewingJobAi}
                     onClick={handleReviewJobWithAi}
-                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-primary/30 bg-primary-tint px-4 py-2 text-xs font-bold text-on-primary-tint transition-colors hover:bg-primary/15 disabled:opacity-60"
+                    className="inline-flex min-h-10 w-full items-center justify-center gap-gutter-xs rounded-md border border-primary/30 bg-primary-tint px-gutter-md font-label text-label-md text-on-primary-tint transition-colors hover:bg-primary/15 disabled:opacity-60"
                   >
-                    {reviewingJobAi ? (
-                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                        auto_awesome
-                      </span>
-                    )}
+                    <span
+                      className={`material-symbols-outlined text-title-md ${
+                        reviewingJobAi ? "animate-spin" : ""
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {reviewingJobAi ? "progress_activity" : "auto_awesome"}
+                    </span>
                     <span>{reviewingJobAi ? "جارٍ الفحص الذكي..." : "فحص ذكي وكشف التكرار"}</span>
                   </button>
 
@@ -805,23 +849,32 @@ export default function AdminOffersAndJobs() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-extrabold text-white hover:bg-blue-800 disabled:opacity-60"
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-gutter-xs rounded-md bg-primary px-gutter-lg font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container disabled:opacity-60"
                   >
-                    {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                    {editingJobId ? "حفظ التعديلات" : "حفظ كمسودة للمراجعة"}
+                    {saving && (
+                      <span className="material-symbols-outlined animate-spin text-title-md" aria-hidden="true">
+                        progress_activity
+                      </span>
+                    )}
+                    <span>{editingJobId ? "حفظ التعديلات" : "حفظ كمسودة للمراجعة"}</span>
                   </button>
                 </form>
               </div>
             </section>
 
             {/* Jobs List */}
-            <section className="space-y-3 lg:col-span-7">
+            <section className="flex flex-col gap-gutter-sm lg:col-span-7">
               {loading ? (
-                <div className="flex justify-center rounded-2xl border border-slate-200 bg-white py-16">
-                  <Loader2 className="h-6 w-6 animate-spin text-blue-700" aria-hidden="true" />
+                <div className="flex justify-center rounded-xl border border-outline-variant bg-surface-container-lowest py-16 shadow-sm">
+                  <span
+                    className="material-symbols-outlined animate-spin text-headline-md text-primary"
+                    aria-hidden="true"
+                  >
+                    progress_activity
+                  </span>
                 </div>
               ) : jobs.length === 0 ? (
-                <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-xs font-semibold text-slate-500">
+                <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center font-label text-label-md text-on-surface-variant shadow-sm">
                   لا توجد إعلانات وظائف أو تدريب بعد.
                 </div>
               ) : (
@@ -829,50 +882,63 @@ export default function AdminOffersAndJobs() {
                   const st = item.status || "published";
                   const isPublished = ["published", "active", "open"].includes(st);
                   return (
-                    <article key={item.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+                    <article
+                      key={item.id}
+                      className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-md shadow-sm"
+                    >
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                        <span className="rounded-md border border-outline-variant bg-surface-container-low px-2 py-0.5 font-label text-label-sm text-on-surface-variant">
                           {item.type === "training" ? "تدريب" : "وظيفة"}
                         </span>
                         <span
-                          className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                          className={`rounded-full border px-2.5 py-0.5 font-label text-label-sm ${
                             isPublished
-                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                              ? "border-secondary/30 bg-secondary-container text-on-secondary-container"
                               : st === "archived"
-                              ? "border-slate-200 bg-slate-100 text-slate-600"
-                              : "border-amber-200 bg-amber-50 text-amber-800"
+                              ? "border-outline-variant bg-surface-container text-on-surface-variant"
+                              : "border-tertiary/30 bg-tertiary-container text-on-tertiary-container"
                           }`}
                         >
-                          {isPublished ? "معتمد ومنشور" : st === "archived" ? "مؤرشف" : "مسودة بانتظار الاعتماد"}
+                          {isPublished
+                            ? "معتمد ومنشور"
+                            : st === "archived"
+                            ? "مؤرشف"
+                            : "مسودة بانتظار الاعتماد"}
                         </span>
                       </div>
 
-                      <h3 className="mt-2 text-sm font-extrabold text-slate-900">{item.title}</h3>
-                      <p className="mt-0.5 text-xs font-semibold text-slate-600">
+                      <h3 className="mt-gutter-sm font-headline text-title-md text-on-surface">
+                        {item.title}
+                      </h3>
+                      <p className="mt-0.5 font-label text-label-md text-on-surface-variant">
                         {item.organization || item.company || "—"} —{" "}
                         {item.specialization || item.track || "—"}
                         {item.deadline ? ` — حتى ${item.deadline}` : ""}
                       </p>
 
-                      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                      <div className="mt-gutter-sm flex flex-wrap items-center gap-gutter-xs border-t border-outline-variant/60 pt-gutter-sm">
                         {!isPublished && (
                           <button
                             type="button"
                             onClick={() => setOpportunityStatus(item.id, "published", adminName)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800"
+                            className="inline-flex min-h-8 items-center gap-1 rounded-md bg-secondary px-gutter-sm font-label text-label-md text-on-secondary transition-opacity hover:opacity-95"
                           >
-                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            اعتماد ونشر
+                            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                              check_circle
+                            </span>
+                            <span>اعتماد ونشر</span>
                           </button>
                         )}
                         {isPublished && (
                           <button
                             type="button"
                             onClick={() => setOpportunityStatus(item.id, "archived", adminName)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                            className="inline-flex min-h-8 items-center gap-1 rounded-md border border-outline-variant bg-surface-container-low px-gutter-sm font-label text-label-md text-on-surface-variant hover:bg-surface-container"
                           >
-                            <Archive className="h-3.5 w-3.5" aria-hidden="true" />
-                            أرشفة
+                            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                              archive
+                            </span>
+                            <span>أرشفة</span>
                           </button>
                         )}
 
@@ -891,9 +957,12 @@ export default function AdminOffersAndJobs() {
                               applyMethod: item.applyMethod || item.applyUrl || "",
                             });
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                          className="inline-flex min-h-8 items-center gap-1 rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-sm font-label text-label-md text-on-surface-variant hover:bg-surface-container-low"
                         >
-                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> تعديل
+                          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                            edit
+                          </span>
+                          <span>تعديل</span>
                         </button>
 
                         {confirmDelete.kind === "job" && confirmDelete.id === item.id ? (
@@ -901,14 +970,14 @@ export default function AdminOffersAndJobs() {
                             <button
                               type="button"
                               onClick={() => handleDeleteConfirmed("job", item.id)}
-                              className="rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-bold text-white"
+                              className="inline-flex min-h-8 items-center rounded-md bg-error px-gutter-sm font-label text-label-md text-on-error"
                             >
                               تأكيد الحذف
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDelete({ kind: "", id: null })}
-                              className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-bold text-slate-600"
+                              className="inline-flex min-h-8 items-center rounded-md border border-outline-variant px-gutter-sm font-label text-label-md text-on-surface-variant"
                             >
                               إلغاء
                             </button>
@@ -917,9 +986,12 @@ export default function AdminOffersAndJobs() {
                           <button
                             type="button"
                             onClick={() => setConfirmDelete({ kind: "job", id: item.id })}
-                            className="mr-auto inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                            className="mr-auto inline-flex min-h-8 items-center gap-1 rounded-md border border-error/35 bg-error-container px-gutter-sm font-label text-label-md text-on-error-container transition-opacity hover:opacity-90"
                           >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> حذف
+                            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                              delete
+                            </span>
+                            <span>حذف</span>
                           </button>
                         )}
                       </div>

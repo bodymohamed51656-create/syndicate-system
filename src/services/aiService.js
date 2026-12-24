@@ -235,5 +235,8 @@ export async function reviewContentWithAi({ contentType, draft, existingTitles =
   if (!res.ok) {
     throw new Error(data?.error || "تعذر فحص المحتوى ذكياً حالياً.");
   }
-  return data;
+  if (!data?.review || typeof data.review !== "object") {
+    throw new Error("وصل تقرير مراجعة فارغ من النموذج الذكي.");
+  }
+  return data.review;
 }

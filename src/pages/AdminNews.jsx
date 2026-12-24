@@ -1,18 +1,7 @@
 import { useEffect, useState } from "react";
-import {
-  AlertTriangle,
-  Archive,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  Loader2,
-  Pencil,
-  Plus,
-  Trash2,
-  X,
-} from "lucide-react";
 import AppShell from "../components/AppShell";
 import AiReviewCard from "../components/ui/AiReviewCard";
+import FeedbackBanner from "../components/ui/FeedbackBanner";
 import { useAuth } from "../context/AuthContext";
 import { logAiInteraction, reviewContentWithAi } from "../services/aiService";
 import { recordSystemAuditSafe } from "../services/auditService";
@@ -28,10 +17,22 @@ import { todayCairoIso } from "../utils/date";
 const CATEGORIES = ["أخبار النقابة", "فعاليات ومؤتمرات", "رحلات", "مسابقات", "لجان", "إعلان إداري"];
 
 const STATUS_META = {
-  draft: { label: "مسودة بانتظار الاعتماد", cls: "border-amber-200 bg-amber-50 text-amber-800" },
-  published: { label: "معتمد ومنشور", cls: "border-emerald-200 bg-emerald-50 text-emerald-700" },
-  archived: { label: "مؤرشف", cls: "border-slate-200 bg-slate-100 text-slate-600" },
+  draft: {
+    label: "مسودة بانتظار الاعتماد",
+    cls: "border-tertiary/30 bg-tertiary-container text-on-tertiary-container",
+  },
+  published: {
+    label: "معتمد ومنشور",
+    cls: "border-secondary/30 bg-secondary-container text-on-secondary-container",
+  },
+  archived: {
+    label: "مؤرشف",
+    cls: "border-outline-variant bg-surface-container text-on-surface-variant",
+  },
 };
+
+const INPUT_CLS =
+  "w-full rounded-md border border-outline-variant bg-surface px-3 py-2 font-body text-body-md text-on-surface outline-none transition-colors duration-state-change focus:border-primary focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20";
 
 const EMPTY_FORM = {
   title: "",
@@ -224,14 +225,16 @@ export default function AdminNews() {
       title="إدارة الأخبار والفعاليات"
       subtitle="دورة مراجعة واعتماد قبل النشر مع تحديد تاريخ انتهاء الصلاحية"
     >
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid gap-gutter-lg font-body text-on-surface lg:grid-cols-12">
         {/* Form */}
         <section className="lg:col-span-5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
-                <Plus className="h-4 w-4 text-blue-700" aria-hidden="true" />
-                {editingId ? "تعديل الخبر / الفعالية" : "إضافة مسودة جديدة"}
+              <h2 className="flex items-center gap-gutter-xs font-headline text-title-md text-on-surface">
+                <span className="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">
+                  add_circle
+                </span>
+                <span>{editingId ? "تعديل الخبر / الفعالية" : "إضافة مسودة جديدة"}</span>
               </h2>
               {editingId && (
                 <button
@@ -241,33 +244,26 @@ export default function AdminNews() {
                     setForm(EMPTY_FORM);
                     setAiReview(null);
                   }}
-                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-50"
+                  className="inline-flex items-center gap-1 rounded-md border border-outline-variant px-2 py-1 font-label text-label-sm text-on-surface-variant hover:bg-surface-container-low"
                 >
-                  <X className="h-3 w-3" aria-hidden="true" /> إلغاء التعديل
+                  <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
+                    close
+                  </span>
+                  <span>إلغاء التعديل</span>
                 </button>
               )}
             </div>
 
-            {feedback.text && (
-              <div
-                className={`mt-4 flex items-start gap-2 rounded-xl border p-3 text-xs font-bold ${
-                  feedback.type === "error"
-                    ? "border-rose-200 bg-rose-50 text-rose-800"
-                    : "border-emerald-200 bg-emerald-50 text-emerald-800"
-                }`}
-              >
-                {feedback.type === "error" ? (
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                ) : (
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                )}
-                <span>{feedback.text}</span>
-              </div>
-            )}
+            <FeedbackBanner
+              type={feedback.type || "info"}
+              message={feedback.text}
+              onDismiss={() => setFeedback({ type: "", text: "" })}
+              className="mt-gutter-md"
+            />
 
-            <form onSubmit={handleSave} className="mt-4 space-y-3.5">
+            <form onSubmit={handleSave} className="mt-gutter-md flex flex-col gap-gutter-sm">
               <div>
-                <label htmlFor="news-title" className="mb-1 block text-xs font-bold text-slate-700">
+                <label htmlFor="news-title" className="mb-1 block font-label text-label-md text-on-surface">
                   العنوان
                 </label>
                 <input
@@ -277,20 +273,20 @@ export default function AdminNews() {
                   value={form.title}
                   onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                   placeholder="مثال: فتح باب الاشتراك في رحلة..."
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm font-semibold outline-none focus:border-blue-600 focus:bg-white"
+                  className={INPUT_CLS}
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-gutter-sm">
                 <div>
-                  <label htmlFor="news-cat" className="mb-1 block text-xs font-bold text-slate-700">
+                  <label htmlFor="news-cat" className="mb-1 block font-label text-label-md text-on-surface">
                     التصنيف
                   </label>
                   <select
                     id="news-cat"
                     value={form.category}
                     onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-2.5 py-2 text-xs font-bold outline-none focus:border-blue-600 focus:bg-white"
+                    className={INPUT_CLS}
                   >
                     {CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -301,7 +297,7 @@ export default function AdminNews() {
                 </div>
 
                 <div>
-                  <label htmlFor="news-exp" className="mb-1 block text-xs font-bold text-slate-700">
+                  <label htmlFor="news-exp" className="mb-1 block font-label text-label-md text-on-surface">
                     ينتهي في (اختياري)
                   </label>
                   <input
@@ -309,13 +305,13 @@ export default function AdminNews() {
                     type="date"
                     value={form.expiresAt}
                     onChange={(e) => setForm((f) => ({ ...f, expiresAt: e.target.value }))}
-                    className="tabular-nums w-full rounded-lg border border-slate-200 bg-slate-50/50 px-2.5 py-2 text-xs font-bold outline-none focus:border-blue-600 focus:bg-white"
+                    className={`${INPUT_CLS} tabular-nums`}
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="news-committee" className="mb-1 block text-xs font-bold text-slate-700">
+                <label htmlFor="news-committee" className="mb-1 block font-label text-label-md text-on-surface">
                   اللجنة المنظمة (اختياري)
                 </label>
                 <select
@@ -330,7 +326,7 @@ export default function AdminNews() {
                       committeeName: found?.name || "",
                     }));
                   }}
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-2.5 py-2 text-xs font-bold outline-none focus:border-blue-600 focus:bg-white"
+                  className={INPUT_CLS}
                 >
                   <option value="">إعلان عام (إدارة النقابة)</option>
                   {committees.map((c) => (
@@ -342,7 +338,7 @@ export default function AdminNews() {
               </div>
 
               <div>
-                <label htmlFor="news-sum" className="mb-1 block text-xs font-bold text-slate-700">
+                <label htmlFor="news-sum" className="mb-1 block font-label text-label-md text-on-surface">
                   ملخص قصير (يظهر في الكارت)
                 </label>
                 <textarea
@@ -352,12 +348,12 @@ export default function AdminNews() {
                   value={form.summary}
                   onChange={(e) => setForm((f) => ({ ...f, summary: e.target.value }))}
                   placeholder="سطر أو سطرين يوضحان أهم تفاصيل الإعلان..."
-                  className="w-full resize-none rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-medium outline-none focus:border-blue-600 focus:bg-white"
+                  className={`${INPUT_CLS} resize-none`}
                 />
               </div>
 
               <div>
-                <label htmlFor="news-body" className="mb-1 block text-xs font-bold text-slate-700">
+                <label htmlFor="news-body" className="mb-1 block font-label text-label-md text-on-surface">
                   التفاصيل الكاملة (اختياري)
                 </label>
                 <textarea
@@ -366,7 +362,7 @@ export default function AdminNews() {
                   value={form.content}
                   onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))}
                   placeholder="المواعيد، مكان الانعقاد، خطوات الاشتراك..."
-                  className="w-full resize-none rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-medium outline-none focus:border-blue-600 focus:bg-white"
+                  className={`${INPUT_CLS} resize-none`}
                 />
               </div>
 
@@ -374,15 +370,16 @@ export default function AdminNews() {
                 type="button"
                 disabled={reviewingAi}
                 onClick={handleReviewWithAi}
-                className="flex w-full items-center justify-center gap-2 rounded-lg border border-primary/30 bg-primary-tint px-4 py-2 text-xs font-bold text-on-primary-tint transition-colors hover:bg-primary/15 disabled:opacity-60"
+                className="inline-flex min-h-10 w-full items-center justify-center gap-gutter-xs rounded-md border border-primary/30 bg-primary-tint px-gutter-md font-label text-label-md text-on-primary-tint transition-colors hover:bg-primary/15 disabled:opacity-60"
               >
-                {reviewingAi ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                    auto_awesome
-                  </span>
-                )}
+                <span
+                  className={`material-symbols-outlined text-title-md ${
+                    reviewingAi ? "animate-spin" : ""
+                  }`}
+                  aria-hidden="true"
+                >
+                  {reviewingAi ? "progress_activity" : "auto_awesome"}
+                </span>
                 <span>{reviewingAi ? "جارٍ الفحص الذكي..." : "فحص ذكي وكشف التكرار"}</span>
               </button>
 
@@ -391,10 +388,14 @@ export default function AdminNews() {
               <button
                 type="submit"
                 disabled={saving}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-extrabold text-white hover:bg-blue-800 disabled:opacity-60"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-gutter-xs rounded-md bg-primary px-gutter-lg font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container disabled:opacity-60"
               >
-                {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                {editingId ? "حفظ التعديلات" : "حفظ كمسودة"}
+                {saving && (
+                  <span className="material-symbols-outlined animate-spin text-title-md" aria-hidden="true">
+                    progress_activity
+                  </span>
+                )}
+                <span>{editingId ? "حفظ التعديلات" : "حفظ كمسودة"}</span>
               </button>
             </form>
           </div>
@@ -402,20 +403,25 @@ export default function AdminNews() {
 
         {/* List */}
         <section className="lg:col-span-7">
-          <h2 className="mb-3 text-sm font-extrabold text-slate-900">
+          <h2 className="mb-gutter-sm font-headline text-title-lg text-on-surface">
             سجل الأخبار والإعلانات ({items.length})
           </h2>
 
           {loading ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-16 text-slate-500">
-              <Loader2 className="h-6 w-6 animate-spin text-blue-700" aria-hidden="true" />
+            <div className="flex justify-center rounded-xl border border-outline-variant bg-surface-container-lowest py-16 shadow-sm">
+              <span
+                className="material-symbols-outlined animate-spin text-headline-md text-primary"
+                aria-hidden="true"
+              >
+                progress_activity
+              </span>
             </div>
           ) : items.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-xs font-semibold text-slate-500">
+            <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center font-label text-label-md text-on-surface-variant shadow-sm">
               لا توجد أخبار بعد. أضف أول مسودة من النموذج الجانبي ثم اعتمدها للنشر.
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="flex flex-col gap-gutter-sm">
               {items.map((item) => {
                 const st = STATUS_META[item.status] || STATUS_META.draft;
                 const isExpired = Boolean(item.expiresAt && item.expiresAt < today);
@@ -423,33 +429,41 @@ export default function AdminNews() {
                 return (
                   <article
                     key={item.id}
-                    className="rounded-2xl border border-slate-200 bg-white p-4"
+                    className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-md shadow-sm"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                          <span className="rounded-md border border-outline-variant bg-surface-container-low px-2 py-0.5 font-label text-label-sm text-on-surface-variant">
                             {item.category}
                           </span>
-                          <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${st.cls}`}>
+                          <span className={`rounded-full border px-2.5 py-0.5 font-label text-label-sm ${st.cls}`}>
                             {st.label}
                           </span>
                           {isExpired && (
-                            <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                            <span className="rounded-full border border-error/35 bg-error-container px-2.5 py-0.5 font-label text-label-sm text-on-error-container">
                               منتهي الصلاحية
                             </span>
                           )}
                         </div>
-                        <h3 className="mt-2 text-sm font-extrabold text-slate-900">{item.title}</h3>
-                        <p className="mt-1 text-xs text-slate-600">{item.summary}</p>
-                        <div className="tabular-nums mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-500">
+                        <h3 className="mt-gutter-sm font-headline text-title-md text-on-surface">
+                          {item.title}
+                        </h3>
+                        <p className="mt-1 font-body text-body-md text-on-surface-variant">
+                          {item.summary}
+                        </p>
+                        <div className="tabular-nums mt-gutter-sm flex flex-wrap gap-x-gutter-md gap-y-1 font-label text-label-sm text-outline">
                           <span className="inline-flex items-center gap-1">
-                            <Clock className="h-3 w-3" aria-hidden="true" />
+                            <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
+                              schedule
+                            </span>
                             أُنشئ: {(item.createdAt || "").slice(0, 10)}
                           </span>
                           {item.expiresAt && (
                             <span className="inline-flex items-center gap-1">
-                              <Calendar className="h-3 w-3" aria-hidden="true" />
+                              <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
+                                calendar_today
+                              </span>
                               ينتهي: {item.expiresAt}
                             </span>
                           )}
@@ -458,32 +472,36 @@ export default function AdminNews() {
                       </div>
                     </div>
 
-                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                    <div className="mt-gutter-sm flex flex-wrap items-center gap-gutter-xs border-t border-outline-variant/60 pt-gutter-sm">
                       {item.status !== "published" && (
                         <button
                           type="button"
                           onClick={() => handleStatusChange(item.id, "published")}
-                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800"
+                          className="inline-flex min-h-8 items-center gap-1 rounded-md bg-secondary px-gutter-sm font-label text-label-md text-on-secondary transition-opacity hover:opacity-95"
                         >
-                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          اعتماد ونشر
+                          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                            check_circle
+                          </span>
+                          <span>اعتماد ونشر</span>
                         </button>
                       )}
                       {item.status === "published" && (
                         <button
                           type="button"
                           onClick={() => handleStatusChange(item.id, "archived")}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                          className="inline-flex min-h-8 items-center gap-1 rounded-md border border-outline-variant bg-surface-container-low px-gutter-sm font-label text-label-md text-on-surface-variant hover:bg-surface-container"
                         >
-                          <Archive className="h-3.5 w-3.5" aria-hidden="true" />
-                          أرشفة
+                          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                            archive
+                          </span>
+                          <span>أرشفة</span>
                         </button>
                       )}
                       {item.status === "archived" && (
                         <button
                           type="button"
                           onClick={() => handleStatusChange(item.id, "draft")}
-                          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                          className="inline-flex min-h-8 items-center rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-sm font-label text-label-md text-on-surface-variant hover:bg-surface-container-low"
                         >
                           إرجاع لمسودة
                         </button>
@@ -492,10 +510,12 @@ export default function AdminNews() {
                       <button
                         type="button"
                         onClick={() => handleEdit(item)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                        className="inline-flex min-h-8 items-center gap-1 rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-sm font-label text-label-md text-on-surface-variant hover:bg-surface-container-low"
                       >
-                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                        تعديل
+                        <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                          edit
+                        </span>
+                        <span>تعديل</span>
                       </button>
 
                       {confirmDeleteId === item.id ? (
@@ -503,14 +523,14 @@ export default function AdminNews() {
                           <button
                             type="button"
                             onClick={() => handleDelete(item.id)}
-                            className="rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-rose-700"
+                            className="inline-flex min-h-8 items-center rounded-md bg-error px-gutter-sm font-label text-label-md text-on-error"
                           >
                             تأكيد الحذف
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-bold text-slate-600"
+                            className="inline-flex min-h-8 items-center rounded-md border border-outline-variant px-gutter-sm font-label text-label-md text-on-surface-variant"
                           >
                             إلغاء
                           </button>
@@ -520,10 +540,12 @@ export default function AdminNews() {
                           type="button"
                           onClick={() => setConfirmDeleteId(item.id)}
                           aria-label="حذف الخبر"
-                          className="mr-auto inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                          className="mr-auto inline-flex min-h-8 items-center gap-1 rounded-md border border-error/35 bg-error-container px-gutter-sm font-label text-label-md text-on-error-container transition-opacity hover:opacity-90"
                         >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          حذف
+                          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                            delete
+                          </span>
+                          <span>حذف</span>
                         </button>
                       )}
                     </div>

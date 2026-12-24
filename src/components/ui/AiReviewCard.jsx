@@ -64,6 +64,17 @@ export default function AiReviewCard({ review, onDismiss }) {
         </div>
       )}
 
+      {Array.isArray(review.issues) && review.issues.length > 0 && (
+        <div className="mt-2">
+          <p className="font-label text-label-sm font-bold">ملاحظات رُصدت:</p>
+          <ul className="mt-0.5 list-inside list-disc text-label-md">
+            {review.issues.map((issue, idx) => (
+              <li key={idx}>{issue}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {Array.isArray(review.suggestions) && review.suggestions.length > 0 && (
         <div className="mt-2">
           <p className="font-label text-label-sm font-bold">اقتراحات تحسين:</p>

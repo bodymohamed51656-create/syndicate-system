@@ -3,22 +3,10 @@
 @tailwind utilities;
 
 @layer base {
-  html[data-font-scale="md"] {
-    font-size: 100%;
-  }
-
-  html[data-font-scale="lg"] {
-    font-size: 112.5%;
-  }
-
-  html[data-font-scale="xl"] {
-    font-size: 125%;
-  }
-
   body {
-    font-family: "Cairo", sans-serif;
-    background-color: #f8fafc;
-    color: #0f172a;
+    font-family: "IBM Plex Sans Arabic", "Cairo", sans-serif;
+    background-color: #faf8ff;
+    color: #1a1b23;
     -webkit-font-smoothing: antialiased;
   }
 

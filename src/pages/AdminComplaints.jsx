@@ -1,14 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  Loader2,
-  MessageSquare,
-  Search,
-  Send,
-} from "lucide-react";
 import AppShell from "../components/AppShell";
+import FeedbackBanner from "../components/ui/FeedbackBanner";
 import { useAuth } from "../context/AuthContext";
 import { recordSystemAuditSafe } from "../services/auditService";
 import { replyToComplaint, subscribeAllComplaints } from "../services/complaintsService";
@@ -21,10 +13,22 @@ const TYPE_LABELS = {
 };
 
 const STATUS_META = {
-  open: { label: "جديدة", cls: "border-blue-200 bg-blue-50 text-blue-700" },
-  in_progress: { label: "قيد المراجعة", cls: "border-amber-200 bg-amber-50 text-amber-800" },
-  resolved: { label: "تم الرد", cls: "border-emerald-200 bg-emerald-50 text-emerald-700" },
+  open: {
+    label: "جديدة",
+    cls: "border-primary/25 bg-primary-tint text-on-primary-tint",
+  },
+  in_progress: {
+    label: "قيد المراجعة",
+    cls: "border-tertiary/30 bg-tertiary-container text-on-tertiary-container",
+  },
+  resolved: {
+    label: "تم الرد",
+    cls: "border-secondary/30 bg-secondary-container text-on-secondary-container",
+  },
 };
+
+const INPUT_CLS =
+  "w-full rounded-md border border-outline-variant bg-surface px-3 py-2 font-body text-body-md text-on-surface outline-none transition-colors duration-state-change focus:border-primary focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20";
 
 export default function AdminComplaints() {
   const { user, profile } = useAuth();
@@ -103,7 +107,8 @@ export default function AdminComplaints() {
           await sendNotification({
             title: `رد الإدارة: ${selected.subject}`,
             body: replyText.trim().slice(0, 180),
-            type: "info",
+            type: "complaint",
+            link: "/engineer/complaints",
             target: selected.engineerId,
             createdBy: adminName,
           });
@@ -134,19 +139,21 @@ export default function AdminComplaints() {
       title="صندوق الشكاوى والمقترحات"
       subtitle="مراجعة رسائل المهندسين والرد الرسمي وتوثيق الحالة"
     >
-      <div className="space-y-4">
-        <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-gutter-md font-body text-on-surface">
+        <div className="flex flex-col gap-gutter-sm rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-md shadow-sm sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <Search
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            <span
+              className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-title-md text-outline"
               aria-hidden="true"
-            />
+            >
+              search
+            </span>
             <input
               type="text"
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
               placeholder="ابحث باسم المهندس، رقم القيد، أو موضوع الرسالة..."
-              className="w-full rounded-lg border border-slate-200 bg-slate-50/50 py-2 pl-3 pr-10 text-sm font-semibold outline-none focus:border-blue-600 focus:bg-white"
+              className="w-full rounded-md border border-outline-variant bg-surface py-2 pl-3 pr-10 font-body text-body-md text-on-surface outline-none transition-colors duration-state-change focus:border-primary focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
@@ -161,10 +168,10 @@ export default function AdminComplaints() {
                 key={s.value}
                 type="button"
                 onClick={() => setStatusFilter(s.value)}
-                className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+                className={`rounded-md border px-gutter-sm py-1.5 font-label text-label-md transition-colors duration-state-change ${
                   statusFilter === s.value
-                    ? "border-blue-600 bg-blue-50 text-blue-700"
-                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    ? "border-primary bg-primary-tint text-on-primary-tint"
+                    : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
                 }`}
               >
                 {s.label}
@@ -173,15 +180,20 @@ export default function AdminComplaints() {
           </div>
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-12">
+        <div className="grid gap-gutter-lg lg:grid-cols-12">
           {/* Messages List */}
-          <section className="space-y-2.5 lg:col-span-5">
+          <section className="flex flex-col gap-gutter-sm lg:col-span-5">
             {loading ? (
-              <div className="flex justify-center rounded-2xl border border-slate-200 bg-white py-16">
-                <Loader2 className="h-6 w-6 animate-spin text-blue-700" aria-hidden="true" />
+              <div className="flex justify-center rounded-xl border border-outline-variant bg-surface-container-lowest py-16 shadow-sm">
+                <span
+                  className="material-symbols-outlined animate-spin text-headline-md text-primary"
+                  aria-hidden="true"
+                >
+                  progress_activity
+                </span>
               </div>
             ) : filtered.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-xs font-semibold text-slate-500">
+              <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center font-label text-label-md text-on-surface-variant shadow-sm">
                 لا توجد رسائل مطابقة حالياً.
               </div>
             ) : (
@@ -193,25 +205,27 @@ export default function AdminComplaints() {
                     key={item.id}
                     type="button"
                     onClick={() => openItem(item)}
-                    className={`w-full rounded-2xl border p-4 text-right transition ${
+                    className={`w-full rounded-xl border p-gutter-md text-right shadow-sm transition-colors duration-state-change ${
                       isSelected
-                        ? "border-blue-600 bg-blue-50/40"
-                        : "border-slate-200 bg-white hover:border-slate-300"
+                        ? "border-primary bg-primary-tint/50"
+                        : "border-outline-variant bg-surface-container-lowest hover:border-primary/50 hover:bg-surface-container-low/50"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                      <span className="rounded-md border border-outline-variant bg-surface-container-low px-2 py-0.5 font-label text-label-sm text-on-surface-variant">
                         {TYPE_LABELS[item.type] || "رسالة"}
                       </span>
-                      <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${st.cls}`}>
+                      <span className={`rounded-full border px-2.5 py-0.5 font-label text-label-sm ${st.cls}`}>
                         {st.label}
                       </span>
                     </div>
-                    <h3 className="mt-2 truncate text-sm font-extrabold text-slate-900">
+                    <h3 className="mt-gutter-sm truncate font-headline text-title-md text-on-surface">
                       {item.subject}
                     </h3>
-                    <p className="mt-1 line-clamp-2 text-xs text-slate-600">{item.message}</p>
-                    <p className="tabular-nums mt-2 text-[11px] font-semibold text-slate-500">
+                    <p className="mt-1 line-clamp-2 font-body text-body-md text-on-surface-variant">
+                      {item.message}
+                    </p>
+                    <p className="tabular-nums mt-gutter-sm font-label text-label-sm text-outline">
                       {item.engineerName} — قيد: {item.syndicateId || "—"} —{" "}
                       {(item.createdAt || "").slice(0, 10)}
                     </p>
@@ -224,59 +238,55 @@ export default function AdminComplaints() {
           {/* Reply Panel */}
           <section className="lg:col-span-7">
             {!selected ? (
-              <div className="flex h-full min-h-[260px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-10 text-center">
-                <MessageSquare className="h-9 w-9 text-slate-400" aria-hidden="true" />
-                <p className="mt-3 text-sm font-bold text-slate-800">اختر رسالة لعرضها والرد عليها</p>
-                <p className="mt-1 text-xs text-slate-500">
+              <div className="flex h-full min-h-[260px] flex-col items-center justify-center rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center shadow-sm">
+                <span className="material-symbols-outlined text-headline-lg text-outline" aria-hidden="true">
+                  forum
+                </span>
+                <p className="mt-gutter-sm font-headline text-title-md text-on-surface">
+                  اختر رسالة لعرضها والرد عليها
+                </p>
+                <p className="mt-gutter-xs font-body text-body-md text-on-surface-variant">
                   يصل الرد فوراً لصفحة المهندس ويمكنك إرفاق إشعار تنبيهي له.
                 </p>
               </div>
             ) : (
-              <div className="rounded-2xl border border-slate-200 bg-white p-5">
-                <div className="border-b border-slate-100 pb-4">
+              <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm">
+                <div className="border-b border-outline-variant/60 pb-gutter-md">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                    <span className="rounded-md border border-outline-variant bg-surface-container-low px-2.5 py-0.5 font-label text-label-sm text-on-surface-variant">
                       {TYPE_LABELS[selected.type] || "رسالة"}
                     </span>
-                    <span className="tabular-nums inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500">
-                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="tabular-nums inline-flex items-center gap-1 font-label text-label-sm text-on-surface-variant">
+                      <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
+                        schedule
+                      </span>
                       {(selected.createdAt || "").slice(0, 10)}
                     </span>
                   </div>
-                  <h2 className="mt-2 text-base font-extrabold text-slate-900">
+                  <h2 className="mt-gutter-sm font-headline text-title-lg text-on-surface">
                     {selected.subject}
                   </h2>
-                  <p className="mt-0.5 text-xs font-semibold text-slate-600">
+                  <p className="mt-0.5 font-label text-label-md text-on-surface-variant">
                     المرسل: {selected.engineerName} (رقم القيد: {selected.syndicateId || "—"})
                   </p>
                 </div>
 
-                <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-800">
+                <div className="mt-gutter-md rounded-lg border border-outline-variant/60 bg-surface-container-low p-gutter-md font-body text-body-md leading-relaxed text-on-surface">
                   {selected.message}
                 </div>
 
-                {feedback.text && (
-                  <div
-                    className={`mt-4 flex items-start gap-2 rounded-xl border p-3 text-xs font-bold ${
-                      feedback.type === "error"
-                        ? "border-rose-200 bg-rose-50 text-rose-800"
-                        : "border-emerald-200 bg-emerald-50 text-emerald-800"
-                    }`}
-                  >
-                    {feedback.type === "error" ? (
-                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    ) : (
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    )}
-                    <span>{feedback.text}</span>
-                  </div>
-                )}
+                <FeedbackBanner
+                  type={feedback.type || "info"}
+                  message={feedback.text}
+                  onDismiss={() => setFeedback({ type: "", text: "" })}
+                  className="mt-gutter-md"
+                />
 
-                <form onSubmit={handleReplySubmit} className="mt-4 space-y-3.5">
+                <form onSubmit={handleReplySubmit} className="mt-gutter-md flex flex-col gap-gutter-sm">
                   <div>
                     <label
                       htmlFor="reply-status"
-                      className="mb-1 block text-xs font-bold text-slate-700"
+                      className="mb-1 block font-label text-label-md text-on-surface"
                     >
                       تحديث الحالة
                     </label>
@@ -284,7 +294,7 @@ export default function AdminComplaints() {
                       id="reply-status"
                       value={replyStatus}
                       onChange={(e) => setReplyStatus(e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-bold outline-none focus:border-blue-600 focus:bg-white"
+                      className={INPUT_CLS}
                     >
                       <option value="open">جديدة (مفتوحة)</option>
                       <option value="in_progress">قيد المراجعة</option>
@@ -295,7 +305,7 @@ export default function AdminComplaints() {
                   <div>
                     <label
                       htmlFor="reply-text"
-                      className="mb-1 block text-xs font-bold text-slate-700"
+                      className="mb-1 block font-label text-label-md text-on-surface"
                     >
                       رد إدارة النقابة
                     </label>
@@ -305,31 +315,34 @@ export default function AdminComplaints() {
                       value={replyText}
                       onChange={(e) => setReplyText(e.target.value)}
                       placeholder="اكتب الرد الرسمي الذي سيظهر للمهندس..."
-                      className="w-full resize-none rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm font-medium outline-none focus:border-blue-600 focus:bg-white"
+                      className={`${INPUT_CLS} resize-none`}
                     />
                   </div>
 
-                  <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-700">
+                  <label className="flex cursor-pointer items-center gap-gutter-xs font-label text-label-md text-on-surface">
                     <input
                       type="checkbox"
                       checked={notifyEngineer}
                       onChange={(e) => setNotifyEngineer(e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300 text-blue-700"
+                      className="h-4 w-4 rounded-sm accent-primary"
                     />
-                    إرسال إشعار تلقائي في جرس تنبيهات المهندس بالرد
+                    <span>إرسال إشعار تلقائي في جرس تنبيهات المهندس بالرد</span>
                   </label>
 
                   <button
                     type="submit"
                     disabled={saving}
-                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-extrabold text-white hover:bg-blue-800 disabled:opacity-60"
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-gutter-xs rounded-md bg-primary px-gutter-lg font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container disabled:opacity-60"
                   >
-                    {saving ? (
-                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <Send className="h-4 w-4" aria-hidden="true" />
-                    )}
-                    حفظ الرد والتحديث
+                    <span
+                      className={`material-symbols-outlined text-title-md ${
+                        saving ? "animate-spin" : "-scale-x-100"
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {saving ? "progress_activity" : "send"}
+                    </span>
+                    <span>حفظ الرد والتحديث</span>
                   </button>
                 </form>
               </div>

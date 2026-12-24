@@ -7,14 +7,54 @@ export { BACKUP_COLLECTIONS };
 const ALLOWED_COLLECTION_SET = new Set(BACKUP_COLLECTIONS);
 
 export async function exportBackupJson() {
-  const entries = await Promise.all(
-    BACKUP_COLLECTIONS.map(async (name) => {
-      const snap = await get(ref(db, name));
-      return [name, snap.exists() ? snap.val() : {}];
+  const skippedCollections = [];
+  const data = {};
+
+  // Read all collections except requestAttachments first so we can fall back per-request if root read is denied
+  const primaryCollections = BACKUP_COLLECTIONS.filter((name) => name !== "requestAttachments");
+
+  await Promise.all(
+    primaryCollections.map(async (name) => {
+      try {
+        const snap = await get(ref(db, name));
+        data[name] = snap.exists() ? snap.val() : {};
+      } catch (err) {
+        console.warn(`exportBackupJson skipped "${name}":`, err?.message || err);
+        skippedCollections.push(name);
+        data[name] = {};
+      }
     })
   );
 
-  const data = Object.fromEntries(entries);
+  // Try root read of requestAttachments; if RTDB rules only allow $reqId reads, fetch per request ID
+  try {
+    const snap = await get(ref(db, "requestAttachments"));
+    data.requestAttachments = snap.exists() ? snap.val() : {};
+  } catch {
+    const reqIds = Object.keys(data.requests || {});
+    if (reqIds.length === 0) {
+      data.requestAttachments = {};
+    } else {
+      const perReqEntries = await Promise.all(
+        reqIds.map(async (reqId) => {
+          try {
+            const snap = await get(ref(db, `requestAttachments/${reqId}`));
+            return snap.exists() ? [reqId, snap.val()] : null;
+          } catch {
+            return null;
+          }
+        })
+      );
+      data.requestAttachments = Object.fromEntries(perReqEntries.filter(Boolean));
+    }
+  }
+
+  if (skippedCollections.length === primaryCollections.length) {
+    throw new Error(
+      "تعذر قراءة بيانات قاعدة البيانات (تحقق من صلاحيات الحساب ونشر database.rules.json في Firebase)."
+    );
+  }
+
   const counts = {};
   let totalRecords = 0;
 
@@ -52,7 +92,7 @@ export async function exportBackupJson() {
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 
-  return { filename, totalRecords, counts };
+  return { filename, totalRecords, counts, skippedCollections };
 }
 
 /**

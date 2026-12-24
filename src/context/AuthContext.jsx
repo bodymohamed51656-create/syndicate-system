@@ -41,12 +41,18 @@ export function mapAuthError(codeOrErr) {
   }
 }
 
+const VALID_ADMIN_ROLES = new Set(["super_admin", "reviewer", "committee_editor"]);
+
 async function resolveUserRoleAndProfile(firebaseUser) {
   const adminSnap = await get(ref(db, `admins/${firebaseUser.uid}`));
   if (adminSnap.exists()) {
     const adminVal = adminSnap.val();
     const isLegacyBool = adminVal === true;
-    const isRoleObj = adminVal && typeof adminVal === "object" && typeof adminVal.role === "string";
+    const isRoleObj =
+      adminVal &&
+      typeof adminVal === "object" &&
+      typeof adminVal.role === "string" &&
+      VALID_ADMIN_ROLES.has(adminVal.role);
 
     if (isLegacyBool || isRoleObj) {
       const adminRole = isLegacyBool ? "super_admin" : adminVal.role;
@@ -87,6 +93,7 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState("");
   const profileUnsubRef = useRef(null);
+  const registeringRef = useRef(false);
 
   const clearProfileListener = useCallback(() => {
     if (profileUnsubRef.current) {
@@ -152,6 +159,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
       if (!firebaseUser) {
+        if (registeringRef.current) return;
         clearProfileListener();
         setUser(null);
         setRole(null);
@@ -163,6 +171,7 @@ export function AuthProvider({ children }) {
         return;
       }
 
+      if (registeringRef.current) return;
       await loadRoleForUser(firebaseUser);
     });
 
@@ -204,38 +213,45 @@ export function AuthProvider({ children }) {
     const cleanName = fullName.trim();
     const formattedName = cleanName.startsWith("م/") ? cleanName : `م/ ${cleanName}`;
 
-    const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
-    const newEngineer = {
-      id: cred.user.uid,
-      syndicateId: syndicateId.trim(),
-      fullName: formattedName,
-      division,
-      branch,
-      gradYear: Number(gradYear),
-      phone: phone.trim(),
-      email: cleanEmail,
-      subscriptionStatus: "due",
-      subscriptionExpiry: "—",
-      cardCertCode: "",
-      createdAt: new Date().toISOString(),
-    };
-
+    registeringRef.current = true;
     try {
-      await updateProfile(cred.user, { displayName: formattedName });
-      await set(ref(db, `engineers/${cred.user.uid}`), newEngineer);
-    } catch (writeErr) {
-      await deleteUser(cred.user).catch(() => {});
-      throw writeErr;
-    }
+      const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+      const newEngineer = {
+        id: cred.user.uid,
+        syndicateId: syndicateId.trim(),
+        fullName: formattedName,
+        division,
+        branch,
+        gradYear: Number(gradYear),
+        phone: phone.trim(),
+        email: cleanEmail,
+        subscriptionStatus: "due",
+        subscriptionExpiry: "—",
+        verifiedBySyndicate: false,
+        cardCertCode: "",
+        createdAt: new Date().toISOString(),
+      };
 
-    setUser(cred.user);
-    setRole("engineer");
-    setAdminRole(null);
-    setAllowedCommittees(null);
-    setProfile(newEngineer);
-    setAuthError("");
-    attachEngineerProfileListener(cred.user.uid);
-    return newEngineer;
+      try {
+        await updateProfile(cred.user, { displayName: formattedName });
+        await set(ref(db, `engineers/${cred.user.uid}`), newEngineer);
+      } catch (writeErr) {
+        await deleteUser(cred.user).catch(() => {});
+        throw writeErr;
+      }
+
+      setUser(cred.user);
+      setRole("engineer");
+      setAdminRole(null);
+      setAllowedCommittees(null);
+      setProfile(newEngineer);
+      setAuthError("");
+      setLoading(false);
+      attachEngineerProfileListener(cred.user.uid);
+      return newEngineer;
+    } finally {
+      registeringRef.current = false;
+    }
   };
 
   const resetPassword = async (email) => {

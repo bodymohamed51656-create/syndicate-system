@@ -1,15 +1,6 @@
 import { useEffect, useState } from "react";
-import {
-  AlertTriangle,
-  Bell,
-  Calendar,
-  CheckCircle2,
-  Loader2,
-  Send,
-  Trash2,
-  Users,
-} from "lucide-react";
 import AppShell from "../components/AppShell";
+import FeedbackBanner from "../components/ui/FeedbackBanner";
 import { useAuth } from "../context/AuthContext";
 import { recordSystemAuditSafe } from "../services/auditService";
 import { subscribeEngineersList } from "../services/engineersService";
@@ -26,6 +17,9 @@ const TYPE_OPTIONS = [
   { value: "request", label: "تحديث خدمات وطلبات" },
   { value: "info", label: "إشعار عام" },
 ];
+
+const INPUT_CLS =
+  "w-full rounded-md border border-outline-variant bg-surface px-3 py-2 font-body text-body-md text-on-surface outline-none transition-colors duration-state-change focus:border-primary focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20";
 
 const todayIso = todayCairoIso;
 
@@ -126,41 +120,33 @@ export default function AdminNotifications() {
       title="إدارة الإشعارات والتنبيهات"
       subtitle="إرسال تنبيهات فورية لجميع المهندسين أو لمهندس محدد"
     >
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid gap-gutter-lg font-body text-on-surface lg:grid-cols-12">
         <section className="lg:col-span-5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <h2 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
-              <Bell className="h-4 w-4 text-blue-700" aria-hidden="true" />
-              إرسال إشعار جديد
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm">
+            <h2 className="flex items-center gap-gutter-xs font-headline text-title-md text-on-surface">
+              <span className="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">
+                notifications_active
+              </span>
+              <span>إرسال إشعار جديد</span>
             </h2>
 
-            {feedback.text && (
-              <div
-                className={`mt-4 flex items-start gap-2 rounded-xl border p-3 text-xs font-bold ${
-                  feedback.type === "error"
-                    ? "border-rose-200 bg-rose-50 text-rose-800"
-                    : "border-emerald-200 bg-emerald-50 text-emerald-800"
-                }`}
-              >
-                {feedback.type === "error" ? (
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                ) : (
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                )}
-                <span>{feedback.text}</span>
-              </div>
-            )}
+            <FeedbackBanner
+              type={feedback.type || "info"}
+              message={feedback.text}
+              onDismiss={() => setFeedback({ type: "", text: "" })}
+              className="mt-gutter-md"
+            />
 
-            <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
+            <form onSubmit={handleSubmit} className="mt-gutter-md flex flex-col gap-gutter-sm">
               <div>
-                <label htmlFor="notif-target" className="mb-1 block text-xs font-bold text-slate-700">
+                <label htmlFor="notif-target" className="mb-1 block font-label text-label-md text-on-surface">
                   المستهدف
                 </label>
                 <select
                   id="notif-target"
                   value={form.target}
                   onChange={(e) => setForm((f) => ({ ...f, target: e.target.value }))}
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-bold outline-none focus:border-blue-600 focus:bg-white"
+                  className={INPUT_CLS}
                 >
                   <option value="all">جميع المهندسين (إشعار عام)</option>
                   {engineers.map((eng) => (
@@ -171,16 +157,16 @@ export default function AdminNotifications() {
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-gutter-sm">
                 <div>
-                  <label htmlFor="notif-type" className="mb-1 block text-xs font-bold text-slate-700">
+                  <label htmlFor="notif-type" className="mb-1 block font-label text-label-md text-on-surface">
                     نوع التنبيه
                   </label>
                   <select
                     id="notif-type"
                     value={form.type}
                     onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-2.5 py-2 text-xs font-bold outline-none focus:border-blue-600 focus:bg-white"
+                    className={INPUT_CLS}
                   >
                     {TYPE_OPTIONS.map((t) => (
                       <option key={t.value} value={t.value}>
@@ -191,7 +177,7 @@ export default function AdminNotifications() {
                 </div>
 
                 <div>
-                  <label htmlFor="notif-exp" className="mb-1 block text-xs font-bold text-slate-700">
+                  <label htmlFor="notif-exp" className="mb-1 block font-label text-label-md text-on-surface">
                     ينتهي في (اختياري)
                   </label>
                   <input
@@ -199,13 +185,13 @@ export default function AdminNotifications() {
                     type="date"
                     value={form.expiresAt}
                     onChange={(e) => setForm((f) => ({ ...f, expiresAt: e.target.value }))}
-                    className="tabular-nums w-full rounded-lg border border-slate-200 bg-slate-50/50 px-2.5 py-2 text-xs font-bold outline-none focus:border-blue-600 focus:bg-white"
+                    className={`${INPUT_CLS} tabular-nums`}
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="notif-title" className="mb-1 block text-xs font-bold text-slate-700">
+                <label htmlFor="notif-title" className="mb-1 block font-label text-label-md text-on-surface">
                   عنوان الإشعار
                 </label>
                 <input
@@ -215,12 +201,12 @@ export default function AdminNotifications() {
                   value={form.title}
                   onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                   placeholder="مثال: موعد مسابقة رواد الهندسة الرقمية"
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm font-semibold outline-none focus:border-blue-600 focus:bg-white"
+                  className={INPUT_CLS}
                 />
               </div>
 
               <div>
-                <label htmlFor="notif-body" className="mb-1 block text-xs font-bold text-slate-700">
+                <label htmlFor="notif-body" className="mb-1 block font-label text-label-md text-on-surface">
                   نص التنبيه
                 </label>
                 <textarea
@@ -230,41 +216,49 @@ export default function AdminNotifications() {
                   value={form.body}
                   onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))}
                   placeholder="اكتب الرسالة المختصرة التي ستظهر في جرس الإشعارات..."
-                  className="w-full resize-none rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-medium outline-none focus:border-blue-600 focus:bg-white"
+                  className={`${INPUT_CLS} resize-none`}
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={saving}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-extrabold text-white hover:bg-blue-800 disabled:opacity-60"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-gutter-xs rounded-md bg-primary px-gutter-lg font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container disabled:opacity-60"
               >
-                {saving ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Send className="h-4 w-4" aria-hidden="true" />
-                )}
-                إرسال الإشعار
+                <span
+                  className={`material-symbols-outlined text-title-md ${
+                    saving ? "animate-spin" : "-scale-x-100"
+                  }`}
+                  aria-hidden="true"
+                >
+                  {saving ? "progress_activity" : "send"}
+                </span>
+                <span>إرسال الإشعار</span>
               </button>
             </form>
           </div>
         </section>
 
         <section className="lg:col-span-7">
-          <h2 className="mb-3 text-sm font-extrabold text-slate-900">
+          <h2 className="mb-gutter-sm font-headline text-title-lg text-on-surface">
             الإشعارات المرسلة ({items.length})
           </h2>
 
           {loading ? (
-            <div className="flex justify-center rounded-2xl border border-slate-200 bg-white py-16">
-              <Loader2 className="h-6 w-6 animate-spin text-blue-700" aria-hidden="true" />
+            <div className="flex justify-center rounded-xl border border-outline-variant bg-surface-container-lowest py-16 shadow-sm">
+              <span
+                className="material-symbols-outlined animate-spin text-headline-md text-primary"
+                aria-hidden="true"
+              >
+                progress_activity
+              </span>
             </div>
           ) : items.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-xs font-semibold text-slate-500">
+            <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center font-label text-label-md text-on-surface-variant shadow-sm">
               لم يتم إرسال أي إشعارات بعد.
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="flex flex-col gap-gutter-sm">
               {items.map((item) => {
                 const isExpired = Boolean(item.expiresAt && item.expiresAt < today);
                 const targetLabel =
@@ -275,19 +269,21 @@ export default function AdminNotifications() {
                 return (
                   <article
                     key={item.id}
-                    className="rounded-2xl border border-slate-200 bg-white p-4"
+                    className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-md shadow-sm"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
-                          <Users className="h-3 w-3" aria-hidden="true" />
-                          {targetLabel}
+                        <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary-tint px-2.5 py-0.5 font-label text-label-sm text-on-primary-tint">
+                          <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
+                            groups
+                          </span>
+                          <span>{targetLabel}</span>
                         </span>
-                        <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                        <span className="rounded-md border border-outline-variant bg-surface-container-low px-2 py-0.5 font-label text-label-sm text-on-surface-variant">
                           {TYPE_OPTIONS.find((t) => t.value === item.type)?.label || "تنبيه"}
                         </span>
                         {isExpired && (
-                          <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                          <span className="rounded-full border border-error/35 bg-error-container px-2.5 py-0.5 font-label text-label-sm text-on-error-container">
                             منتهي الصلاحية
                           </span>
                         )}
@@ -298,14 +294,14 @@ export default function AdminNotifications() {
                           <button
                             type="button"
                             onClick={() => handleDelete(item.id)}
-                            className="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white"
+                            className="inline-flex min-h-8 items-center rounded-md bg-error px-gutter-sm font-label text-label-sm text-on-error"
                           >
                             تأكيد
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-bold text-slate-600"
+                            className="inline-flex min-h-8 items-center rounded-md border border-outline-variant px-gutter-sm font-label text-label-sm text-on-surface-variant"
                           >
                             إلغاء
                           </button>
@@ -315,20 +311,28 @@ export default function AdminNotifications() {
                           type="button"
                           onClick={() => setConfirmDeleteId(item.id)}
                           aria-label="حذف الإشعار"
-                          className="rounded-lg border border-rose-200 bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-100"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-error/35 bg-error-container text-on-error-container transition-opacity hover:opacity-90"
                         >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                            delete
+                          </span>
                         </button>
                       )}
                     </div>
 
-                    <h3 className="mt-2 text-sm font-extrabold text-slate-900">{item.title}</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-600">{item.body}</p>
-                    <div className="tabular-nums mt-2 flex flex-wrap gap-3 text-[11px] font-semibold text-slate-500">
+                    <h3 className="mt-gutter-sm font-headline text-title-md text-on-surface">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1 font-body text-body-md leading-relaxed text-on-surface-variant">
+                      {item.body}
+                    </p>
+                    <div className="tabular-nums mt-gutter-sm flex flex-wrap gap-gutter-md font-label text-label-sm text-outline">
                       <span>أُرسل: {(item.createdAt || "").slice(0, 10)}</span>
                       {item.expiresAt && (
                         <span className="inline-flex items-center gap-1">
-                          <Calendar className="h-3 w-3" aria-hidden="true" />
+                          <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
+                            calendar_today
+                          </span>
                           ينتهي: {item.expiresAt}
                         </span>
                       )}

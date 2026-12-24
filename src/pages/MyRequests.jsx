@@ -1,22 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import {
-  AlertTriangle,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  ExternalLink,
-  FilePlus2,
-  FolderKanban,
-  Loader2,
-  Pencil,
-  QrCode,
-  Ticket,
-  Trash2,
-  X,
-} from "lucide-react";
 import AppShell from "../components/AppShell";
 import RequestStepper from "../components/RequestStepper";
+import FeedbackBanner from "../components/ui/FeedbackBanner";
+import ModalDialog from "../components/ui/ModalDialog";
 import { useAuth } from "../context/AuthContext";
 import {
   REQUEST_STATUS_META,
@@ -162,40 +149,24 @@ export default function MyRequests() {
       headerAction={
         <Link
           to="/engineer/new"
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-700 px-3 text-xs font-extrabold text-white hover:bg-blue-800"
+          className="inline-flex min-h-10 items-center gap-gutter-xs rounded-md bg-primary px-gutter-md font-label text-label-md text-on-primary transition-colors duration-state-change hover:bg-primary-container"
         >
-          <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+            post_add
+          </span>
           <span className="hidden sm:inline">طلب جديد</span>
         </Link>
       }
     >
-      <div className="space-y-5">
-        {feedback.text && (
-          <div
-            className={`flex items-start gap-2 rounded-xl border p-3 text-xs font-bold ${
-              feedback.type === "error"
-                ? "border-rose-200 bg-rose-50 text-rose-800"
-                : "border-emerald-200 bg-emerald-50 text-emerald-800"
-            }`}
-          >
-            {feedback.type === "error" ? (
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            ) : (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            )}
-            <span className="flex-1">{feedback.text}</span>
-            <button
-              type="button"
-              onClick={() => setFeedback({ type: "", text: "" })}
-              aria-label="إغلاق التنبيه"
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        )}
+      <div className="flex flex-col gap-gutter-md font-body text-on-surface">
+        <FeedbackBanner
+          type={feedback.type || "info"}
+          message={feedback.text}
+          onDismiss={() => setFeedback({ type: "", text: "" })}
+        />
 
         {/* Filters */}
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1.5 rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-sm shadow-sm">
           {[
             { value: "all", label: `الكل (${requests.length})` },
             { value: "active", label: "قيد المتابعة" },
@@ -206,10 +177,10 @@ export default function MyRequests() {
               key={item.value}
               type="button"
               onClick={() => setFilter(item.value)}
-              className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+              className={`rounded-md border px-gutter-md py-1.5 font-label text-label-md transition-colors duration-state-change ${
                 filter === item.value
-                  ? "border-blue-600 bg-blue-50 text-blue-700"
-                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  ? "border-primary bg-primary-tint text-on-primary-tint"
+                  : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
               }`}
             >
               {item.label}
@@ -219,24 +190,35 @@ export default function MyRequests() {
 
         {/* List */}
         {loading ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-20 text-slate-500">
-            <Loader2 className="h-6 w-6 animate-spin text-blue-700" aria-hidden="true" />
-            <p className="mt-2 text-xs font-semibold">جاري تحميل طلباتك...</p>
+          <div className="flex flex-col items-center justify-center gap-gutter-sm rounded-xl border border-outline-variant bg-surface-container-lowest py-20 text-on-surface-variant shadow-sm">
+            <span
+              className="material-symbols-outlined animate-spin text-headline-md text-primary"
+              aria-hidden="true"
+            >
+              progress_activity
+            </span>
+            <p className="font-label text-label-md">جارٍ تحميل طلباتك...</p>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
-            <FolderKanban className="mx-auto h-9 w-9 text-slate-400" aria-hidden="true" />
-            <p className="mt-3 text-sm font-bold text-slate-800">لا توجد طلبات في هذا التصنيف</p>
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center shadow-sm">
+            <span className="material-symbols-outlined text-headline-lg text-outline" aria-hidden="true">
+              assignment
+            </span>
+            <p className="mt-gutter-sm font-headline text-title-md text-on-surface">
+              لا توجد طلبات في هذا التصنيف
+            </p>
             <Link
               to="/engineer/new"
-              className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-xs font-extrabold text-white hover:bg-blue-800"
+              className="mt-gutter-md inline-flex min-h-10 items-center gap-gutter-xs rounded-md bg-primary px-gutter-lg font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container"
             >
-              <FilePlus2 className="h-3.5 w-3.5" aria-hidden="true" />
-              تقديم طلب جديد
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                post_add
+              </span>
+              <span>تقديم طلب جديد</span>
             </Link>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="flex flex-col gap-gutter-md">
             {filtered.map((req) => {
               const st = REQUEST_STATUS_META[req.status] || REQUEST_STATUS_META.pending_review;
               const activeSlot = slotByRequestId[req.id];
@@ -244,22 +226,24 @@ export default function MyRequests() {
               return (
                 <article
                   key={req.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-5"
+                  className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="flex flex-wrap items-start justify-between gap-gutter-sm">
                     <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="tabular-nums rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-700">
+                      <div className="flex flex-wrap items-center gap-gutter-xs">
+                        <span className="tabular-nums rounded border border-outline-variant bg-surface-container-low px-2 py-0.5 font-mono text-label-sm font-bold text-on-surface">
                           {req.referenceCode || req.id.slice(-6).toUpperCase()}
                         </span>
-                        <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${st.cls}`}>
+                        <span
+                          className={`rounded-full border px-2.5 py-0.5 font-label text-label-sm ${st.cls}`}
+                        >
                           {st.label}
                         </span>
                       </div>
-                      <h2 className="mt-2 text-base font-extrabold text-slate-900">
+                      <h2 className="mt-gutter-sm font-headline text-title-lg text-on-surface">
                         {req.serviceTitle}
                       </h2>
-                      <p className="tabular-nums mt-0.5 text-[11px] font-semibold text-slate-500">
+                      <p className="tabular-nums mt-0.5 font-label text-label-sm text-on-surface-variant">
                         الرسوم: {req.fee > 0 ? `${req.fee} جنيه` : "مجانية"} — آخر تحديث:{" "}
                         {(req.updatedAt || req.createdAt || "").slice(0, 10)}
                       </p>
@@ -267,44 +251,49 @@ export default function MyRequests() {
                   </div>
 
                   {/* Stepper */}
-                  <div className="mt-4">
+                  <div className="mt-gutter-md">
                     <RequestStepper status={req.status} />
                   </div>
 
                   {/* Admin Feedback Note */}
                   {req.adminNote && (
                     <div
-                      className={`mt-3 rounded-xl border p-3 text-xs leading-relaxed ${
+                      className={`mt-gutter-md rounded-lg border p-gutter-md font-body text-body-md leading-relaxed ${
                         req.status === "rejected"
-                          ? "border-rose-200 bg-rose-50 text-rose-900"
+                          ? "border-error/35 bg-error-container text-on-error-container"
                           : req.status === "needs_info"
-                          ? "border-amber-200 bg-amber-50 text-amber-900"
-                          : "border-blue-100 bg-blue-50 text-blue-900"
+                          ? "border-tertiary/35 bg-tertiary-container text-on-tertiary-container"
+                          : "border-primary/25 bg-primary-tint text-on-primary-tint"
                       }`}
                     >
-                      <span className="font-extrabold">ملاحظة النقابة: </span>
+                      <span className="font-title font-bold">ملاحظة النقابة: </span>
                       {req.adminNote}
                     </div>
                   )}
 
                   {/* Booked Treasury Slot Card */}
                   {activeSlot && req.status !== "issued" && (
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 text-xs">
-                      <div className="flex items-center gap-2.5">
-                        <Ticket className="h-5 w-5 shrink-0 text-indigo-700" aria-hidden="true" />
+                    <div className="mt-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm rounded-lg border border-primary/25 bg-primary-tint/70 p-gutter-md">
+                      <div className="flex items-center gap-gutter-sm">
+                        <span
+                          className="material-symbols-outlined shrink-0 text-headline-sm text-primary"
+                          aria-hidden="true"
+                        >
+                          confirmation_number
+                        </span>
                         <div>
-                          <p className="font-extrabold text-indigo-900">
+                          <p className="font-title text-label-lg text-on-primary-tint">
                             موعد الخزينة محجوز — كود الدور:{" "}
                             <span dir="ltr" className="font-mono">
                               {activeSlot.ticketCode}
                             </span>
                           </p>
-                          <p className="tabular-nums text-[11px] font-semibold text-indigo-800">
+                          <p className="tabular-nums font-label text-label-sm text-on-surface-variant">
                             {activeSlot.date} — {activeSlot.timeSlot}
                           </p>
                         </div>
                       </div>
-                      <span className="rounded-full border border-indigo-200 bg-white px-2.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                      <span className="rounded-full border border-primary/25 bg-surface-container-lowest px-2.5 py-0.5 font-label text-label-sm text-primary">
                         {activeSlot.status === "paid" ? "تم السداد" : "بانتظار الحضور"}
                       </span>
                     </div>
@@ -312,14 +301,19 @@ export default function MyRequests() {
 
                   {/* Issued Certificate Card */}
                   {req.status === "issued" && req.certCode && (
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs">
-                      <div className="flex items-center gap-2.5">
-                        <QrCode className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+                    <div className="mt-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm rounded-lg border border-secondary/30 bg-secondary-container/60 p-gutter-md">
+                      <div className="flex items-center gap-gutter-sm">
+                        <span
+                          className="material-symbols-outlined shrink-0 text-headline-sm text-secondary"
+                          aria-hidden="true"
+                        >
+                          qr_code_2
+                        </span>
                         <div>
-                          <p className="font-extrabold text-emerald-900">
+                          <p className="font-title text-label-lg text-on-secondary-container">
                             صدرت الوثيقة الموثقة برمز QR
                           </p>
-                          <p className="tabular-nums font-mono text-[11px] font-bold text-emerald-800">
+                          <p className="tabular-nums font-mono text-label-sm font-bold text-on-secondary-container">
                             كود التحقق: {req.certCode}
                             {req.receiptNumber ? ` — إيصال: ${req.receiptNumber}` : ""}
                           </p>
@@ -327,39 +321,43 @@ export default function MyRequests() {
                       </div>
                       <Link
                         to={`/verify/${encodeURIComponent(req.certCode)}`}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800"
+                        className="inline-flex min-h-9 items-center gap-gutter-xs rounded-md bg-secondary px-gutter-md font-label text-label-md text-on-secondary transition-opacity hover:opacity-95"
                       >
-                        فتح الشهادة والتحقق
-                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>فتح الشهادة والتحقق</span>
+                        <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                          open_in_new
+                        </span>
                       </Link>
                     </div>
                   )}
 
                   {/* Contextual Actions */}
-                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                  <div className="mt-gutter-md flex flex-wrap items-center gap-gutter-xs border-t border-outline-variant/60 pt-gutter-sm">
                     {req.status === "draft" && (
                       <>
                         <button
                           type="button"
                           onClick={() => navigate(`/engineer/new?draft=${req.id}`)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-800"
+                          className="inline-flex min-h-9 items-center gap-1 rounded-md bg-primary px-gutter-md font-label text-label-md text-on-primary transition-colors duration-state-change hover:bg-primary-container"
                         >
-                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                          استكمال المسودة
+                          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                            edit
+                          </span>
+                          <span>استكمال المسودة</span>
                         </button>
                         {confirmDeleteId === req.id ? (
                           <div className="flex items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => handleDeleteDraft(req.id)}
-                              className="rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-bold text-white"
+                              className="inline-flex min-h-9 items-center rounded-md bg-error px-gutter-sm font-label text-label-md text-on-error"
                             >
                               تأكيد الحذف
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-600"
+                              className="inline-flex min-h-9 items-center rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-sm font-label text-label-md text-on-surface-variant hover:bg-surface-container-low"
                             >
                               إلغاء
                             </button>
@@ -368,10 +366,12 @@ export default function MyRequests() {
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(req.id)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                            className="inline-flex min-h-9 items-center gap-1 rounded-md border border-error/35 bg-error-container px-gutter-md font-label text-label-md text-on-error-container transition-opacity hover:opacity-90"
                           >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            حذف المسودة
+                            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                              delete
+                            </span>
+                            <span>حذف المسودة</span>
                           </button>
                         )}
                       </>
@@ -381,10 +381,12 @@ export default function MyRequests() {
                       <button
                         type="button"
                         onClick={() => navigate(`/engineer/new?edit=${req.id}`)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700"
+                        className="inline-flex min-h-9 items-center gap-1 rounded-md bg-tertiary px-gutter-md font-label text-label-md text-on-tertiary transition-opacity hover:opacity-95"
                       >
-                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                        تعديل وإعادة الإرسال
+                        <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                          edit_note
+                        </span>
+                        <span>تعديل وإعادة الإرسال</span>
                       </button>
                     )}
 
@@ -395,16 +397,20 @@ export default function MyRequests() {
                           setBookingReq(req);
                           setBookingForm({ date: todayIso(), timeSlot: TREASURY_PERIODS[0] });
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-700 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-800"
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-primary px-gutter-md font-label text-label-md text-on-primary transition-colors duration-state-change hover:bg-primary-container"
                       >
-                        <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                        حجز موعد الخزينة واستلام رقم دور
+                        <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                          calendar_month
+                        </span>
+                        <span>حجز موعد الخزينة واستلام رقم دور</span>
                       </button>
                     )}
 
-                    <span className="tabular-nums mr-auto inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400">
-                      <Clock className="h-3 w-3" aria-hidden="true" />
-                      {req.auditLog?.length || 0} إجراء مسجل
+                    <span className="tabular-nums mr-auto inline-flex items-center gap-1 font-label text-label-sm text-outline">
+                      <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
+                        history
+                      </span>
+                      <span>{req.auditLog?.length || 0} إجراء مسجل</span>
                     </span>
                   </div>
                 </article>
@@ -415,87 +421,75 @@ export default function MyRequests() {
       </div>
 
       {/* Treasury Booking Modal */}
-      {bookingReq && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
-          onClick={() => setBookingReq(null)}
-        >
-          <div
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
-              <div>
-                <h2 className="text-base font-extrabold text-slate-900">حجز موعد الخزينة</h2>
-                <p className="mt-0.5 text-xs text-slate-600">{bookingReq.serviceTitle}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setBookingReq(null)}
-                aria-label="إغلاق نافذة الحجز"
-                className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
+      <ModalDialog
+        open={Boolean(bookingReq)}
+        onClose={() => !bookingBusy && setBookingReq(null)}
+        title="حجز موعد الخزينة"
+        subtitle={bookingReq?.serviceTitle || ""}
+        size="md"
+      >
+        {bookingReq && (
+          <form onSubmit={handleBookSlot} className="flex flex-col gap-gutter-md font-body">
+            <div className="rounded-lg border border-outline-variant bg-surface-container-low p-gutter-md">
+              <p className="font-label text-label-md text-on-surface-variant">
+                قيمة الرسوم المقررة عند السداد:
+              </p>
+              <p className="tabular-nums mt-0.5 font-headline text-headline-sm text-primary">
+                {bookingReq.fee} جنيه
+              </p>
             </div>
 
-            <form onSubmit={handleBookSlot} className="mt-4 space-y-3.5">
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
-                <p className="font-semibold text-slate-600">قيمة الرسوم المقررة عند السداد:</p>
-                <p className="tabular-nums mt-0.5 text-lg font-extrabold text-slate-900">
-                  {bookingReq.fee} جنيه
-                </p>
-              </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="book-date" className="font-label text-label-lg text-on-surface">
+                التاريخ المناسب
+              </label>
+              <input
+                id="book-date"
+                type="date"
+                required
+                min={todayIso()}
+                value={bookingForm.date}
+                onChange={(e) => setBookingForm((f) => ({ ...f, date: e.target.value }))}
+                className="tabular-nums w-full rounded-md border border-outline-variant bg-surface px-3 py-2 font-body text-body-md text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
 
-              <div>
-                <label htmlFor="book-date" className="mb-1 block text-xs font-bold text-slate-700">
-                  التاريخ المناسب
-                </label>
-                <input
-                  id="book-date"
-                  type="date"
-                  required
-                  min={todayIso()}
-                  value={bookingForm.date}
-                  onChange={(e) => setBookingForm((f) => ({ ...f, date: e.target.value }))}
-                  className="tabular-nums w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm font-bold outline-none focus:border-blue-600 focus:bg-white"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="book-slot" className="mb-1 block text-xs font-bold text-slate-700">
-                  الفترة الزمنية
-                </label>
-                <select
-                  id="book-slot"
-                  value={bookingForm.timeSlot}
-                  onChange={(e) => setBookingForm((f) => ({ ...f, timeSlot: e.target.value }))}
-                  className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-bold outline-none focus:border-blue-600 focus:bg-white"
-                >
-                  {TREASURY_PERIODS.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <button
-                type="submit"
-                disabled={bookingBusy}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-700 px-4 py-2.5 text-sm font-extrabold text-white hover:bg-indigo-800 disabled:opacity-60"
+            <div className="flex flex-col gap-1">
+              <label htmlFor="book-slot" className="font-label text-label-lg text-on-surface">
+                الفترة الزمنية
+              </label>
+              <select
+                id="book-slot"
+                value={bookingForm.timeSlot}
+                onChange={(e) => setBookingForm((f) => ({ ...f, timeSlot: e.target.value }))}
+                className="w-full rounded-md border border-outline-variant bg-surface px-3 py-2 font-label text-label-md text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               >
-                {bookingBusy ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Ticket className="h-4 w-4" aria-hidden="true" />
-                )}
-                تأكيد الحجز وإصدار كود الدور
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
+                {TREASURY_PERIODS.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="submit"
+              disabled={bookingBusy}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-gutter-xs rounded-md bg-primary px-gutter-lg font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container disabled:opacity-60"
+            >
+              <span
+                className={`material-symbols-outlined text-title-md ${
+                  bookingBusy ? "animate-spin" : ""
+                }`}
+                aria-hidden="true"
+              >
+                {bookingBusy ? "progress_activity" : "confirmation_number"}
+              </span>
+              <span>تأكيد الحجز وإصدار كود الدور</span>
+            </button>
+          </form>
+        )}
+      </ModalDialog>
     </AppShell>
   );
 }

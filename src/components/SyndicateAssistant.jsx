@@ -10,8 +10,22 @@ import { detectSensitivePii } from "../utils/piiGuard";
 
 const SCOPES = [
   {
+    id: "engineering",
+    label: "الهندسة والأقسام والتخصصات",
+    icon: "engineering",
+    quickPrompts: [
+      "ما الفرق بين تخصصات الهندسة المدنية والمعمارية؟",
+      "ما أهم المهارات والبرامج لمهندس الكهرباء أو الميكانيكا؟",
+      "كيف أبدأ مساري المهني في البرمجة أو الـ BIM؟",
+    ],
+    links: [
+      { tag: "المكتبة", title: "المكتبة والأكواد الهندسية", to: "/engineer/library", icon: "arrow_back" },
+      { tag: "الرواتب", title: "دليل الرواتب المهنية", to: "/engineer/salaries", icon: "arrow_back" },
+    ],
+  },
+  {
     id: "services",
-    label: "استفسارات النقابة واللجان",
+    label: "خدمات النقابة واللجان",
     icon: "groups",
     quickPrompts: [
       "ما الأوراق المطلوبة لتجديد الاشتراك؟",
@@ -24,17 +38,31 @@ const SCOPES = [
     ],
   },
   {
+    id: "offers",
+    label: "العروض والرحلات والوظائف",
+    icon: "local_offer",
+    quickPrompts: [
+      "ما العروض والخصومات المتاحة حالياً للمهندسين؟",
+      "هل توجد رحلات أو فعاليات معلنة من النقابة؟",
+      "ما الوظائف وفرص التدريب المتاحة حالياً؟",
+    ],
+    links: [
+      { tag: "العروض", title: "العروض والخصومات", to: "/engineer/offers", icon: "arrow_back" },
+      { tag: "الأخبار", title: "الأخبار والرحلات", to: "/engineer/news", icon: "arrow_back" },
+    ],
+  },
+  {
     id: "library",
     label: "المكتبة والأكواد الهندسية",
     icon: "menu_book",
     quickPrompts: [
-      "هل تتوفر خدمات للأكواد الهندسية في البوابة؟",
+      "ما أبرز الأكواد المصرية في الهندسة المدنية؟",
+      "اشرح لي أساسيات استخدام نمذجة معلومات البناء BIM",
       "كيف أتحقق من الشهادة برمز QR؟",
-      "كيف أقدّم استفساراً للجنة المختصة؟",
     ],
     links: [
-      { tag: "البوابة", title: "تقديم طلب أو استعلام", to: "/engineer/new", icon: "arrow_back" },
-      { tag: "اللجان", title: "الأخبار والفعاليات", to: "/engineer/news", icon: "arrow_back" },
+      { tag: "المكتبة", title: "المكتبة الهندسية الرقمية", to: "/engineer/library", icon: "arrow_back" },
+      { tag: "الفرص", title: "الوظائف والتدريب", to: "/engineer/opportunities", icon: "arrow_back" },
     ],
   },
   {
@@ -42,27 +70,13 @@ const SCOPES = [
     label: "الخدمات التعليمية للأبناء",
     icon: "school",
     quickPrompts: [
-      "ما الفعاليات والخدمات التعليمية المتاحة حالياً؟",
+      "ما الخدمات التعليمية المتاحة لأبناء المهندسين؟",
+      "كيف أستخدم الاختبارات التدريبية الذكية؟",
       "كيف أرسل مقترحاً للجنة التعليمية؟",
-      "أين أتابع أخبار الدورات والأنشطة؟",
     ],
     links: [
-      { tag: "المجتمع", title: "الأخبار والفعاليات", to: "/engineer/news", icon: "arrow_back" },
+      { tag: "التعليم", title: "الخدمات التعليمية", to: "/engineer/education", icon: "arrow_back" },
       { tag: "التواصل", title: "الشكاوى والمقترحات", to: "/engineer/complaints", icon: "arrow_back" },
-    ],
-  },
-  {
-    id: "offers",
-    label: "العروض والوظائف",
-    icon: "local_offer",
-    quickPrompts: [
-      "ما خطوات الاستفادة من عروض النقابة؟",
-      "هل يلزم كارنيه سارٍ للاستفادة من الخصومات؟",
-      "كيف أتصفح الوظائف والتدريب الهندسي؟",
-    ],
-    links: [
-      { tag: "دليل العروض", title: "العروض والخصومات", to: "/engineer/offers", icon: "arrow_back" },
-      { tag: "الفرص", title: "الوظائف والتدريب", to: "/engineer/opportunities", icon: "arrow_back" },
     ],
   },
 ];
@@ -71,7 +85,7 @@ const WELCOME_MESSAGE = {
   id: "welcome",
   role: "model",
   isStaticWelcome: true,
-  text: "أهلاً بك يا هندسة. يمكنني مساعدتك في الاستفسار عن خدمات النقابة، الأوراق المطلوبة، خطوات التقديم، العروض والوظائف، أو متابعة أخبار اللجان. بماذا أبدأ؟",
+  text: "أهلاً بك يا هندسة. يمكنك سؤالي عن أي موضوع هندسي عام (الأقسام والتخصصات الهندسية، البرامج، الأكواد، المسارات المهنية)، بجانب كل خدمات نقابة المهندسين بالبحيرة، الأوراق المطلوبة، العروض، الرحلات، الفعاليات، والوظائف. بماذا أبدأ؟",
 };
 
 const MAX_THREADS = 5;
@@ -292,7 +306,7 @@ export default function SyndicateAssistant() {
       {
         ...WELCOME_MESSAGE,
         id: `welcome-${newId}`,
-        text: "بدأت محادثة جديدة. اكتب استفسارك حول خدمات النقابة، الأوراق المطلوبة، العروض، أو الخدمات التعليمية.",
+        text: "بدأت محادثة جديدة. اسألني عن أي تخصص أو موضوع هندسي، أو عن خدمات النقابة والعروض والرحلات والوظائف.",
       },
     ]);
     setError("");
@@ -666,7 +680,7 @@ export default function SyndicateAssistant() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               aria-label="اكتب سؤالك للمساعد الذكي"
-              placeholder="اكتب استفسارك هنا (بدون بيانات شخصية)..."
+              placeholder="اسأل عن أي موضوع أو تخصص هندسي، أو عن خدمات وعروض ورحلات النقابة..."
               className="flex-1 min-w-0 border-0 bg-transparent text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:outline-none focus:ring-0 px-gutter-sm sm:px-gutter-md"
             />
             <button
