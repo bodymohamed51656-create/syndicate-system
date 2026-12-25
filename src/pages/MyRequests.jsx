@@ -221,7 +221,8 @@ export default function MyRequests() {
           <div className="flex flex-col gap-gutter-md">
             {filtered.map((req) => {
               const st = REQUEST_STATUS_META[req.status] || REQUEST_STATUS_META.pending_review;
-              const activeSlot = slotByRequestId[req.id];
+              const isFree = Number(req.fee || 0) <= 0;
+              const activeSlot = isFree ? null : slotByRequestId[req.id];
 
               return (
                 <article
@@ -244,7 +245,7 @@ export default function MyRequests() {
                         {req.serviceTitle}
                       </h2>
                       <p className="tabular-nums mt-0.5 font-label text-label-sm text-on-surface-variant">
-                        الرسوم: {req.fee > 0 ? `${req.fee} جنيه` : "مجانية"} — آخر تحديث:{" "}
+                        الرسوم: {isFree ? "مجانية (بدون خزينة)" : `${req.fee} جنيه`} — آخر تحديث:{" "}
                         {(req.updatedAt || req.createdAt || "").slice(0, 10)}
                       </p>
                     </div>
@@ -252,7 +253,7 @@ export default function MyRequests() {
 
                   {/* Stepper */}
                   <div className="mt-gutter-md">
-                    <RequestStepper status={req.status} />
+                    <RequestStepper status={req.status} isFree={isFree} />
                   </div>
 
                   {/* Admin Feedback Note */}
@@ -315,7 +316,7 @@ export default function MyRequests() {
                           </p>
                           <p className="tabular-nums font-mono text-label-sm font-bold text-on-secondary-container">
                             كود التحقق: {req.certCode}
-                            {req.receiptNumber ? ` — إيصال: ${req.receiptNumber}` : ""}
+                            {!isFree && req.receiptNumber ? ` — إيصال: ${req.receiptNumber}` : ""}
                           </p>
                         </div>
                       </div>
@@ -390,7 +391,7 @@ export default function MyRequests() {
                       </button>
                     )}
 
-                    {req.status === "awaiting_payment" && !activeSlot && (
+                    {!isFree && req.status === "awaiting_payment" && !activeSlot && (
                       <button
                         type="button"
                         onClick={() => {

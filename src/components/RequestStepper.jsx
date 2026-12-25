@@ -1,11 +1,17 @@
-const STEPS = [
+const PAID_STEPS = [
   { key: "submitted", label: "تم الإرسال", icon: "send" },
   { key: "review", label: "قيد المراجعة", icon: "schedule" },
   { key: "payment", label: "السداد / الخزينة", icon: "payments" },
   { key: "issued", label: "إصدار الوثيقة", icon: "verified" },
 ];
 
-export default function RequestStepper({ status }) {
+const FREE_STEPS = [
+  { key: "submitted", label: "تم الإرسال", icon: "send" },
+  { key: "review", label: "مراجعة الإدارة", icon: "schedule" },
+  { key: "issued", label: "موافقة واعتماد", icon: "verified" },
+];
+
+export default function RequestStepper({ status, isFree = false }) {
   if (status === "draft") {
     return (
       <div className="rounded-lg border border-dashed border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">
@@ -36,18 +42,28 @@ export default function RequestStepper({ status }) {
     );
   }
 
-  const activeIndex =
-    status === "pending_review"
+  const steps = isFree ? FREE_STEPS : PAID_STEPS;
+  const activeIndex = isFree
+    ? status === "pending_review"
       ? 1
-      : status === "awaiting_payment"
-      ? 2
       : status === "issued"
-      ? 3
-      : 0;
+      ? 2
+      : 0
+    : status === "pending_review"
+    ? 1
+    : status === "awaiting_payment"
+    ? 2
+    : status === "issued"
+    ? 3
+    : 0;
 
   return (
-    <div className="grid grid-cols-4 gap-1.5" role="list" aria-label="مراحل تنفيذ الطلب">
-      {STEPS.map((step, idx) => {
+    <div
+      className={`grid gap-1.5 ${isFree ? "grid-cols-3" : "grid-cols-4"}`}
+      role="list"
+      aria-label="مراحل تنفيذ الطلب"
+    >
+      {steps.map((step, idx) => {
         const done = idx < activeIndex || status === "issued";
         const current = idx === activeIndex && status !== "issued";
         return (
@@ -81,7 +97,7 @@ export default function RequestStepper({ status }) {
               </div>
               <div
                 className={`h-0.5 flex-1 ${
-                  idx === STEPS.length - 1
+                  idx === steps.length - 1
                     ? "bg-transparent"
                     : idx < activeIndex
                     ? "bg-primary"

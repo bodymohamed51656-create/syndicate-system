@@ -171,12 +171,13 @@ export async function verifyDocumentPreCheck({
   imageBase64,
   mimeType,
   expectedDocType = "مستند نقابي",
+  registeredName = "",
 }) {
   const headers = await getAuthHeaders();
   const res = await fetch("/api/verify-doc", {
     method: "POST",
     headers,
-    body: JSON.stringify({ imageBase64, mimeType, expectedDocType }),
+    body: JSON.stringify({ imageBase64, mimeType, expectedDocType, registeredName }),
   });
 
   const data = await res.json().catch(() => ({}));

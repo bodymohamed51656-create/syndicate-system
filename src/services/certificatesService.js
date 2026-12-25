@@ -48,6 +48,7 @@ export function buildCertificateRecord({
 export async function issueCertificateForFreeRequest({
   request,
   adminName = "مسؤول النقابة",
+  adminNote = "",
   activateSubscription = false,
   subscriptionExpiry = "",
 }) {
@@ -65,6 +66,7 @@ export async function issueCertificateForFreeRequest({
   const now = new Date().toISOString();
   const certCode = generateCertCode("BEH");
   const validUntil = subscriptionExpiry || oneYearFromNowCairoIso();
+  const trimmedNote = String(adminNote || "").trim();
   const cert = buildCertificateRecord({
     certCode,
     request,
@@ -78,18 +80,20 @@ export async function issueCertificateForFreeRequest({
     [`requests/${request.id}/status`]: "issued",
     [`requests/${request.id}/certCode`]: certCode,
     [`requests/${request.id}/receiptNumber`]: "مجاني",
+    [`requests/${request.id}/adminNote`]: trimmedNote,
     [`requests/${request.id}/issuedAt`]: now,
+    [`requests/${request.id}/reviewedAt`]: now,
     [`requests/${request.id}/updatedAt`]: now,
     [`requests/${request.id}/reviewedBy`]: adminName,
   };
 
   const logKey = `${Date.now()}_issued`;
   patch[`requests/${request.id}/auditLog/${logKey}`] = {
-    action: "اعتماد وإصدار الوثيقة الرقمية (خدمة مجانية)",
+    action: "موافقة واعتماد الطلب مباشرة (خدمة مجانية بدون خزينة)",
     status: "issued",
     by: adminName,
     role: "admin",
-    note: `كود الشهادة: ${certCode}`,
+    note: trimmedNote ? `${trimmedNote} — كود التوثيق: ${certCode}` : `كود التوثيق: ${certCode}`,
     at: now,
   };
 

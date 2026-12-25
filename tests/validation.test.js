@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   generateSecureDigits,
+  normalizeEgyptPhone,
+  normalizeSyndicateIdKey,
   sanitizeCertCode,
   toSafeAttachmentKey,
 } from "../src/utils/validation.js";
@@ -32,5 +34,14 @@ describe("validation helpers", () => {
     expect(toSafeAttachmentKey("صورة البطاقة.pdf", 0)).toBe("صورة_البطاقة_pdf_0");
     expect(toSafeAttachmentKey("doc[1]/a$b", 2)).toBe("doc_1_a_b_2");
     expect(toSafeAttachmentKey("", 1)).toBe("extra_1_1");
+  });
+
+  it("normalizes syndicate IDs and Egyptian phone numbers canonically", () => {
+    expect(normalizeSyndicateIdKey("  ٤٨١٢٠  ")).toBe("48120");
+    expect(normalizeSyndicateIdKey("eng-48120")).toBe("ENG-48120");
+    expect(normalizeSyndicateIdKey(" 12 34 ")).toBe("1234");
+    expect(normalizeEgyptPhone("+20 100-123-4567")).toBe("01001234567");
+    expect(normalizeEgyptPhone("00201209876543")).toBe("01209876543");
+    expect(normalizeEgyptPhone("٠١٥٥٥١٢٣٤٥٦")).toBe("01555123456");
   });
 });

@@ -30,6 +30,11 @@ const AI_REC_META = {
     cls: "border-primary/25 bg-primary-tint text-on-primary-tint",
     icon: "fact_check",
   },
+  reject: {
+    label: "فحص مبدئي: مرفوض — عدم تطابق الاسم",
+    cls: "border-error/45 bg-error-container text-on-error-container",
+    icon: "cancel",
+  },
 };
 
 export default function AdminRequests() {
@@ -235,18 +240,19 @@ export default function AdminRequests() {
       const { certCode } = await issueCertificateForFreeRequest({
         request: selected,
         adminName,
+        adminNote,
         activateSubscription: activateSub,
       });
 
       await notifySafe(
         selected.engineerId,
-        `صدرت وثيقتك الرقمية: ${selected.serviceTitle}`,
-        `كود التحقق: ${certCode} — يمكنك استعراضها من صفحة طلباتي.`,
+        `تمت الموافقة على طلبك: ${selected.serviceTitle}`,
+        `تم اعتماد الطلب المجاني مباشرة بدون خزينة — كود التوثيق: ${certCode}.`,
         "/engineer/requests"
       );
 
       await recordSystemAuditSafe({
-        action: "إصدار شهادة مجانية",
+        action: "اعتماد وموافقة فورية (خدمة مجانية)",
         entity: "certificate",
         entityId: certCode,
         summary: `${selected.serviceTitle} — ${selected.engineerName} (${certCode})`,
@@ -256,7 +262,7 @@ export default function AdminRequests() {
 
       setFeedback({
         type: "success",
-        text: `تم إصدار الوثيقة المجانية بنجاح — كود التحقق: ${certCode}`,
+        text: `تمت الموافقة واعتماد الطلب المجاني مباشرة بدون خزينة — كود التوثيق: ${certCode}`,
       });
     } catch (err) {
       setFeedback({ type: "error", text: `تعذر إصدار الشهادة: ${err.message}` });
@@ -647,9 +653,9 @@ export default function AdminRequests() {
                           className="inline-flex min-h-10 items-center gap-gutter-xs rounded-md bg-secondary px-gutter-md font-label text-label-lg text-on-secondary transition-opacity hover:opacity-95 disabled:opacity-60"
                         >
                           <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                            qr_code_2
+                            verified
                           </span>
-                          <span>اعتماد وإصدار الشهادة فوراً</span>
+                          <span>موافقة واعتماد الطلب فوراً (بدون خزينة)</span>
                         </button>
                       )}
 

@@ -11,6 +11,7 @@ import {
   subscribeAllCertificates,
 } from "../services/certificatesService";
 import {
+  backfillUniqueEngineerIndexes,
   subscribeEngineersList,
   updateEngineerAdminFields,
 } from "../services/engineersService";
@@ -56,7 +57,7 @@ function getCertDisplayStatus(cert, today) {
 }
 
 export default function AdminMembers() {
-  const { user, profile } = useAuth();
+  const { user, profile, adminRole } = useAuth();
   const adminName = profile?.fullName || user?.displayName || user?.email || "مسؤول النقابة";
 
   const [tab, setTab] = useState("members");
@@ -98,6 +99,9 @@ export default function AdminMembers() {
     const u1 = subscribeEngineersList(
       (list) => {
         setEngineers(list);
+        if (adminRole === "super_admin") {
+          backfillUniqueEngineerIndexes(list);
+        }
         doneEng = true;
         checkDone();
       },
@@ -125,7 +129,7 @@ export default function AdminMembers() {
       u1();
       u2();
     };
-  }, []);
+  }, [adminRole]);
 
   const today = todayCairoIso();
 

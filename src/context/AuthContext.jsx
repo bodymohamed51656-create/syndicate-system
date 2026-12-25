@@ -11,13 +11,14 @@ import {
   signOut,
   updateProfile,
 } from "firebase/auth";
-import { get, onValue, ref, set } from "firebase/database";
+import { get, onValue, ref, remove, runTransaction, set } from "firebase/database";
 import { auth, db } from "../config/firebase";
 import {
   clearUserOfflineCaches,
   readOfflineCache,
   writeOfflineCache,
 } from "../utils/offlineCache";
+import { normalizeEgyptPhone, normalizeSyndicateIdKey } from "../utils/validation";
 
 const AuthContext = createContext(null);
 
@@ -33,6 +34,12 @@ export function mapAuthError(codeOrErr) {
       return "صيغة البريد الإلكتروني غير صحيحة.";
     case "auth/email-already-in-use":
       return "هذا البريد الإلكتروني مسجل بالفعل — يمكنك تسجيل الدخول.";
+    case "auth/duplicate-syndicate-id":
+      return "رقم القيد النقابي مسجل بالفعل لحساب آخر. لا يمكن إنشاء أكثر من حساب بنفس رقم القيد.";
+    case "auth/duplicate-phone":
+      return "رقم الهاتف مسجل بالفعل لحساب آخر. لا يمكن إنشاء أكثر من حساب بنفس رقم الهاتف.";
+    case "auth/unique-rules-not-deployed":
+      return "تعذر التحقق من عدم تكرار رقم القيد أو الهاتف — يرجى نشر تحديث database.rules.json في Firebase Console.";
     case "auth/weak-password":
       return "كلمة المرور ضعيفة؛ يرجى اختيار 8 أحرف على الأقل.";
     case "auth/too-many-requests":
@@ -47,6 +54,45 @@ export function mapAuthError(codeOrErr) {
 }
 
 const VALID_ADMIN_ROLES = new Set(["super_admin", "reviewer", "committee_editor"]);
+
+function makeAuthError(code, message) {
+  const err = new Error(message);
+  err.code = code;
+  return err;
+}
+
+async function claimUniqueKey(nodeName, key, uid) {
+  if (!key || !uid) return { ok: false, reason: "invalid" };
+  const keyRef = ref(db, `${nodeName}/${key}`);
+  try {
+    const tx = await runTransaction(keyRef, (current) => {
+      if (current === null || current === uid) return uid;
+      return undefined;
+    });
+    if (!tx.committed) {
+      return { ok: false, reason: "taken" };
+    }
+    return { ok: true };
+  } catch (err) {
+    const msg = String(err?.message || err?.code || "").toLowerCase();
+    if (msg.includes("permission_denied") || msg.includes("permission denied")) {
+      return { ok: false, reason: "permission_denied" };
+    }
+    throw err;
+  }
+}
+
+function ensureEngineerUniqueIndexes(uid, engProfile) {
+  if (!uid || !engProfile) return;
+  const synKey = normalizeSyndicateIdKey(engProfile.syndicateId);
+  const phoneKey = normalizeEgyptPhone(engProfile.phone);
+  if (synKey) {
+    claimUniqueKey("uniqueSyndicateIds", synKey, uid).catch(() => {});
+  }
+  if (phoneKey) {
+    claimUniqueKey("uniquePhones", phoneKey, uid).catch(() => {});
+  }
+}
 
 async function resolveUserRoleAndProfile(firebaseUser) {
   const adminSnap = await get(ref(db, `admins/${firebaseUser.uid}`));
@@ -160,6 +206,7 @@ export function AuthProvider({ children }) {
         if (resolved.role === "engineer") {
           if (resolved.profile) {
             writeOfflineCache(`engineer_profile_${firebaseUser.uid}`, resolved.profile);
+            ensureEngineerUniqueIndexes(firebaseUser.uid, resolved.profile);
           }
           attachEngineerProfileListener(firebaseUser.uid);
         } else {
@@ -256,18 +303,46 @@ export function AuthProvider({ children }) {
     const cleanEmail = email.trim().toLowerCase();
     const cleanName = fullName.trim();
     const formattedName = cleanName.startsWith("م/") ? cleanName : `م/ ${cleanName}`;
+    const cleanSyndicateId = normalizeSyndicateIdKey(syndicateId);
+    const cleanPhone = normalizeEgyptPhone(phone);
+
+    if (!cleanSyndicateId) {
+      throw makeAuthError("auth/invalid-syndicate-id", "صيغة رقم القيد النقابي غير صالحة.");
+    }
+    if (!/^01[0125]\d{8}$/.test(cleanPhone)) {
+      throw makeAuthError(
+        "auth/invalid-phone",
+        "يرجى إدخال رقم هاتف مصري صحيح مكوّن من 11 رقماً."
+      );
+    }
 
     registeringRef.current = true;
     try {
+      // 1) Firebase Auth enforces email uniqueness atomically (auth/email-already-in-use).
+      //    Full name is intentionally allowed to repeat across different accounts.
       const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+      const uid = cred.user.uid;
+      let claimedSyndicate = false;
+      let claimedPhone = false;
+
+      const rollback = async () => {
+        if (claimedPhone) {
+          await remove(ref(db, `uniquePhones/${cleanPhone}`)).catch(() => {});
+        }
+        if (claimedSyndicate) {
+          await remove(ref(db, `uniqueSyndicateIds/${cleanSyndicateId}`)).catch(() => {});
+        }
+        await deleteUser(cred.user).catch(() => {});
+      };
+
       const newEngineer = {
-        id: cred.user.uid,
-        syndicateId: syndicateId.trim(),
+        id: uid,
+        syndicateId: cleanSyndicateId,
         fullName: formattedName,
         division,
         branch,
         gradYear: Number(gradYear),
-        phone: phone.trim(),
+        phone: cleanPhone,
         email: cleanEmail,
         subscriptionStatus: "due",
         subscriptionExpiry: "—",
@@ -277,10 +352,32 @@ export function AuthProvider({ children }) {
       };
 
       try {
+        // 2) Atomically claim unique syndicateId & phone before creating the engineer profile
+        const synClaim = await claimUniqueKey("uniqueSyndicateIds", cleanSyndicateId, uid);
+        if (!synClaim.ok) {
+          if (synClaim.reason === "permission_denied") {
+            throw makeAuthError("auth/unique-rules-not-deployed", "قواعد عدم التكرار غير منشورة.");
+          }
+          throw makeAuthError(
+            "auth/duplicate-syndicate-id",
+            "رقم القيد النقابي مسجل بالفعل لحساب آخر."
+          );
+        }
+        claimedSyndicate = true;
+
+        const phoneClaim = await claimUniqueKey("uniquePhones", cleanPhone, uid);
+        if (!phoneClaim.ok) {
+          if (phoneClaim.reason === "permission_denied") {
+            throw makeAuthError("auth/unique-rules-not-deployed", "قواعد عدم التكرار غير منشورة.");
+          }
+          throw makeAuthError("auth/duplicate-phone", "رقم الهاتف مسجل بالفعل لحساب آخر.");
+        }
+        claimedPhone = true;
+
         await updateProfile(cred.user, { displayName: formattedName });
-        await set(ref(db, `engineers/${cred.user.uid}`), newEngineer);
+        await set(ref(db, `engineers/${uid}`), newEngineer);
       } catch (writeErr) {
-        await deleteUser(cred.user).catch(() => {});
+        await rollback();
         throw writeErr;
       }
 
@@ -289,9 +386,10 @@ export function AuthProvider({ children }) {
       setAdminRole(null);
       setAllowedCommittees(null);
       setProfile(newEngineer);
+      writeOfflineCache(`engineer_profile_${uid}`, newEngineer);
       setAuthError("");
       setLoading(false);
-      attachEngineerProfileListener(cred.user.uid);
+      attachEngineerProfileListener(uid);
       return newEngineer;
     } finally {
       registeringRef.current = false;

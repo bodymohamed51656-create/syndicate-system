@@ -6,6 +6,7 @@ import { canManageAdminSection } from "../utils/roles";
 import NotificationsBell from "./NotificationsBell";
 import GlobalSearch from "./GlobalSearch";
 import InstallAppButton from "./pwa/InstallAppButton";
+import BrandLogo from "./ui/BrandLogo";
 
 const ENGINEER_NAV_GROUPS = [
   {
@@ -171,11 +172,7 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
         {/* Brand Header */}
         <div className="flex h-[72px] shrink-0 items-center justify-between gap-gutter-sm border-b border-outline-variant px-gutter-lg">
           <div className="flex min-w-0 items-center gap-gutter-sm">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-primary text-on-primary">
-              <span className="material-symbols-outlined text-headline-md" aria-hidden="true">
-                verified_user
-              </span>
-            </div>
+            <BrandLogo className="h-10 w-10 shrink-0" />
             <div className="flex min-w-0 flex-col">
               <span className="truncate font-title text-title-lg leading-tight text-on-surface">
                 نقيبي الذكي

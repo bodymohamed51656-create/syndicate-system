@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import AppShell from "../components/AppShell";
 import FeedbackBanner from "../components/ui/FeedbackBanner";
@@ -84,15 +84,29 @@ const AI_REC_META = {
     cls: "border-primary/25 bg-primary-tint text-on-primary-tint",
     icon: "fact_check",
   },
+  reject: {
+    label: "مرفوض — عدم تطابق الاسم",
+    cls: "border-error/45 bg-error-container text-on-error-container",
+    icon: "cancel",
+  },
 };
 
 function buildAggregatePrecheck(prechecksByDoc) {
   const entries = Object.entries(prechecksByDoc || {}).filter(([, val]) => val && typeof val === "object");
   if (entries.length === 0) return null;
 
+  const hasReject = entries.some(
+    ([, val]) => val.recommendation === "reject" || val.nameMatch === "mismatch"
+  );
   const hasReupload = entries.some(([, val]) => val.recommendation === "reupload");
   const hasManual = entries.some(([, val]) => val.recommendation === "manual_review");
-  const recommendation = hasReupload ? "reupload" : hasManual ? "manual_review" : "pass";
+  const recommendation = hasReject
+    ? "reject"
+    : hasReupload
+    ? "reupload"
+    : hasManual
+    ? "manual_review"
+    : "pass";
 
   const issues = [];
   const summaryParts = [];
@@ -108,7 +122,8 @@ function buildAggregatePrecheck(prechecksByDoc) {
   return {
     isClear: entries.every(([, val]) => val.isClear !== false),
     looksLikeRequestedDoc: entries.every(([, val]) => val.looksLikeRequestedDoc !== false),
-    confidence: hasReupload ? "low" : hasManual ? "medium" : "high",
+    nameMismatch: hasReject,
+    confidence: hasReject || hasReupload ? "low" : hasManual ? "medium" : "high",
     recommendation,
     issues: issues.slice(0, 8),
     summary: summaryParts.join(" | ").slice(0, 600),
@@ -137,8 +152,9 @@ export default function NewRequest() {
   const [attachments, setAttachments] = useState([]);
   const [processingDoc, setProcessingDoc] = useState("");
   const [aiPrechecks, setAiPrechecks] = useState({});
-  const [checkingDoc, setCheckingDoc] = useState("");
+  const [checkingDocs, setCheckingDocs] = useState({});
   const [previewModal, setPreviewModal] = useState(null);
+  const checkSeqRef = useRef({});
 
   const [notes, setNotes] = useState("");
   const [contactPhone, setContactPhone] = useState(profile?.phone || "");
@@ -305,6 +321,11 @@ export default function NewRequest() {
         delete next[docName];
         return next;
       });
+
+      // تشغيل الفحص الذكي ومطابقة الاسم تلقائياً فور رفع الصورة
+      if (meta.base64) {
+        handleRunAiPrecheck(docName, meta);
+      }
     } catch (err) {
       setFeedback({ type: "error", text: err?.message || "تعذر تجهيز الملف المختار." });
     } finally {
@@ -312,8 +333,8 @@ export default function NewRequest() {
     }
   };
 
-  const handleRunAiPrecheck = async (docName) => {
-    const fileMeta = getDocAttachment(docName);
+  const handleRunAiPrecheck = async (docName, explicitMeta = null) => {
+    const fileMeta = explicitMeta || getDocAttachment(docName);
     if (!fileMeta?.base64) {
       setFeedback({
         type: "warning",
@@ -322,20 +343,33 @@ export default function NewRequest() {
       return;
     }
 
-    setFeedback({ type: "", text: "" });
-    setCheckingDoc(docName);
+    const seq = (checkSeqRef.current[docName] || 0) + 1;
+    checkSeqRef.current[docName] = seq;
+
+    setCheckingDocs((prev) => ({ ...prev, [docName]: true }));
+    const registeredName = profile?.fullName || user?.displayName || "";
     try {
       const data = await verifyDocumentPreCheck({
         imageBase64: fileMeta.base64,
         mimeType: fileMeta.mimeType || "image/jpeg",
         expectedDocType: docName,
+        registeredName,
       });
+      if (checkSeqRef.current[docName] !== seq) return;
+
       const result = data?.result;
       if (!result || typeof result !== "object") {
         throw new Error("لم تصل نتيجة صالحة من خدمة الفحص.");
       }
 
       setAiPrechecks((prev) => ({ ...prev, [docName]: result }));
+
+      if (result.recommendation === "reject" || result.nameMatch === "mismatch") {
+        setFeedback({
+          type: "error",
+          text: `مرفوض (${docName}): الاسم الظاهر في المستند لا يطابق اسمك المسجل على المنصة (${registeredName}). يرجى رفع مستندك الصحيح.`,
+        });
+      }
 
       if (user?.uid) {
         logAiInteraction({
@@ -347,21 +381,37 @@ export default function NewRequest() {
           meta: {
             recommendation: result.recommendation || "manual_review",
             confidence: result.confidence || "medium",
+            nameMatch: result.nameMatch || "not_applicable",
           },
         });
       }
     } catch (err) {
+      if (checkSeqRef.current[docName] !== seq) return;
       setFeedback({
         type: "error",
         text: err?.message || "تعذر تشغيل الفحص الذكي للمستند حالياً.",
       });
     } finally {
-      setCheckingDoc("");
+      if (checkSeqRef.current[docName] === seq) {
+        setCheckingDocs((prev) => {
+          if (!prev[docName]) return prev;
+          const next = { ...prev };
+          delete next[docName];
+          return next;
+        });
+      }
     }
   };
 
   const removeRequiredDocFile = (docName) => {
+    checkSeqRef.current[docName] = (checkSeqRef.current[docName] || 0) + 1;
     setAttachments((prev) => prev.filter((att) => att.docName !== docName));
+    setCheckingDocs((prev) => {
+      if (!prev[docName]) return prev;
+      const next = { ...prev };
+      delete next[docName];
+      return next;
+    });
     setAiPrechecks((prev) => {
       if (!prev[docName]) return prev;
       const next = { ...prev };
@@ -427,6 +477,19 @@ export default function NewRequest() {
     });
   };
 
+  const isAnyChecking = Object.keys(checkingDocs).length > 0;
+
+  const rejectedDocs = useMemo(
+    () =>
+      Object.entries(aiPrechecks)
+        .filter(
+          ([, val]) =>
+            val && (val.recommendation === "reject" || val.nameMatch === "mismatch")
+        )
+        .map(([docName]) => docName),
+    [aiPrechecks]
+  );
+
   const handleNext = () => {
     setFeedback({ type: "", text: "" });
     if (step === 1 && !selectedService) {
@@ -438,6 +501,20 @@ export default function NewRequest() {
       setFeedback({
         type: "error",
         text: `يجب إرفاق جميع المستندات المطلوبة للمتابعة: ${missingDocs.join("، ")}`,
+      });
+      return;
+    }
+    if (step === 2 && isAnyChecking) {
+      setFeedback({
+        type: "warning",
+        text: "انتظر لحظة حتى يكتمل الفحص الذكي التلقائي للمستندات المرفقة.",
+      });
+      return;
+    }
+    if (step === 2 && rejectedDocs.length > 0) {
+      setFeedback({
+        type: "error",
+        text: `لا يمكن المتابعة لأن المستندات التالية مرفوضة لعدم تطابق الاسم مع حسابك: ${rejectedDocs.join("، ")}. يرجى استبدالها بمستنداتك الصحيحة.`,
       });
       return;
     }
@@ -458,6 +535,24 @@ export default function NewRequest() {
       setFeedback({
         type: "error",
         text: `لا يمكن إرسال الطلب قبل إرفاق جميع المستندات المطلوبة: ${missingDocs.join("، ")}`,
+      });
+      return;
+    }
+
+    if (targetStatus === "pending_review" && isAnyChecking) {
+      setStep(2);
+      setFeedback({
+        type: "warning",
+        text: "انتظر لحظة حتى يكتمل الفحص الذكي التلقائي للمستندات قبل الإرسال.",
+      });
+      return;
+    }
+
+    if (targetStatus === "pending_review" && rejectedDocs.length > 0) {
+      setStep(2);
+      setFeedback({
+        type: "error",
+        text: `مرفوض: لا يمكن إرسال الطلب لوجود مستندات لا يطابق اسمها اسمك المسجل على المنصة (${rejectedDocs.join("، ")}). يرجى تغيير الملفات المرفوضة أولاً.`,
       });
       return;
     }
@@ -561,15 +656,27 @@ export default function NewRequest() {
                     return;
                   }
                   if (s.num === 3) {
-                    if (missingDocs.length === 0) {
-                      setStep(3);
-                    } else {
+                    if (missingDocs.length > 0) {
                       setAttemptedNext(true);
                       setStep(2);
                       setFeedback({
                         type: "error",
                         text: `أرفق المستندات المطلوبة أولاً: ${missingDocs.join("، ")}`,
                       });
+                    } else if (isAnyChecking) {
+                      setStep(2);
+                      setFeedback({
+                        type: "warning",
+                        text: "انتظر لحظة حتى يكتمل الفحص الذكي التلقائي للمستندات.",
+                      });
+                    } else if (rejectedDocs.length > 0) {
+                      setStep(2);
+                      setFeedback({
+                        type: "error",
+                        text: `مرفوض: استبدل المستندات غير المطابقة لاسمك أولاً (${rejectedDocs.join("، ")}).`,
+                      });
+                    } else {
+                      setStep(3);
                     }
                   }
                 }}
@@ -780,8 +887,13 @@ export default function NewRequest() {
                         const fileMeta = getDocAttachment(docName);
                         const isMissingError = attemptedNext && !fileMeta;
                         const isProcessing = processingDoc === docName;
-                        const isChecking = checkingDoc === docName;
+                        const isChecking = Boolean(checkingDocs[docName]);
                         const aiResult = aiPrechecks[docName];
+                        const isAiRejected = Boolean(
+                          aiResult &&
+                            (aiResult.recommendation === "reject" ||
+                              aiResult.nameMatch === "mismatch")
+                        );
                         const aiMeta = aiResult
                           ? AI_REC_META[aiResult.recommendation] || AI_REC_META.manual_review
                           : null;
@@ -790,7 +902,9 @@ export default function NewRequest() {
                           <div
                             key={docName}
                             className={`flex flex-col gap-gutter-sm rounded-lg border p-gutter-md transition-colors duration-state-change ${
-                              fileMeta
+                              isAiRejected
+                                ? "border-error bg-error-container/20 shadow-sm"
+                                : fileMeta
                                 ? "border-secondary/60 bg-surface-container-lowest shadow-sm"
                                 : isMissingError
                                 ? "border-error bg-error-container/30"
@@ -905,22 +1019,17 @@ export default function NewRequest() {
                                   </button>
                                 )}
 
-                                {fileMeta?.base64 && (
+                                {fileMeta?.base64 && !isChecking && (
                                   <button
                                     type="button"
-                                    disabled={isChecking || isProcessing}
+                                    disabled={isProcessing}
                                     onClick={() => handleRunAiPrecheck(docName)}
                                     className="inline-flex min-h-9 items-center gap-1 rounded-md border border-primary/30 bg-primary-tint px-gutter-sm font-label text-label-md text-on-primary-tint transition-colors duration-state-change hover:bg-primary hover:text-on-primary disabled:opacity-60"
                                   >
-                                    <span
-                                      className={`material-symbols-outlined text-title-md ${
-                                        isChecking ? "animate-spin" : ""
-                                      }`}
-                                      aria-hidden="true"
-                                    >
-                                      {isChecking ? "progress_activity" : "auto_awesome"}
+                                    <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                                      auto_awesome
                                     </span>
-                                    <span>{isChecking ? "جارٍ الفحص..." : "فحص ذكي للمستند"}</span>
+                                    <span>{aiResult ? "إعادة الفحص" : "فحص ذكي"}</span>
                                   </button>
                                 )}
 
@@ -959,7 +1068,21 @@ export default function NewRequest() {
                               </div>
                             </div>
 
-                            {aiResult && aiMeta && (
+                            {isChecking && (
+                              <div className="flex items-center gap-gutter-sm rounded-md border border-primary/30 bg-primary-tint/60 p-gutter-sm font-label text-label-md text-on-primary-tint">
+                                <span
+                                  className="material-symbols-outlined animate-spin text-title-md text-primary"
+                                  aria-hidden="true"
+                                >
+                                  progress_activity
+                                </span>
+                                <span>
+                                  جارٍ الفحص الذكي التلقائي للمستند ومطابقة الاسم مع حسابك...
+                                </span>
+                              </div>
+                            )}
+
+                            {!isChecking && aiResult && aiMeta && (
                               <div className={`rounded-md border p-gutter-sm ${aiMeta.cls}`}>
                                 <div className="flex flex-wrap items-center justify-between gap-gutter-xs">
                                   <span className="inline-flex items-center gap-1 font-title text-label-md">
@@ -968,10 +1091,50 @@ export default function NewRequest() {
                                     </span>
                                     نتيجة الفحص الذكي: {aiMeta.label}
                                   </span>
-                                  <span className="rounded-full bg-surface-container-lowest/80 px-2 py-0.5 font-label text-[10px] text-on-surface">
-                                    فحص استرشادي — الاعتماد النهائي للموظف
-                                  </span>
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    {aiResult.nameMatch === "match" && (
+                                      <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 font-label text-[10px] text-on-secondary">
+                                        <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
+                                          how_to_reg
+                                        </span>
+                                        الاسم مطابق للحساب
+                                      </span>
+                                    )}
+                                    {aiResult.nameMatch === "mismatch" && (
+                                      <span className="inline-flex items-center gap-1 rounded-full bg-error px-2 py-0.5 font-label text-[10px] text-on-error">
+                                        <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
+                                          person_off
+                                        </span>
+                                        مرفوض: الاسم غير مطابق
+                                      </span>
+                                    )}
+                                    {aiResult.nameMatch === "unreadable" && (
+                                      <span className="rounded-full bg-tertiary px-2 py-0.5 font-label text-[10px] text-on-tertiary">
+                                        تعذر قراءة الاسم
+                                      </span>
+                                    )}
+                                    <span className="rounded-full bg-surface-container-lowest/80 px-2 py-0.5 font-label text-[10px] text-on-surface">
+                                      {aiResult.nameMatch === "mismatch"
+                                        ? "مطلوب تغيير المستند"
+                                        : "فحص استرشادي — الاعتماد النهائي للموظف"}
+                                    </span>
+                                  </div>
                                 </div>
+                                {aiResult.extractedName && aiResult.nameMatch !== "not_applicable" && (
+                                  <p className="mt-1 font-label text-label-sm">
+                                    الاسم المستخرج من المستند:{" "}
+                                    <strong className="font-title">{aiResult.extractedName}</strong>
+                                    {aiResult.registeredNameChecked && (
+                                      <>
+                                        {" "}
+                                        • المسجل بالحساب:{" "}
+                                        <strong className="font-title">
+                                          {aiResult.registeredNameChecked}
+                                        </strong>
+                                      </>
+                                    )}
+                                  </p>
+                                )}
                                 {aiResult.summary && (
                                   <p className="mt-1 font-body text-body-md leading-relaxed">
                                     {aiResult.summary}
@@ -1165,7 +1328,7 @@ export default function NewRequest() {
                     <dd className="tabular-nums font-title text-title-md text-on-surface">
                       {Number(selectedService.fee || 0) > 0
                         ? `${selectedService.fee} جنيه (تُسدد بالخزينة بعد المراجعة)`
-                        : "مجانية"}
+                        : "مجانية (تُعتمد مباشرة من الإدارة بعد المراجعة بدون خزينة)"}
                     </dd>
                   </div>
                   <div className="flex flex-col gap-gutter-xs">

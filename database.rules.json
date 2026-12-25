@@ -23,6 +23,22 @@
         ".write": "auth != null && ((root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer') || (auth.uid === $uid && !data.exists() && newData.child('id').val() === auth.uid && newData.child('subscriptionStatus').val() === 'due' && (!newData.child('cardCertCode').exists() || newData.child('cardCertCode').val() === '') && (!newData.child('verifiedBySyndicate').exists() || newData.child('verifiedBySyndicate').val() === false)))"
       }
     },
+    "uniqueSyndicateIds": {
+      ".read": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin')",
+      ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin')",
+      "$key": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || (data.exists() && data.val() === auth.uid && !newData.exists()) || root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin')"
+      }
+    },
+    "uniquePhones": {
+      ".read": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin')",
+      ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin')",
+      "$key": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || (data.exists() && data.val() === auth.uid && !newData.exists()) || root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin')"
+      }
+    },
     "requests": {
       ".indexOn": ["engineerId", "status"],
       ".read": "auth != null && ((root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer') || (query.orderByChild === 'engineerId' && query.equalTo === auth.uid))",

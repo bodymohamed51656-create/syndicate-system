@@ -270,6 +270,13 @@ export async function adminDecideRequest({
   adminNote = "",
   adminName = "مسؤول النقابة",
 }) {
+  if (newStatus === "awaiting_payment") {
+    const feeSnap = await get(ref(db, `requests/${reqId}/fee`));
+    if (feeSnap.exists() && Number(feeSnap.val() || 0) <= 0) {
+      throw new Error("الخدمات المجانية لا تُحال إلى الخزينة — اعتمدها مباشرة من صفحة المراجعة.");
+    }
+  }
+
   const statusRef = ref(db, `requests/${reqId}/status`);
   const tx = await runTransaction(statusRef, (current) => {
     if (current === "pending_review") return newStatus;

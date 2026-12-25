@@ -80,6 +80,9 @@ export async function bookTreasurySlot({ request, engineer, date, timeSlot }) {
   if (!request?.id || !engineer?.id) {
     throw new Error("بيانات الطلب أو المهندس غير مكتملة.");
   }
+  if (Number(request.fee || 0) <= 0) {
+    throw new Error("الخدمات المجانية لا تتطلب حجز موعد بالخزينة — يتم اعتمادها مباشرة من الإدارة.");
+  }
   if (request.status && request.status !== "awaiting_payment") {
     throw new Error("لا يمكن حجز موعد خزينة إلا للطلبات المعتمدة مبدئياً وبانتظار السداد.");
   }

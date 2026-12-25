@@ -37,6 +37,14 @@ export const seedData = {
       skills: ["AutoCAD", "Revit", "إدارة مشروعات", "تحليل إنشائي"],
     },
   },
+  uniqueSyndicateIds: {
+    "48120": "eng_001",
+    "39405": "eng_002",
+  },
+  uniquePhones: {
+    "01001234567": "eng_001",
+    "01209876543": "eng_002",
+  },
   services: {
     srv_renew: {
       id: "srv_renew",

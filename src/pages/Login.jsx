@@ -5,7 +5,6 @@ import {
   ArrowRight,
   CheckCircle2,
   ChevronDown,
-  Compass,
   Eye,
   EyeOff,
   Loader2,
@@ -13,6 +12,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { mapAuthError, useAuth } from "../context/AuthContext";
+import BrandLogo from "../components/ui/BrandLogo";
+import { normalizeEgyptPhone, normalizeSyndicateIdKey } from "../utils/validation";
 
 const ENGINEERING_DIVISIONS = [
   "هندسة الحاسبات والاتصالات",
@@ -160,10 +161,10 @@ export default function Login() {
     setStatusMessage("");
 
     const fullName = regForm.fullName.trim();
-    const syndicateId = regForm.syndicateId.trim();
+    const syndicateId = normalizeSyndicateIdKey(regForm.syndicateId);
     const gradYearStr = String(regForm.gradYear).trim();
     const gradYearNum = Number(gradYearStr);
-    const phone = regForm.phone.trim();
+    const phone = normalizeEgyptPhone(regForm.phone);
     const email = regForm.email.trim();
     const password = regForm.password;
 
@@ -249,9 +250,7 @@ export default function Login() {
             to="/"
             className="flex min-w-0 items-center gap-3 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-primary text-on-primary">
-              <Compass className="h-5 w-5" aria-hidden="true" />
-            </div>
+            <BrandLogo className="h-10 w-10 shrink-0" />
             <div className="flex min-w-0 flex-col">
               <span className="truncate font-title text-title-lg leading-tight text-on-surface">
                 نقابة المهندسين بالبحيرة

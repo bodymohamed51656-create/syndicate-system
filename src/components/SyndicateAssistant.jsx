@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import ModalDialog from "./ui/ModalDialog";
+import FormattedAiText from "./ui/FormattedAiText";
 import { useAuth } from "../context/AuthContext";
 import {
   askSyndicateAssistant,
   fetchServicesContext,
   logAiInteraction,
 } from "../services/aiService";
+import { stripMarkdownForCopy } from "../utils/formatAiText";
 import { detectSensitivePii } from "../utils/piiGuard";
 
 const SCOPES = [
   {
     id: "engineering",
+    shortLabel: "الهندسة والتخصصات",
     label: "الهندسة والأقسام والتخصصات",
     icon: "engineering",
     quickPrompts: [
@@ -25,6 +29,7 @@ const SCOPES = [
   },
   {
     id: "services",
+    shortLabel: "خدمات النقابة",
     label: "خدمات النقابة واللجان",
     icon: "groups",
     quickPrompts: [
@@ -39,6 +44,7 @@ const SCOPES = [
   },
   {
     id: "offers",
+    shortLabel: "العروض والرحلات",
     label: "العروض والرحلات والوظائف",
     icon: "local_offer",
     quickPrompts: [
@@ -53,6 +59,7 @@ const SCOPES = [
   },
   {
     id: "library",
+    shortLabel: "المكتبة والأكواد",
     label: "المكتبة والأكواد الهندسية",
     icon: "menu_book",
     quickPrompts: [
@@ -67,6 +74,7 @@ const SCOPES = [
   },
   {
     id: "education",
+    shortLabel: "التعليم",
     label: "الخدمات التعليمية للأبناء",
     icon: "school",
     quickPrompts: [
@@ -81,12 +89,36 @@ const SCOPES = [
   },
 ];
 
-const WELCOME_MESSAGE = {
-  id: "welcome",
-  role: "model",
-  isStaticWelcome: true,
-  text: "أهلاً بك يا هندسة. يمكنك سؤالي عن أي موضوع هندسي عام (الأقسام والتخصصات الهندسية، البرامج، الأكواد، المسارات المهنية)، بجانب كل خدمات نقابة المهندسين بالبحيرة، الأوراق المطلوبة، العروض، الرحلات، الفعاليات، والوظائف. بماذا أبدأ؟",
-};
+const STARTER_CARDS = [
+  {
+    scopeId: "engineering",
+    icon: "engineering",
+    title: "الأقسام والتخصصات الهندسية",
+    description: "الفرق بين التخصصات، أهم البرامج الهندسية، وخارطة التطوير المهني والـ BIM",
+    prompt: "ما الفرق بين أهم التخصصات الهندسية وما أبرز البرامج المطلوبة لسوق العمل؟",
+  },
+  {
+    scopeId: "services",
+    icon: "post_add",
+    title: "خدمات النقابة والأوراق المطلوبة",
+    description: "خطوات تجديد الاشتراك، استخراج شهادة القيد، الكارنيه، ومواعيد الخزينة",
+    prompt: "ما الأوراق والخطوات المطلوبة لاستخراج شهادة قيد وتجديد الاشتراك؟",
+  },
+  {
+    scopeId: "offers",
+    icon: "local_offer",
+    title: "العروض والرحلات والفعاليات",
+    description: "خصومات المستشفيات والمعامل المعتمدة، والرحلات والوظائف وفرص التدريب",
+    prompt: "ما أبرز العروض الطبية والرحلات والوظائف المتاحة حالياً لمهندسي البحيرة؟",
+  },
+  {
+    scopeId: "library",
+    icon: "menu_book",
+    title: "الأكواد الهندسية والخدمات التعليمية",
+    description: "شرح مفاهيم ECP 203، المكتبة الهندسية الرقمية، ومراجعات أبناء المهندسين",
+    prompt: "ما أبرز الأكواد الهندسية المتاحة في المكتبة وكيف أستفيد من الخدمات التعليمية؟",
+  },
+];
 
 const MAX_THREADS = 5;
 const MAX_MESSAGES_PER_THREAD = 20;
@@ -122,7 +154,7 @@ function nowMs() {
 }
 
 function makeMessageId(prefix) {
-  return `${prefix}-${Date.now()}`;
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
 export default function SyndicateAssistant() {
@@ -135,19 +167,29 @@ export default function SyndicateAssistant() {
     key: storageKey,
     items: loadThreadsFromStorage(storageKey),
   }));
-  const [messages, setMessages] = useState([WELCOME_MESSAGE]);
+  const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [servicesContext, setServicesContext] = useState("");
   const [loadingContext, setLoadingContext] = useState(true);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [copiedId, setCopiedId] = useState("");
 
   const listRef = useRef(null);
+  const textareaRef = useRef(null);
   const activeThreadIdRef = useRef(threadId);
+  const copyTimerRef = useRef(null);
 
   useEffect(() => {
     activeThreadIdRef.current = threadId;
   }, [threadId]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const threads =
     threadsState.key === storageKey ? threadsState.items : loadThreadsFromStorage(storageKey);
@@ -171,7 +213,7 @@ export default function SyndicateAssistant() {
 
   // التمرير التلقائي لآخر رسالة
   useEffect(() => {
-    if (listRef.current) {
+    if (listRef.current && messages.length > 0) {
       listRef.current.scrollTop = listRef.current.scrollHeight;
     }
   }, [messages, sending]);
@@ -191,21 +233,21 @@ export default function SyndicateAssistant() {
 
   const persistThread = (id, scopeObj, updatedMessages) => {
     const cleanMessages = updatedMessages
-      .filter((m) => !m.failed)
+      .filter((m) => !m.failed && !m.isStaticWelcome)
       .slice(-MAX_MESSAGES_PER_THREAD);
     const firstUserMsg = cleanMessages.find((m) => m.role === "user");
     if (!firstUserMsg) return;
 
     const title =
-      firstUserMsg.text.length > 42
-        ? `${firstUserMsg.text.slice(0, 42)}...`
+      firstUserMsg.text.length > 46
+        ? `${firstUserMsg.text.slice(0, 46)}...`
         : firstUserMsg.text;
 
     const record = {
       id,
       title,
       scopeId: scopeObj.id,
-      scopeLabel: scopeObj.label,
+      scopeLabel: scopeObj.shortLabel || scopeObj.label,
       updatedAt: nowMs(),
       messages: cleanMessages,
     };
@@ -213,7 +255,7 @@ export default function SyndicateAssistant() {
     updateThreads((prev) => [record, ...prev.filter((t) => t.id !== id)].slice(0, MAX_THREADS));
   };
 
-  const sendMessage = async (rawText) => {
+  const sendMessage = async (rawText, overrideScopeId = null) => {
     const text = String(rawText || "").trim();
     if (!text || sending) return;
 
@@ -223,8 +265,13 @@ export default function SyndicateAssistant() {
       return;
     }
 
+    const effectiveScope =
+      (overrideScopeId && SCOPES.find((s) => s.id === overrideScopeId)) || activeScope;
+    if (overrideScopeId && effectiveScope.id !== scopeId) {
+      setScopeId(effectiveScope.id);
+    }
+
     const currentThreadId = threadId;
-    const currentScope = activeScope;
 
     setError("");
     setInput("");
@@ -248,8 +295,8 @@ export default function SyndicateAssistant() {
 
     try {
       const contextWithScope = servicesContext
-        ? `نطاق البحث المختار من المهندس: ${currentScope.label}\n\n${servicesContext}`
-        : `نطاق البحث المختار من المهندس: ${currentScope.label}`;
+        ? `نطاق البحث المختار من المهندس: ${effectiveScope.label}\n\n${servicesContext}`
+        : `نطاق البحث المختار من المهندس: ${effectiveScope.label}`;
 
       const { reply } = await askSyndicateAssistant({
         message: text,
@@ -261,7 +308,7 @@ export default function SyndicateAssistant() {
         id: makeMessageId("m"),
         role: "model",
         text: reply,
-        scopeId: currentScope.id,
+        scopeId: effectiveScope.id,
       };
 
       const nextWithReply = [...nextWithUser, modelMsg];
@@ -270,7 +317,7 @@ export default function SyndicateAssistant() {
         setMessages(nextWithReply);
       }
 
-      persistThread(currentThreadId, currentScope, nextWithReply);
+      persistThread(currentThreadId, effectiveScope, nextWithReply);
 
       if (user?.uid) {
         logAiInteraction({
@@ -279,7 +326,7 @@ export default function SyndicateAssistant() {
           queryInput: text,
           aiResponse: reply,
           division: profile?.division || "",
-          meta: { scope: currentScope.id },
+          meta: { scope: effectiveScope.id },
         });
       }
     } catch (err) {
@@ -299,18 +346,23 @@ export default function SyndicateAssistant() {
     sendMessage(input);
   };
 
+  const handleTextareaKeyDown = (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      if (input.trim() && !sending) {
+        sendMessage(input);
+      }
+    }
+  };
+
   const handleReset = () => {
     const newId = makeMessageId("t");
     setThreadId(newId);
-    setMessages([
-      {
-        ...WELCOME_MESSAGE,
-        id: `welcome-${newId}`,
-        text: "بدأت محادثة جديدة. اسألني عن أي تخصص أو موضوع هندسي، أو عن خدمات النقابة والعروض والرحلات والوظائف.",
-      },
-    ]);
+    setMessages([]);
     setError("");
     setInput("");
+    setHistoryOpen(false);
+    textareaRef.current?.focus();
   };
 
   const handleLoadThread = (thread) => {
@@ -319,13 +371,13 @@ export default function SyndicateAssistant() {
     if (thread.scopeId && SCOPES.some((s) => s.id === thread.scopeId)) {
       setScopeId(thread.scopeId);
     }
-    setMessages(
-      Array.isArray(thread.messages) && thread.messages.length > 0
-        ? thread.messages
-        : [WELCOME_MESSAGE]
-    );
+    const cleanLoaded = Array.isArray(thread.messages)
+      ? thread.messages.filter((m) => !m.isStaticWelcome)
+      : [];
+    setMessages(cleanLoaded);
     setError("");
     setInput("");
+    setHistoryOpen(false);
   };
 
   const handleDeleteThread = (e, targetId) => {
@@ -336,366 +388,442 @@ export default function SyndicateAssistant() {
     }
   };
 
-  const isEmptyChat = messages.length <= 1;
+  const handleCopyReply = async (msgId, text) => {
+    try {
+      await navigator.clipboard.writeText(stripMarkdownForCopy(text));
+      setCopiedId(msgId);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedId(""), 2000);
+    } catch {
+      setCopiedId("");
+    }
+  };
+
+  const isEmptyChat = messages.length === 0;
 
   return (
     <div
       dir="rtl"
-      className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start font-body text-on-surface"
+      className="mx-auto flex h-[calc(100vh-11rem)] min-h-[560px] max-h-[820px] w-full max-w-4xl flex-col gap-gutter-md font-body text-on-surface sm:h-[calc(100vh-9.5rem)]"
     >
-      {/* Assistant Sidebar: Scopes, Saved Threads & Privacy (4 cols) */}
-      <aside className="order-2 lg:order-1 lg:col-span-4 flex flex-col gap-gutter-md">
-        {/* Scope Selector Card */}
-        <section
-          aria-label="نطاق المساعد الذكي"
-          className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm"
+      {/* Compact Top Control Bar: Scope Switcher + History + New Chat */}
+      <div className="flex flex-col gap-gutter-sm sm:flex-row sm:items-center sm:justify-between">
+        <div
+          role="tablist"
+          aria-label="نطاق الاستفسار"
+          className="flex items-center gap-1 overflow-x-auto rounded-lg border border-outline-variant bg-surface-container-lowest p-1"
         >
-          <div className="mb-gutter-md flex flex-col gap-gutter-xs">
-            <h2 className="font-headline text-title-md text-on-surface">
-              اختر نطاق الاستفسار
-            </h2>
-            <p className="font-body text-body-md text-on-surface-variant">
-              تتكيف الاقتراحات والروابط المرفقة تلقائياً حسب اختيارك.
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-gutter-xs">
-            {SCOPES.map((scope) => {
-              const active = scope.id === scopeId;
-              return (
-                <button
-                  key={scope.id}
-                  type="button"
-                  onClick={() => setScopeId(scope.id)}
-                  className={`flex items-center gap-gutter-sm rounded-lg border px-gutter-md py-gutter-sm text-right transition-colors duration-state-change ${
-                    active
-                      ? "border-primary bg-primary-tint text-on-primary-tint"
-                      : "border-outline-variant/70 bg-surface-container-low/40 text-on-surface hover:border-primary/50 hover:bg-surface-container-low"
-                  }`}
-                >
-                  <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${
-                      active
-                        ? "bg-primary text-on-primary"
-                        : "bg-surface-container-lowest text-on-surface-variant border border-outline-variant/70"
-                    }`}
-                  >
-                    <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                      {scope.icon}
-                    </span>
-                  </span>
-                  <span className="min-w-0 flex-1 truncate font-label text-label-lg">
-                    {scope.label}
-                  </span>
-                  {active && (
-                    <span className="material-symbols-outlined shrink-0 text-title-md text-primary" aria-hidden="true">
-                      check_circle
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Recent Threads Card */}
-        <section
-          aria-label="المحادثات المحفوظة"
-          className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm"
-        >
-          <div className="mb-gutter-md flex items-center justify-between gap-gutter-sm">
-            <h2 className="font-headline text-title-md text-on-surface">
-              المحادثات الأخيرة
-            </h2>
-            <span className="tabular-nums rounded-full bg-surface-container px-gutter-sm py-0.5 font-label text-label-sm text-on-surface-variant">
-              {threads.length}/{MAX_THREADS}
-            </span>
-          </div>
-
-          {threads.length === 0 ? (
-            <p className="rounded-md border border-dashed border-outline-variant bg-surface-container-low/50 p-gutter-md text-center font-body text-body-md text-on-surface-variant">
-              تُحفظ آخر {MAX_THREADS} محادثات محلياً على جهازك لسهولة الرجوع إليها.
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-gutter-xs">
-              {threads.map((thread) => {
-                const isCurrent = thread.id === threadId;
-                return (
-                  <li key={thread.id}>
-                    <div
-                      className={`group flex items-center gap-gutter-xs rounded-lg border px-gutter-sm py-gutter-xs transition-colors duration-state-change ${
-                        isCurrent
-                          ? "border-primary bg-primary-tint/60"
-                          : "border-outline-variant/70 bg-surface-container-low/30 hover:border-primary/40 hover:bg-surface-container-low"
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        disabled={sending}
-                        onClick={() => handleLoadThread(thread)}
-                        className="flex min-w-0 flex-1 flex-col gap-0.5 py-1 text-right disabled:opacity-60"
-                      >
-                        <span className="truncate font-label text-label-lg text-on-surface">
-                          {thread.title}
-                        </span>
-                        <span className="flex items-center gap-gutter-xs font-label text-label-sm text-on-surface-variant">
-                          <span className="truncate">{thread.scopeLabel || "عام"}</span>
-                          <span aria-hidden="true">•</span>
-                          <span className="shrink-0">{formatRelativeTime(thread.updatedAt)}</span>
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={sending}
-                        onClick={(e) => handleDeleteThread(e, thread.id)}
-                        aria-label={`حذف محادثة ${thread.title}`}
-                        title="حذف المحادثة"
-                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-on-surface-variant transition-colors duration-state-change hover:bg-error-container hover:text-on-error-container disabled:opacity-40"
-                      >
-                        <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                          delete
-                        </span>
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-
-        {/* Responsible AI & Privacy Card */}
-        <section
-          aria-label="إرشادات الخصوصية والاستخدام المسؤول"
-          className="rounded-xl border border-secondary/25 bg-secondary-container/35 p-gutter-md"
-        >
-          <div className="flex items-start gap-gutter-sm">
-            <span
-              className="material-symbols-outlined mt-0.5 shrink-0 text-title-lg text-secondary"
-              aria-hidden="true"
-            >
-              shield
-            </span>
-            <div className="flex flex-col gap-gutter-xs">
-              <p className="font-title text-label-lg text-on-secondary-container">
-                الخصوصية والاستخدام المسؤول
-              </p>
-              <p className="font-body text-body-md leading-relaxed text-on-surface-variant">
-                الإجابات استرشادية فقط وتعتمد على دليل خدمات النقابة. يُرجى{" "}
-                <strong className="font-semibold text-on-surface">
-                  عدم إدخال الرقم القومي أو كلمات المرور
-                </strong>{" "}
-                أو أي بيانات شخصية حساسة داخل المحادثة.
-              </p>
-            </div>
-          </div>
-        </section>
-      </aside>
-
-      {/* Main Chat Thread & Composer (8 cols) */}
-      <section className="order-1 lg:order-2 lg:col-span-8 rounded-xl bg-surface-container-lowest border border-outline-variant shadow-sm flex flex-col h-[calc(100vh-10rem)] min-h-[600px] max-h-[760px]">
-        {/* Chat Header */}
-        <div className="p-gutter-lg border-b border-outline-variant flex flex-wrap items-center justify-between gap-gutter-md shrink-0">
-          <div className="flex items-center gap-gutter-md min-w-0">
-            <div className="w-11 h-11 rounded-full bg-secondary text-on-secondary flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-headline-md" aria-hidden="true">
-                smart_toy
-              </span>
-            </div>
-            <div className="flex flex-col gap-gutter-xs min-w-0">
-              <h2 className="font-title text-title-lg text-on-surface truncate">
-                المساعد الذكي لنقابة المهندسين بالبحيرة
-              </h2>
-              <div className="flex items-center gap-gutter-xs">
-                <span
-                  className={`w-2 h-2 rounded-full shrink-0 ${
-                    loadingContext ? "bg-outline" : "bg-secondary"
-                  }`}
-                  aria-hidden="true"
-                />
-                <span className="font-label text-label-md text-secondary truncate">
-                  {loadingContext ? "جارٍ الاتصال بدليل الخدمات..." : "متصل"} • النطاق:{" "}
-                  {activeScope.label}
+          {SCOPES.map((scope) => {
+            const active = scope.id === scopeId;
+            return (
+              <button
+                key={scope.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setScopeId(scope.id)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 font-label text-label-md transition-colors duration-state-change ${
+                  active
+                    ? "bg-primary-tint text-on-primary-tint"
+                    : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  {scope.icon}
                 </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-gutter-sm shrink-0">
-            <span className="hidden sm:inline-block font-mono text-mono-md px-gutter-sm py-gutter-xs rounded bg-surface-container text-on-surface-variant">
-              AI • Context v1.0
-            </span>
-            <button
-              type="button"
-              onClick={handleReset}
-              disabled={sending || isEmptyChat}
-              className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-10 rounded bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-primary-container disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                add_comment
-              </span>
-              <span>محادثة جديدة</span>
-            </button>
-          </div>
+                <span>{scope.shortLabel}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Messages Thread */}
-        <div
-          ref={listRef}
-          className="flex-1 p-gutter-lg flex flex-col gap-gutter-lg overflow-y-auto"
-        >
-          {messages.map((msg) => {
-            if (msg.role === "user") {
-              return (
-                <div key={msg.id} className="flex items-start justify-end gap-gutter-md">
-                  <div
-                    className={`max-w-xl p-gutter-md rounded-md bg-primary text-on-primary ${
-                      msg.failed ? "opacity-70" : ""
-                    }`}
-                  >
-                    <p className="font-body text-body-md text-on-primary whitespace-pre-wrap">
-                      {msg.text}
-                    </p>
-                  </div>
-                </div>
-              );
-            }
+        <div className="flex shrink-0 items-center gap-gutter-xs">
+          <button
+            type="button"
+            onClick={() => setHistoryOpen(true)}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label text-label-md text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint"
+          >
+            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+              history
+            </span>
+            <span>السجل</span>
+            <span className="tabular-nums rounded-full bg-surface-container px-1.5 py-0.5 text-[11px] text-on-surface-variant">
+              {threads.length}
+            </span>
+          </button>
 
-            const msgScope = SCOPES.find((s) => s.id === msg.scopeId);
-            const citationLinks = !msg.isStaticWelcome && msgScope ? msgScope.links : [];
+          <button
+            type="button"
+            onClick={handleReset}
+            disabled={sending || isEmptyChat}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 py-1.5 font-label text-label-md text-on-primary transition-colors duration-state-change hover:bg-primary-container disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+              add_comment
+            </span>
+            <span>محادثة جديدة</span>
+          </button>
+        </div>
+      </div>
 
-            return (
-              <div key={msg.id} className="flex items-start gap-gutter-md max-w-2xl">
-                <div className="w-9 h-9 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+      {/* Centered Open Reading / Conversation Canvas */}
+      <div
+        ref={listRef}
+        className="flex-1 overflow-y-auto px-1 py-gutter-xs"
+      >
+        <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col gap-gutter-lg">
+          {isEmptyChat ? (
+            <div className="my-auto flex flex-col items-center gap-gutter-lg py-gutter-md">
+              {/* Centered Brand Emblem & Welcome */}
+              <div className="flex flex-col items-center gap-gutter-sm text-center">
+                <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-on-primary-tint text-on-primary shadow-md">
+                  <span className="material-symbols-outlined text-headline-lg" aria-hidden="true">
                     smart_toy
                   </span>
                 </div>
-                <div className="p-gutter-md sm:p-gutter-lg rounded-md bg-surface-container-low border border-outline-variant flex flex-col gap-gutter-md min-w-0">
-                  <p className="font-body text-body-md text-on-surface whitespace-pre-wrap leading-relaxed">
-                    {msg.text}
-                  </p>
+                <h2 className="font-headline text-headline-md text-on-surface sm:text-headline-lg">
+                  بماذا أساعدك اليوم يا هندسة؟
+                </h2>
+                <p className="max-w-xl font-body text-body-md leading-relaxed text-on-surface-variant">
+                  اسألني عن أي تخصص أو كود أو مسار هندسي، أو عن خدمات نقابة المهندسين بالبحيرة،
+                  العروض الطبية، الرحلات، الفعاليات، وفرص العمل.
+                </p>
+              </div>
 
-                  {citationLinks.length > 0 && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
-                      {citationLinks.map((lnk) => (
-                        <Link
-                          key={lnk.to}
-                          to={lnk.to}
-                          className="p-gutter-sm rounded bg-surface-container-lowest border border-outline-variant hover:border-primary flex items-center justify-between gap-gutter-sm transition-colors duration-state-change"
-                        >
-                          <div className="flex flex-col min-w-0">
-                            <span className="font-label text-label-md text-secondary">
-                              {lnk.tag}
-                            </span>
-                            <span className="font-label text-label-lg text-on-surface truncate">
-                              {lnk.title}
-                            </span>
-                          </div>
-                          <span
-                            className="material-symbols-outlined text-primary text-title-md shrink-0"
-                            aria-hidden="true"
-                          >
-                            {lnk.icon}
+              {/* 2x2 Starter Pillar Cards */}
+              <div className="grid w-full grid-cols-1 gap-gutter-sm sm:grid-cols-2">
+                {STARTER_CARDS.map((card) => {
+                  const isHighlighted = card.scopeId === scopeId;
+                  return (
+                    <button
+                      key={card.scopeId}
+                      type="button"
+                      disabled={sending}
+                      onClick={() => sendMessage(card.prompt, card.scopeId)}
+                      className={`group flex items-start justify-between gap-gutter-sm rounded-lg border p-gutter-md text-right transition-colors duration-state-change disabled:opacity-60 ${
+                        isHighlighted
+                          ? "border-primary bg-surface-container-low"
+                          : "border-outline-variant bg-surface-container-lowest hover:border-primary hover:bg-surface-container-low/70"
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-start gap-gutter-sm">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary-tint text-on-primary-tint">
+                          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                            {card.icon}
                           </span>
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-
-                  {!msg.isStaticWelcome && (
-                    <span className="font-label text-label-md text-on-surface-variant">
-                      إجابة استرشادية • يُرجى التحقق من القسم المختص بالنقابة
-                    </span>
-                  )}
-                </div>
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-title text-body-md font-bold text-on-surface group-hover:text-primary">
+                            {card.title}
+                          </p>
+                          <p className="mt-0.5 font-body text-label-md leading-relaxed text-on-surface-variant">
+                            {card.description}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className="material-symbols-outlined mt-0.5 shrink-0 text-title-md text-primary"
+                        aria-hidden="true"
+                      >
+                        arrow_back
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
-            );
-          })}
 
-          {/* Loading Bubble */}
-          {sending && (
-            <div className="flex items-start gap-gutter-md max-w-2xl">
-              <div className="w-9 h-9 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                  smart_toy
-                </span>
+              {/* Scope-specific Quick Prompts */}
+              <div className="flex w-full flex-wrap items-center justify-center gap-gutter-xs">
+                {activeScope.quickPrompts.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    disabled={sending}
+                    onClick={() => sendMessage(q)}
+                    className="rounded-full border border-outline-variant bg-surface-container-lowest px-3.5 py-1.5 font-label text-label-md text-on-surface-variant transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint disabled:opacity-50"
+                  >
+                    {q}
+                  </button>
+                ))}
               </div>
-              <div className="p-gutter-md rounded-md bg-surface-container-low border border-outline-variant inline-flex items-center gap-gutter-sm">
-                <span
-                  className="material-symbols-outlined text-primary text-title-md animate-spin"
-                  aria-hidden="true"
-                >
-                  progress_activity
+
+              {/* Live Status & Privacy Indicator */}
+              <div className="flex flex-wrap items-center justify-center gap-gutter-md font-label text-label-sm text-secondary">
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      loadingContext ? "bg-outline" : "bg-secondary"
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {loadingContext ? "جارٍ الاتصال بدليل النقابة..." : "متصل بدليل النقابة الحي"}
+                  </span>
                 </span>
-                <span className="font-body text-body-md text-on-surface-variant">
-                  جارٍ البحث وإعداد الإجابة...
+                <span className="text-outline-variant" aria-hidden="true">
+                  |
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    verified_user
+                  </span>
+                  <span>حماية تلقائية ضد إدخال البيانات الحساسة</span>
                 </span>
               </div>
             </div>
+          ) : (
+            <div className="flex flex-col gap-gutter-lg py-gutter-sm">
+              {messages.map((msg) => {
+                if (msg.role === "user") {
+                  return (
+                    <div key={msg.id} className="flex justify-start">
+                      <div
+                        className={`max-w-[85%] rounded-lg rounded-tr-sm bg-primary px-gutter-md py-3 text-on-primary sm:max-w-xl ${
+                          msg.failed ? "opacity-65" : ""
+                        }`}
+                      >
+                        <p className="whitespace-pre-wrap font-body text-[15px] leading-[1.85] text-on-primary">
+                          {msg.text}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                }
+
+                const msgScope = SCOPES.find((s) => s.id === msg.scopeId);
+                const citationLinks = msgScope ? msgScope.links : [];
+                const isCopied = copiedId === msg.id;
+
+                return (
+                  <article key={msg.id} className="flex items-start gap-gutter-sm">
+                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary-tint text-on-primary-tint">
+                      <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                        smart_toy
+                      </span>
+                    </span>
+                    <div className="min-w-0 flex-1 rounded-lg border border-outline-variant/80 bg-surface-container-lowest p-gutter-md sm:p-gutter-lg">
+                      <FormattedAiText text={msg.text} />
+
+                      {citationLinks.length > 0 && (
+                        <div className="mt-gutter-md grid grid-cols-1 gap-gutter-xs sm:grid-cols-2">
+                          {citationLinks.map((lnk) => (
+                            <Link
+                              key={lnk.to}
+                              to={lnk.to}
+                              className="flex items-center justify-between gap-gutter-sm rounded-md border border-outline-variant bg-surface px-gutter-md py-2 transition-colors duration-state-change hover:border-primary hover:bg-primary-tint/50"
+                            >
+                              <div className="min-w-0">
+                                <span className="block font-label text-[11px] text-secondary">
+                                  {lnk.tag}
+                                </span>
+                                <span className="block truncate font-label text-label-md text-on-surface">
+                                  {lnk.title}
+                                </span>
+                              </div>
+                              <span
+                                className="material-symbols-outlined shrink-0 text-title-md text-primary"
+                                aria-hidden="true"
+                              >
+                                {lnk.icon}
+                              </span>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="mt-gutter-md flex flex-wrap items-center justify-between gap-gutter-xs border-t border-surface-container pt-gutter-sm">
+                        <span className="font-label text-label-sm text-on-surface-variant">
+                          إجابة استرشادية • يُرجى التحقق من القسم المختص عند المعاملات الرسمية
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyReply(msg.id, msg.text)}
+                          className="inline-flex items-center gap-1 rounded px-2 py-1 font-label text-label-sm text-primary transition-colors hover:bg-primary-tint"
+                        >
+                          <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                            {isCopied ? "check" : "content_copy"}
+                          </span>
+                          <span>{isCopied ? "تم النسخ" : "نسخ الإجابة"}</span>
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+
+              {sending && (
+                <div className="flex items-start gap-gutter-sm">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary-tint text-on-primary-tint">
+                    <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                      smart_toy
+                    </span>
+                  </span>
+                  <div className="inline-flex items-center gap-gutter-sm rounded-lg border border-outline-variant bg-surface-container-lowest px-gutter-md py-3">
+                    <span
+                      className="material-symbols-outlined animate-spin text-title-md text-primary"
+                      aria-hidden="true"
+                    >
+                      progress_activity
+                    </span>
+                    <span className="font-body text-body-md text-on-surface-variant">
+                      جارٍ البحث وإعداد الإجابة...
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
           )}
 
-          {/* Error Banner */}
           {error && (
             <div
               role="alert"
-              className="p-gutter-md rounded-md bg-error-container border border-error text-on-error-container flex items-center gap-gutter-sm"
+              className="flex items-center gap-gutter-sm rounded-lg border border-error bg-error-container p-gutter-md text-on-error-container"
             >
-              <span className="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">
+              <span className="material-symbols-outlined shrink-0 text-title-md" aria-hidden="true">
                 error
               </span>
               <span className="font-body text-body-md">{error}</span>
             </div>
           )}
         </div>
+      </div>
 
-        {/* Quick Prompts + Composer Footer */}
-        <div className="p-gutter-lg border-t border-outline-variant bg-surface-container-low flex flex-col gap-gutter-md rounded-b-lg shrink-0">
-          <div className="flex flex-wrap items-center gap-gutter-xs">
-            <span className="font-label text-label-md text-on-surface-variant ml-gutter-xs">
-              أسئلة مقترحة:
+      {/* Elevated Floating Composer Dock */}
+      <form
+        onSubmit={handleSubmit}
+        className="mx-auto flex w-full max-w-3xl shrink-0 flex-col gap-gutter-xs rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-md shadow-md transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15"
+      >
+        <textarea
+          ref={textareaRef}
+          rows={2}
+          maxLength={2000}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={handleTextareaKeyDown}
+          aria-label="اكتب سؤالك للمساعد الذكي"
+          placeholder="اكتب سؤالك هنا — مثال: ما أهم البرامج لمهندس الكهرباء، أو ما الأوراق المطلوبة لشهادة القيد؟"
+          className="w-full resize-none border-0 bg-transparent font-body text-body-md leading-relaxed text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-0"
+        />
+
+        <div className="flex flex-wrap items-center justify-between gap-gutter-sm border-t border-surface-container pt-gutter-sm">
+          <div className="flex flex-wrap items-center gap-gutter-sm">
+            <span className="inline-flex items-center gap-1 rounded-full bg-primary-tint px-3 py-1 font-label text-label-sm text-on-primary-tint">
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                {activeScope.icon}
+              </span>
+              <span>{activeScope.shortLabel}</span>
             </span>
-            {activeScope.quickPrompts.map((q) => (
-              <button
-                key={q}
-                type="button"
-                disabled={sending}
-                onClick={() => sendMessage(q)}
-                className="px-gutter-md py-gutter-xs rounded-full bg-surface-container-lowest border border-outline-variant font-label text-label-md text-on-surface hover:border-primary hover:text-primary transition-colors duration-state-change disabled:opacity-50"
-              >
-                {q}
-              </button>
-            ))}
+            <span className="hidden items-center gap-1 font-label text-label-sm text-on-surface-variant sm:inline-flex">
+              <span className="material-symbols-outlined text-[15px] text-secondary" aria-hidden="true">
+                shield
+              </span>
+              <span>لا تشارك الرقم القومي أو كلمات المرور</span>
+            </span>
           </div>
 
-          <form
-            onSubmit={handleSubmit}
-            className="flex items-center gap-gutter-sm p-gutter-xs rounded-md bg-surface-container-lowest border border-outline-variant focus-within:border-primary focus-within:ring-2 focus-within:ring-primary-tint"
+          <button
+            type="submit"
+            disabled={sending || !input.trim()}
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md bg-primary px-gutter-lg py-2 font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <input
-              type="text"
-              required
-              maxLength={2000}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              aria-label="اكتب سؤالك للمساعد الذكي"
-              placeholder="اسأل عن أي موضوع أو تخصص هندسي، أو عن خدمات وعروض ورحلات النقابة..."
-              className="flex-1 min-w-0 border-0 bg-transparent text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:outline-none focus:ring-0 px-gutter-sm sm:px-gutter-md"
-            />
-            <button
-              type="submit"
-              disabled={sending || !input.trim()}
-              className="inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-10 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-primary-container transition-colors duration-state-change shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+            <span>إرسال</span>
+            <span
+              className="material-symbols-outlined -scale-x-100 text-title-md"
+              aria-hidden="true"
             >
-              <span>إرسال</span>
-              <span className="material-symbols-outlined text-title-md -scale-x-100" aria-hidden="true">
-                send
-              </span>
-            </button>
-          </form>
+              send
+            </span>
+          </button>
         </div>
-      </section>
+      </form>
+
+      {/* Saved Conversations History Modal */}
+      <ModalDialog
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        title="سجل المحادثات المحفوظة"
+        subtitle={`تُحفظ آخر ${MAX_THREADS} محادثات محلياً على جهازك فقط لسرعة الرجوع إليها`}
+        size="md"
+        footer={
+          <div className="flex w-full items-center justify-between gap-gutter-sm">
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex items-center gap-1.5 rounded-md bg-primary-tint px-4 py-2 font-label text-label-md text-on-primary-tint hover:bg-primary hover:text-on-primary"
+            >
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                add_comment
+              </span>
+              <span>محادثة جديدة</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setHistoryOpen(false)}
+              className="rounded-md border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label text-label-md text-on-surface hover:bg-surface-container-low"
+            >
+              إغلاق
+            </button>
+          </div>
+        }
+      >
+        {threads.length === 0 ? (
+          <div className="flex flex-col items-center gap-gutter-sm rounded-lg border border-dashed border-outline-variant bg-surface-container-low/50 py-gutter-xl text-center">
+            <span className="material-symbols-outlined text-headline-md text-outline" aria-hidden="true">
+              forum
+            </span>
+            <p className="font-title text-title-md text-on-surface">لا توجد محادثات محفوظة بعد</p>
+            <p className="font-body text-label-md text-on-surface-variant">
+              ستظهر محادثاتك تلقائياً هنا بمجرد إرسال أول سؤال لـ «نقيبي الذكي».
+            </p>
+          </div>
+        ) : (
+          <ul className="flex flex-col gap-gutter-xs">
+            {threads.map((thread) => {
+              const isCurrent = thread.id === threadId;
+              return (
+                <li key={thread.id}>
+                  <div
+                    className={`flex items-center gap-gutter-xs rounded-lg border px-gutter-md py-2 transition-colors ${
+                      isCurrent
+                        ? "border-primary bg-primary-tint/50"
+                        : "border-outline-variant bg-surface hover:border-primary/50 hover:bg-surface-container-low"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      disabled={sending}
+                      onClick={() => handleLoadThread(thread)}
+                      className="flex min-w-0 flex-1 flex-col gap-0.5 py-1 text-right disabled:opacity-60"
+                    >
+                      <span className="truncate font-title text-body-md font-bold text-on-surface">
+                        {thread.title}
+                      </span>
+                      <span className="flex items-center gap-gutter-xs font-label text-label-sm text-on-surface-variant">
+                        <span className="truncate">{thread.scopeLabel || "عام"}</span>
+                        <span aria-hidden="true">•</span>
+                        <span className="shrink-0">{formatRelativeTime(thread.updatedAt)}</span>
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={sending}
+                      onClick={(e) => handleDeleteThread(e, thread.id)}
+                      aria-label={`حذف محادثة ${thread.title}`}
+                      title="حذف المحادثة"
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-on-surface-variant transition-colors hover:bg-error-container hover:text-on-error-container disabled:opacity-40"
+                    >
+                      <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                        delete
+                      </span>
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </ModalDialog>
     </div>
   );
 }

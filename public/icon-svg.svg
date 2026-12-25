@@ -1,12 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" fill="none">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="beheiraBg" x1="0" y1="0" x2="192" y2="192" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#0037B0" />
       <stop offset="100%" stop-color="#002682" />
     </linearGradient>
   </defs>
-  <rect width="192" height="192" rx="40" fill="url(#bg)" />
-  <path d="M96 34L148 60V104C148 134 125 154 96 162C67 154 44 134 44 104V60L96 34Z" fill="#ffffff" fill-opacity="0.14" />
-  <path d="M96 48L135 68V102C135 125 118 141 96 148C74 141 57 125 57 102V68L96 48Z" fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linejoin="round" />
-  <path d="M77 98L91 112L118 84" fill="none" stroke="#82F5C1" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+  <rect width="192" height="192" rx="42" fill="url(#beheiraBg)" />
+  <path d="M44 150V92C44 63.3 67.3 40 96 40C124.7 40 148 63.3 148 92V150" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" />
+  <path d="M66 150V94C66 77.4 79.4 64 96 64C112.6 64 126 77.4 126 94V150" stroke="#CAD3FF" stroke-width="9" stroke-linecap="round" />
+  <path d="M96 150V98" stroke="#82F5C1" stroke-width="10" stroke-linecap="round" />
+  <circle cx="96" cy="94" r="11" fill="#82F5C1" />
+  <circle cx="44" cy="150" r="6" fill="#82F5C1" />
+  <circle cx="148" cy="150" r="6" fill="#82F5C1" />
 </svg>

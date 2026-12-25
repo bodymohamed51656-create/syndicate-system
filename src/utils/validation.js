@@ -1,5 +1,40 @@
 const FIREBASE_FORBIDDEN_KEY_RE = /[.#$[\]/\s]/;
 const MAX_CERT_CODE_LENGTH = 64;
+const ARABIC_INDIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+
+export function toAsciiDigits(raw = "") {
+  return String(raw || "").replace(/[٠-٩]/g, (ch) => {
+    const idx = ARABIC_INDIC_DIGITS.indexOf(ch);
+    return idx >= 0 ? String(idx) : ch;
+  });
+}
+
+/**
+ * Normalizes a syndicate ID into a canonical Firebase RTDB key (ASCII digits, uppercase, no spaces/forbidden chars).
+ */
+export function normalizeSyndicateIdKey(raw = "") {
+  return toAsciiDigits(raw)
+    .trim()
+    .toUpperCase()
+    .replace(/[\s.#$[\]/]+/g, "")
+    .slice(0, 48);
+}
+
+/**
+ * Normalizes an Egyptian mobile phone number to canonical 11-digit format (01[0125]XXXXXXXX).
+ */
+export function normalizeEgyptPhone(raw = "") {
+  let digits = toAsciiDigits(raw).replace(/\D+/g, "");
+  if (digits.startsWith("0020")) {
+    digits = digits.slice(4);
+  } else if (digits.startsWith("20") && digits.length === 12) {
+    digits = digits.slice(2);
+  }
+  if (digits.length === 10 && /^1[0125]\d{8}$/.test(digits)) {
+    digits = `0${digits}`;
+  }
+  return digits;
+}
 
 /**
  * Sanitizes a certificate code for safe lookup in Firebase RTDB.
