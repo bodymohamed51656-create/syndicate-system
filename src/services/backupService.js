@@ -80,7 +80,7 @@ export async function exportBackupJson() {
   };
 
   const dateTag = new Date().toISOString().slice(0, 10);
-  const filename = `smart-syndicate-backup-${dateTag}.json`;
+  const filename = `beheira-syndicate-backup-${dateTag}.json`;
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
 

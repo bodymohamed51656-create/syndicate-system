@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import BrandLogo from "../components/ui/BrandLogo";
 import FeedbackBanner from "../components/ui/FeedbackBanner";
 import { sanitizeCertCode } from "../utils/validation";
 
@@ -20,16 +21,12 @@ export default function VerifyLookup() {
   };
 
   return (
-    <div className="bg-blueprint-subtle flex min-h-screen items-center justify-center bg-surface px-gutter-md py-gutter-xl font-body text-on-surface">
-      <div className="w-full max-w-md overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-sm">
+    <div className="bg-blueprint-subtle flex min-h-screen items-center justify-center bg-surface px-4 py-8 font-body text-on-surface sm:py-gutter-xl">
+      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[#DCDDF0] bg-white shadow-sm">
         <div className="h-1.5 bg-gradient-to-l from-primary via-primary-container to-secondary" />
-        <div className="p-gutter-lg sm:p-gutter-xl">
-          <div className="flex items-center justify-center gap-gutter-sm">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary-tint text-on-primary-tint">
-              <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
-                verified_user
-              </span>
-            </div>
+        <div className="p-5 sm:p-gutter-xl">
+          <div className="flex items-center justify-center gap-3">
+            <BrandLogo className="h-11 w-11 shrink-0" />
             <div className="text-right">
               <p className="font-headline text-title-md text-on-surface">
                 منظومة التحقق الرقمي

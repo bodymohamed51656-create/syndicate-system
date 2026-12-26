@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import IconTooltip from "./ui/IconTooltip";
 import {
   markAllNotificationsRead,
   markNotificationRead,
@@ -88,25 +89,27 @@ export default function NotificationsBell() {
 
   return (
     <div className="relative font-body" ref={panelRef}>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-label="الإشعارات والتنبيهات"
-        aria-expanded={open}
-        className="relative inline-flex h-10 w-10 items-center justify-center rounded-md border border-outline-variant bg-surface text-on-surface-variant transition-colors duration-state-change hover:border-primary hover:bg-primary-tint/50 hover:text-primary"
-      >
-        <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-          notifications
-        </span>
-        {unreadIds.length > 0 && (
-          <span className="tabular-nums absolute -left-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-error px-1 font-label text-[10px] font-bold text-on-error">
-            {unreadIds.length > 9 ? "9+" : unreadIds.length}
+      <IconTooltip label="الإشعارات والتنبيهات" disabled={open} align="center">
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-label="الإشعارات والتنبيهات"
+          aria-expanded={open}
+          className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition-colors duration-150 hover:bg-surface-container-low hover:text-primary"
+        >
+          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+            notifications
           </span>
-        )}
-      </button>
+          {unreadIds.length > 0 && (
+            <span className="tabular-nums absolute right-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-error px-1 font-label text-[10px] font-bold text-on-error">
+              {unreadIds.length > 9 ? "9+" : unreadIds.length}
+            </span>
+          )}
+        </button>
+      </IconTooltip>
 
       {open && (
-        <div className="absolute left-0 top-12 z-40 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-xl">
+        <div className="fixed inset-x-3 top-16 z-40 overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-2xl sm:absolute sm:inset-x-auto sm:left-0 sm:top-12 sm:w-80 sm:rounded-xl sm:shadow-xl">
           <div className="flex items-center justify-between border-b border-outline-variant bg-surface-container-low/60 px-gutter-md py-gutter-sm">
             <div>
               <p className="font-headline text-title-md text-on-surface">الإشعارات والتنبيهات</p>

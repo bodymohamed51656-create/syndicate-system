@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { get, ref } from "firebase/database";
 import ModalDialog from "./ui/ModalDialog";
+import IconTooltip from "./ui/IconTooltip";
 import { useAuth } from "../context/AuthContext";
 import { db } from "../config/firebase";
 import { todayCairoIso } from "../utils/date";
@@ -258,23 +259,18 @@ export default function GlobalSearch() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={handleOpen}
-        aria-label="بحث شامل في البوابة"
-        className="inline-flex h-10 items-center gap-gutter-xs rounded-md border border-outline-variant bg-surface px-gutter-sm font-label text-label-md text-on-surface-variant transition-colors duration-state-change hover:border-primary hover:bg-primary-tint/50 hover:text-on-surface"
-      >
-        <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-          search
-        </span>
-        <span className="hidden md:inline">بحث شامل</span>
-        <kbd
-          dir="ltr"
-          className="hidden rounded border border-outline-variant bg-surface-container-lowest px-1.5 py-0.5 font-mono text-[10px] text-on-surface-variant lg:inline"
+      <IconTooltip label="البحث الشامل" shortcut="Ctrl+K" align="center">
+        <button
+          type="button"
+          onClick={handleOpen}
+          aria-label="بحث شامل في البوابة"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition-colors duration-150 hover:bg-surface-container-low hover:text-primary"
         >
-          Ctrl+K
-        </kbd>
-      </button>
+          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+            search
+          </span>
+        </button>
+      </IconTooltip>
 
       <ModalDialog
         open={open}

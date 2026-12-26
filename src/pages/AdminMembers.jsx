@@ -317,41 +317,41 @@ export default function AdminMembers() {
     >
       <div className="flex flex-col gap-gutter-md font-body text-on-surface">
         {/* Metrics */}
-        <section className="grid grid-cols-2 gap-gutter-md xl:grid-cols-4">
-          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm">
-            <p className="font-label text-label-md text-on-surface-variant">إجمالي المهندسين</p>
-            <p className="tabular-nums mt-1 font-headline text-headline-lg text-on-surface">
+        <section className="grid grid-cols-2 gap-3 sm:gap-gutter-md xl:grid-cols-4">
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 shadow-sm sm:p-gutter-lg">
+            <p className="font-label text-xs text-on-surface-variant sm:text-label-md">إجمالي المهندسين</p>
+            <p className="tabular-nums mt-1 font-headline text-headline-md text-on-surface sm:text-headline-lg">
               {metrics.totalEngineers}
             </p>
           </div>
-          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm">
-            <p className="font-label text-label-md text-on-surface-variant">اشتراكات سارية</p>
-            <p className="tabular-nums mt-1 font-headline text-headline-lg text-secondary">
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 shadow-sm sm:p-gutter-lg">
+            <p className="font-label text-xs text-on-surface-variant sm:text-label-md">اشتراكات سارية</p>
+            <p className="tabular-nums mt-1 font-headline text-headline-md text-secondary sm:text-headline-lg">
               {metrics.activeSubs}
             </p>
           </div>
-          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm">
-            <p className="font-label text-label-md text-on-surface-variant">بانتظار توثيق القيد</p>
-            <p className="tabular-nums mt-1 font-headline text-headline-lg text-tertiary">
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 shadow-sm sm:p-gutter-lg">
+            <p className="font-label text-xs text-on-surface-variant sm:text-label-md">بانتظار التوثيق</p>
+            <p className="tabular-nums mt-1 font-headline text-headline-md text-tertiary sm:text-headline-lg">
               {metrics.unverifiedCount}
             </p>
           </div>
-          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm">
-            <p className="font-label text-label-md text-on-surface-variant">الشهادات الصادرة / الملغاة</p>
-            <p className="tabular-nums mt-1 font-headline text-headline-lg text-primary">
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 shadow-sm sm:p-gutter-lg">
+            <p className="font-label text-xs text-on-surface-variant sm:text-label-md">الشهادات الصادرة</p>
+            <p className="tabular-nums mt-1 font-headline text-headline-md text-primary sm:text-headline-lg">
               {metrics.totalCerts}{" "}
-              <span className="font-label text-label-lg text-error">({metrics.revokedCerts} ملغاة)</span>
+              <span className="font-label text-xs text-error sm:text-label-lg">({metrics.revokedCerts} ملغاة)</span>
             </p>
           </div>
         </section>
 
         {/* Tabs */}
         <div className="flex flex-wrap items-center gap-gutter-sm">
-          <div className="inline-flex rounded-lg border border-outline-variant bg-surface-container-lowest p-1 shadow-sm">
+          <div className="grid w-full grid-cols-2 rounded-xl border border-outline-variant bg-surface-container-lowest p-1 shadow-sm sm:inline-flex sm:w-auto sm:rounded-lg">
             <button
               type="button"
               onClick={() => setTab("members")}
-              className={`inline-flex min-h-9 items-center gap-gutter-xs rounded-md px-gutter-md font-label text-label-lg transition-colors duration-state-change ${
+              className={`inline-flex min-h-[40px] items-center justify-center gap-gutter-xs rounded-lg px-gutter-md font-label text-label-lg transition-colors duration-state-change sm:min-h-9 sm:rounded-md ${
                 tab === "members"
                   ? "bg-primary text-on-primary"
                   : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
@@ -365,7 +365,7 @@ export default function AdminMembers() {
             <button
               type="button"
               onClick={() => setTab("certificates")}
-              className={`inline-flex min-h-9 items-center gap-gutter-xs rounded-md px-gutter-md font-label text-label-lg transition-colors duration-state-change ${
+              className={`inline-flex min-h-[40px] items-center justify-center gap-gutter-xs rounded-lg px-gutter-md font-label text-label-lg transition-colors duration-state-change sm:min-h-9 sm:rounded-md ${
                 tab === "certificates"
                   ? "bg-primary text-on-primary"
                   : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
@@ -443,7 +443,76 @@ export default function AdminMembers() {
                 لا يوجد مهندسون مطابقون للبحث الحالي.
               </div>
             ) : (
-              <div className="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-sm">
+              <>
+                {/* Mobile Member Cards */}
+                <div className="flex flex-col gap-3 md:hidden">
+                  {filteredEngineers.map((eng) => {
+                    const isActive = isSubscriptionCurrentlyActive(eng, today);
+                    const isVerified = isEngineerVerified(eng, today);
+                    return (
+                      <article
+                        key={eng.id}
+                        className="flex flex-col gap-3 rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 shadow-sm"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate font-title text-sm font-bold text-on-surface">
+                              {eng.fullName || "مهندس"}
+                            </p>
+                            <p dir="ltr" className="truncate text-right font-mono text-[11px] text-on-surface-variant">
+                              {eng.email || "—"}
+                            </p>
+                          </div>
+                          <span dir="ltr" className="tabular-nums shrink-0 rounded-lg bg-primary-tint px-2.5 py-1 font-mono text-xs font-bold text-primary">
+                            {eng.syndicateId || "—"}
+                          </span>
+                        </div>
+
+                        <p className="text-xs text-on-surface-variant">
+                          {eng.division || "—"} • {eng.branch || "—"}
+                        </p>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-label text-[11px] ${
+                              isVerified
+                                ? "border-secondary/30 bg-secondary-container text-on-secondary-container"
+                                : "border-tertiary/30 bg-tertiary-container text-on-tertiary-container"
+                            }`}
+                          >
+                            <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
+                              {isVerified ? "verified" : "pending"}
+                            </span>
+                            {isVerified ? "موثّق" : "بانتظار التوثيق"}
+                          </span>
+                          <span
+                            className={`inline-block rounded-full border px-2.5 py-0.5 font-label text-[11px] ${
+                              isActive
+                                ? "border-secondary/30 bg-secondary-container text-on-secondary-container"
+                                : "border-outline-variant bg-surface-container text-on-surface-variant"
+                            }`}
+                          >
+                            {isActive ? `سارٍ حتى ${eng.subscriptionExpiry || "—"}` : "مستحق التجديد"}
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => openMemberModal(eng)}
+                          className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-primary/30 bg-primary-tint px-3 py-2 font-label text-xs font-bold text-on-primary-tint transition-colors hover:bg-primary hover:text-on-primary"
+                        >
+                          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                            manage_accounts
+                          </span>
+                          <span>إدارة العضوية والاشتراك</span>
+                        </button>
+                      </article>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop Members Table */}
+                <div className="hidden overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-sm md:block">
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[760px] border-collapse text-right font-body text-body-md">
                     <thead className="border-b border-outline-variant bg-surface-container-low font-label text-label-md text-on-surface-variant">
@@ -527,7 +596,8 @@ export default function AdminMembers() {
                     </tbody>
                   </table>
                 </div>
-              </div>
+                </div>
+              </>
             )}
           </>
         ) : (
@@ -578,7 +648,69 @@ export default function AdminMembers() {
                 لا توجد شهادات مطابقة للبحث الحالي.
               </div>
             ) : (
-              <div className="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-sm">
+              <>
+                {/* Mobile Certificates Cards */}
+                <div className="flex flex-col gap-3 md:hidden">
+                  {filteredCertificates.map((cert) => {
+                    const st = getCertDisplayStatus(cert, today);
+                    return (
+                      <article
+                        key={cert.certCode}
+                        className="flex flex-col gap-3 rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 shadow-sm"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <Link
+                              to={`/verify/${encodeURIComponent(cert.certCode)}`}
+                              dir="ltr"
+                              className="inline-block font-mono text-sm font-bold text-primary underline underline-offset-4"
+                            >
+                              {cert.certCode}
+                            </Link>
+                            <p className="mt-0.5 truncate font-title text-sm font-bold text-on-surface">
+                              {cert.engineerName || "—"}
+                            </p>
+                          </div>
+                          <span className={`shrink-0 rounded-full border px-2.5 py-0.5 font-label text-[11px] ${st.cls}`}>
+                            {st.label}
+                          </span>
+                        </div>
+
+                        <p className="text-xs text-on-surface-variant">
+                          {cert.type || cert.serviceTitle || "شهادة نقابية"} • قيد: {cert.syndicateId || "—"}
+                        </p>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-container-low/70 px-3 py-2 text-xs text-on-surface-variant">
+                          <span>
+                            إصدار: <span dir="ltr" className="tabular-nums font-mono text-on-surface">{cert.issuedAt || "—"}</span>
+                          </span>
+                          <span>
+                            انتهاء: <span dir="ltr" className="tabular-nums font-mono text-on-surface">{cert.expiresAt || "—"}</span>
+                          </span>
+                        </div>
+
+                        {cert.status !== "revoked" && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRevokingCert(cert);
+                              setRevokeReason("");
+                            }}
+                            className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-error/40 bg-error-container px-3 py-2 font-label text-xs font-bold text-on-error-container"
+                          >
+                            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                              block
+                            </span>
+                            <span>إلغاء الشهادة</span>
+                          </button>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop Certificates Table */}
+                <div className="hidden overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-sm md:block">
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[760px] border-collapse text-right font-body text-body-md">
                     <thead className="border-b border-outline-variant bg-surface-container-low font-label text-label-md text-on-surface-variant">
@@ -664,7 +796,8 @@ export default function AdminMembers() {
                     </tbody>
                   </table>
                 </div>
-              </div>
+                </div>
+              </>
             )}
           </>
         )}

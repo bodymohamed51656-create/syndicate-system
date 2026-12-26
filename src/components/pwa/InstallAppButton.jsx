@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { usePwa } from "../../context/PwaContext";
+import IconTooltip from "../ui/IconTooltip";
 import ModalDialog from "../ui/ModalDialog";
 
 export default function InstallAppButton({ variant = "sidebar", className = "" }) {
@@ -29,6 +30,7 @@ export default function InstallAppButton({ variant = "sidebar", className = "" }
 
   let buttonClass;
   let label;
+  const isIconOnly = variant === "navbar-icon";
 
   if (variant === "landing-card") {
     label = installing ? "جارٍ التثبيت..." : "تثبيت التطبيق الآن";
@@ -38,30 +40,51 @@ export default function InstallAppButton({ variant = "sidebar", className = "" }
     label = "تثبيت التطبيق";
     buttonClass =
       "hidden sm:inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#C4C5D7] bg-[#F3F2FE] px-3.5 py-2 text-xs font-semibold text-[#002682] transition-colors hover:border-[#0037B0] hover:bg-[#EFEFFF]";
+  } else if (isIconOnly) {
+    label = installing ? "جارٍ التثبيت..." : "تثبيت التطبيق على جهازك";
+    buttonClass =
+      "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition-colors duration-150 hover:bg-surface-container-low hover:text-primary disabled:opacity-60";
   } else {
     label = installing ? "جارٍ التثبيت..." : "تثبيت التطبيق على جهازك";
     buttonClass =
       "inline-flex w-full items-center justify-center gap-gutter-xs rounded border border-primary/25 bg-primary-tint/60 px-gutter-md py-gutter-sm font-label text-label-md text-on-primary-tint transition-colors duration-state-change hover:border-primary hover:bg-primary-tint disabled:opacity-60";
   }
 
+  const buttonNode = (
+    <button
+      type="button"
+      onClick={handleClick}
+      disabled={installing}
+      aria-label={isIconOnly ? label : undefined}
+      className={`${buttonClass} ${className}`.trim()}
+    >
+      <span
+        className={`material-symbols-outlined ${isIconOnly ? "text-[20px]" : "text-[18px]"}`}
+        aria-hidden="true"
+      >
+        install_mobile
+      </span>
+      {!isIconOnly && <span>{label}</span>}
+    </button>
+  );
+
   return (
     <>
-      <button
-        type="button"
-        onClick={handleClick}
-        disabled={installing}
-        className={`${buttonClass} ${className}`.trim()}
-      >
-        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-          install_mobile
-        </span>
-        <span>{label}</span>
-      </button>
+      {isIconOnly ? (
+        <IconTooltip
+          label={installing ? "جارٍ التثبيت..." : "تثبيت التطبيق"}
+          align="center"
+        >
+          {buttonNode}
+        </IconTooltip>
+      ) : (
+        buttonNode
+      )}
 
       <ModalDialog
         open={guideOpen}
         onClose={() => setGuideOpen(false)}
-        title="تثبيت تطبيق «نقيبي الذكي» على جهازك"
+        title="تثبيت تطبيق «البوابة الرقمية لنقابة المهندسين بالبحيرة»"
         subtitle="وصول فوري من الشاشة الرئيسية ودعم التصفح عند انقطاع الإنترنت"
         size="md"
         footer={
@@ -103,7 +126,7 @@ export default function InstallAppButton({ variant = "sidebar", className = "" }
                     اضغط على أيقونة <strong>التثبيت</strong> الموجودة في طرف شريط العنوان بالأعلى.
                   </li>
                   <li>
-                    أو افتح قائمة المتصفح (⋮) ثم اختر <strong>«تثبيت نقيبي الذكي»</strong>.
+                    أو افتح قائمة المتصفح (⋮) ثم اختر <strong>«تثبيت البوابة الرقمية»</strong>.
                   </li>
                 </ol>
               </div>

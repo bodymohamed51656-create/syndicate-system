@@ -9,8 +9,12 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { BarChart3 } from "lucide-react";
 import AppShell from "../components/AppShell";
+import CountUpNumber from "../components/ui/CountUpNumber";
+import EmptyStateVisual from "../components/ui/EmptyStateVisual";
 import FeedbackBanner from "../components/ui/FeedbackBanner";
+import { CardsSkeletonGrid } from "../components/ui/SkeletonLoaders";
 import { computeSalaryStats, subscribeSalaryGuide } from "../services/salaryGuideService";
 
 function formatEgp(value) {
@@ -83,16 +87,16 @@ export default function SalaryGuidePage() {
         />
 
         {/* Filters */}
-        <div className="grid gap-gutter-sm rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-md shadow-sm sm:grid-cols-3">
+        <div className="grid gap-3 rounded-2xl border border-[#DCDDF0] bg-white p-4 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)] sm:grid-cols-3">
           <div>
-            <label htmlFor="sal-spec" className="mb-1 block font-label text-label-md text-on-surface-variant">
+            <label htmlFor="sal-spec" className="mb-1.5 block text-xs font-semibold text-[#434655]">
               التخصص الهندسي
             </label>
             <select
               id="sal-spec"
               value={specFilter}
               onChange={(e) => setSpecFilter(e.target.value)}
-              className="w-full rounded-md border border-outline-variant bg-surface px-gutter-sm py-2 font-label text-label-md outline-none focus:border-primary"
+              className="w-full rounded-xl border border-[#DCDDF0] bg-[#FAF8FF] px-3 py-2.5 text-xs font-semibold text-[#1A1B23] outline-none focus:border-[#0037B0] focus:bg-white"
             >
               {specializations.map((s) => (
                 <option key={s} value={s}>
@@ -102,14 +106,14 @@ export default function SalaryGuidePage() {
             </select>
           </div>
           <div>
-            <label htmlFor="sal-exp" className="mb-1 block font-label text-label-md text-on-surface-variant">
+            <label htmlFor="sal-exp" className="mb-1.5 block text-xs font-semibold text-[#434655]">
               سنوات الخبرة
             </label>
             <select
               id="sal-exp"
               value={expFilter}
               onChange={(e) => setExpFilter(e.target.value)}
-              className="w-full rounded-md border border-outline-variant bg-surface px-gutter-sm py-2 font-label text-label-md outline-none focus:border-primary"
+              className="w-full rounded-xl border border-[#DCDDF0] bg-[#FAF8FF] px-3 py-2.5 text-xs font-semibold text-[#1A1B23] outline-none focus:border-[#0037B0] focus:bg-white"
             >
               {experienceBands.map((s) => (
                 <option key={s} value={s}>
@@ -119,14 +123,14 @@ export default function SalaryGuidePage() {
             </select>
           </div>
           <div>
-            <label htmlFor="sal-loc" className="mb-1 block font-label text-label-md text-on-surface-variant">
+            <label htmlFor="sal-loc" className="mb-1.5 block text-xs font-semibold text-[#434655]">
               الموقع الجغرافي
             </label>
             <select
               id="sal-loc"
               value={locFilter}
               onChange={(e) => setLocFilter(e.target.value)}
-              className="w-full rounded-md border border-outline-variant bg-surface px-gutter-sm py-2 font-label text-label-md outline-none focus:border-primary"
+              className="w-full rounded-xl border border-[#DCDDF0] bg-[#FAF8FF] px-3 py-2.5 text-xs font-semibold text-[#1A1B23] outline-none focus:border-[#0037B0] focus:bg-white"
             >
               {locations.map((s) => (
                 <option key={s} value={s}>
@@ -138,58 +142,56 @@ export default function SalaryGuidePage() {
         </div>
 
         {/* KPI Cards */}
-        <section className="grid grid-cols-2 gap-gutter-md xl:grid-cols-4">
-          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm">
-            <p className="font-label text-label-md text-on-surface-variant">المتوسط الحسابي (Mean)</p>
-            <p className="tabular-nums mt-1 font-headline text-headline-sm text-primary">
-              {formatEgp(stats.avgMean)}
+        <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          <div className="rounded-2xl border border-[#DCDDF0] bg-white p-4 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)] sm:p-5">
+            <p className="text-xs font-semibold text-[#434655]">المتوسط الحسابي</p>
+            <p className="mt-1.5 font-['Cairo',sans-serif] text-xl font-bold text-[#0037B0] sm:text-2xl">
+              <CountUpNumber value={stats.avgMean} suffix=" ج.م" />
             </p>
-            <p className="mt-1 font-label text-[11px] text-on-surface-variant">
+            <p className="mt-1 text-[11px] text-[#5A5D70] sm:text-[11.5px]">
               موزون بحجم العينة لكل شريحة
             </p>
           </div>
-          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm">
-            <p className="font-label text-label-md text-on-surface-variant">الوسيط (Median)</p>
-            <p className="tabular-nums mt-1 font-headline text-headline-sm text-secondary">
-              {formatEgp(stats.overallMedian)}
+          <div className="rounded-2xl border border-[#DCDDF0] bg-white p-4 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)] sm:p-5">
+            <p className="text-xs font-semibold text-[#434655]">الوسيط (Median)</p>
+            <p className="mt-1.5 font-['Cairo',sans-serif] text-xl font-bold text-[#006C4A] sm:text-2xl">
+              <CountUpNumber value={stats.overallMedian} suffix=" ج.م" />
             </p>
-            <p className="mt-1 font-label text-[11px] text-on-surface-variant">
+            <p className="mt-1 text-[11px] text-[#5A5D70] sm:text-[11.5px]">
               أقل تأثراً بالقيم المتطرفة
             </p>
           </div>
-          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm">
-            <p className="font-label text-label-md text-on-surface-variant">النطاق التقريبي</p>
-            <p dir="ltr" className="tabular-nums mt-1 text-right font-headline text-title-lg text-on-surface">
-              {stats.minSalary.toLocaleString("en-US")} – {stats.maxSalary.toLocaleString("en-US")}
+          <div className="rounded-2xl border border-[#DCDDF0] bg-white p-4 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)] sm:p-5">
+            <p className="text-xs font-semibold text-[#434655]">النطاق التقريبي</p>
+            <p dir="ltr" className="tabular-nums mt-1.5 text-right font-['Cairo',sans-serif] text-base font-bold text-[#1A1B23] sm:text-xl">
+              <CountUpNumber value={stats.minSalary} /> – <CountUpNumber value={stats.maxSalary} />
             </p>
-            <p className="mt-1 font-label text-[11px] text-on-surface-variant">جنيه مصري شهرياً</p>
+            <p className="mt-1 text-[11px] text-[#5A5D70] sm:text-[11.5px]">جنيه مصري شهرياً</p>
           </div>
-          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm">
-            <p className="font-label text-label-md text-on-surface-variant">إجمالي حجم العينة</p>
-            <p className="tabular-nums mt-1 font-headline text-headline-sm text-on-surface">
-              {stats.totalSampleSize} مشاركة
+          <div className="rounded-2xl border border-[#DCDDF0] bg-white p-4 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)] sm:p-5">
+            <p className="text-xs font-semibold text-[#434655]">إجمالي العينة</p>
+            <p className="mt-1.5 font-['Cairo',sans-serif] text-xl font-bold text-[#1A1B23] sm:text-2xl">
+              <CountUpNumber value={stats.totalSampleSize} suffix=" مشاركة" />
             </p>
-            <p className="mt-1 font-label text-[11px] text-on-surface-variant">
+            <p className="mt-1 text-[11px] text-[#5A5D70] sm:text-[11.5px]">
               موزعة على {stats.count} شريحة
             </p>
           </div>
         </section>
 
         {loading ? (
-          <div className="flex justify-center rounded-xl border border-outline-variant bg-surface-container-lowest py-20 shadow-sm">
-            <span className="material-symbols-outlined animate-spin text-headline-md text-primary" aria-hidden="true">
-              progress_activity
-            </span>
-          </div>
+          <CardsSkeletonGrid count={4} columns={2} />
         ) : filtered.length === 0 ? (
-          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center font-label text-label-md text-on-surface-variant shadow-sm">
-            لا توجد شرائح رواتب مطابقة للتصفية الحالية.
-          </div>
+          <EmptyStateVisual
+            icon={BarChart3}
+            title="لا توجد شرائح رواتب مطابقة للتصفية الحالية"
+            description="جرّب اختيار «جميع التخصصات» أو «جميع المناطق» لعرض كامل بيانات دليل الرواتب."
+          />
         ) : (
           <>
             {/* Chart */}
-            <section className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm">
-              <h2 className="mb-gutter-md font-headline text-title-lg text-on-surface">
+            <section className="rounded-2xl border border-[#DCDDF0] bg-white p-5 shadow-[0_2px_12px_-6px_rgba(0,38,130,0.06)] sm:p-6">
+              <h2 className="mb-4 font-['Cairo',sans-serif] text-lg font-bold text-[#1A1B23]">
                 مقارنة المتوسط (Mean) مقابل الوسيط (Median)
               </h2>
               <div className="h-72 w-full" dir="ltr">
@@ -207,8 +209,54 @@ export default function SalaryGuidePage() {
               </div>
             </section>
 
-            {/* Detailed Table */}
-            <section className="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-sm">
+            {/* Mobile Cards View (Zero Horizontal Scroll) */}
+            <section className="flex flex-col gap-3 md:hidden" aria-label="شرائح الرواتب">
+              {filtered.map((item) => (
+                <article
+                  key={item.id}
+                  className="flex flex-col gap-3 rounded-2xl border border-[#DCDDF0] bg-white p-4 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)]"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="font-['Cairo',sans-serif] text-base font-bold text-[#1A1B23]">
+                        {item.specialization}
+                      </h3>
+                      <p className="mt-0.5 text-xs font-medium text-[#434655]">
+                        {item.experienceBand} • {item.location}
+                      </p>
+                    </div>
+                    <span className="tabular-nums shrink-0 rounded-full bg-[#EFEFFF] px-2.5 py-0.5 text-[11px] font-semibold text-[#002682]">
+                      عينة: {item.sampleSize}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5 rounded-xl bg-[#FAF8FF] p-3">
+                    <div>
+                      <span className="block text-[11px] font-semibold text-[#5A5D70]">المتوسط</span>
+                      <span className="tabular-nums font-['Cairo',sans-serif] text-sm font-bold text-[#0037B0]">
+                        {formatEgp(item.meanSalary)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[11px] font-semibold text-[#5A5D70]">الوسيط</span>
+                      <span className="tabular-nums font-['Cairo',sans-serif] text-sm font-bold text-[#006C4A]">
+                        {formatEgp(item.medianSalary)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-[#EFEFFF] pt-2.5 text-xs text-[#434655]">
+                    <span>النطاق الشهري:</span>
+                    <span dir="ltr" className="tabular-nums font-['JetBrains_Mono',monospace] font-semibold text-[#1A1B23]">
+                      {item.minSalary.toLocaleString("en-US")} – {item.maxSalary.toLocaleString("en-US")} ج.م
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </section>
+
+            {/* Detailed Table (Desktop / Tablet) */}
+            <section className="hidden overflow-hidden rounded-2xl border border-[#DCDDF0] bg-white shadow-[0_2px_12px_-6px_rgba(0,38,130,0.06)] md:block">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] border-collapse text-right font-body text-body-md">
                   <thead className="border-b border-outline-variant bg-surface-container-low font-label text-label-md text-on-surface-variant">
@@ -255,12 +303,10 @@ export default function SalaryGuidePage() {
 
         {/* Mandatory Statistical Disclosure Card (RFP Art. 5.6) */}
         {sampleMeta && (
-          <section className="rounded-xl border border-outline-variant bg-surface-container-low/70 p-gutter-lg">
-            <h2 className="mb-gutter-xs flex items-center gap-1.5 font-headline text-title-md text-on-surface">
-              <span className="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">
-                analytics
-              </span>
-              الإفصاح الإحصائي ومصدر البيانات
+          <section className="rounded-2xl border border-[#DCDDF0] bg-[#FAF8FF] p-5 sm:p-6">
+            <h2 className="mb-3 flex items-center gap-2 font-['Cairo',sans-serif] text-base font-bold text-[#1A1B23]">
+              <BarChart3 className="h-4 w-4 text-[#0037B0]" aria-hidden="true" />
+              <span>الإفصاح الإحصائي ومصدر البيانات</span>
             </h2>
             <dl className="grid gap-gutter-sm font-body text-body-md sm:grid-cols-2">
               <div>

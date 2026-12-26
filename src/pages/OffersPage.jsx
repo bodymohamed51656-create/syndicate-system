@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
+import { Calendar, MapPin, Phone, Search, Stethoscope, Tag } from "lucide-react";
 import AppShell from "../components/AppShell";
+import EmptyStateVisual from "../components/ui/EmptyStateVisual";
+import { CardsSkeletonGrid } from "../components/ui/SkeletonLoaders";
 import { subscribeActiveOffers, subscribeMedicalNetwork } from "../services/offersService";
 
 function normalizeMedicalItem(raw) {
@@ -98,34 +101,32 @@ export default function OffersPage() {
       title="العروض والخصومات"
       subtitle="دليل الشبكة الطبية والشركات والخدمات المتعاقدة مع النقابة"
     >
-      <div className="flex flex-col gap-gutter-md font-body text-on-surface">
-        <div className="flex flex-col gap-gutter-sm rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-md shadow-sm">
+      <div className="flex flex-col gap-5 font-['IBM_Plex_Sans_Arabic',sans-serif] text-[#1A1B23]">
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#DCDDF0] bg-white p-3.5 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)]">
           <div className="relative">
-            <span
-              className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-title-md text-outline"
+            <Search
+              className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5A5D70]"
               aria-hidden="true"
-            >
-              search
-            </span>
+            />
             <input
               type="text"
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
               placeholder="ابحث باسم المستشفى، المعمل، الشركة، أو المدينة..."
-              className="w-full rounded-md border border-outline-variant bg-surface py-2 pl-3 pr-10 font-body text-body-md text-on-surface outline-none transition-colors duration-state-change focus:border-primary focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-[#DCDDF0] bg-[#FAF8FF] py-2.5 pl-3.5 pr-10 text-sm text-[#1A1B23] outline-none transition-colors focus:border-[#0037B0] focus:bg-white focus:ring-2 focus:ring-[#EFEFFF]"
             />
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="scrollbar-none flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:pb-0">
             {categories.map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`rounded-md border px-gutter-sm py-1.5 font-label text-label-md transition-colors duration-state-change ${
+                className={`min-h-[36px] shrink-0 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   selectedCategory === cat
-                    ? "border-primary bg-primary-tint text-on-primary-tint"
-                    : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
+                    ? "bg-[#0037B0] text-white shadow-sm"
+                    : "bg-[#F3F2FE] text-[#3B3E4D] hover:bg-[#E4E7FF] hover:text-[#002682]"
                 }`}
               >
                 {cat === "all" ? `الكل (${allItems.length})` : cat}
@@ -135,79 +136,84 @@ export default function OffersPage() {
         </div>
 
         {loading ? (
-          <div className="flex flex-col items-center justify-center gap-gutter-sm rounded-xl border border-outline-variant bg-surface-container-lowest py-20 text-on-surface-variant shadow-sm">
-            <span
-              className="material-symbols-outlined animate-spin text-headline-md text-primary"
-              aria-hidden="true"
-            >
-              progress_activity
-            </span>
-            <p className="font-label text-label-md">جارٍ تحميل دليل العروض...</p>
-          </div>
+          <CardsSkeletonGrid count={6} columns={3} />
         ) : filtered.length === 0 ? (
-          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center shadow-sm">
-            <span className="material-symbols-outlined text-headline-lg text-outline" aria-hidden="true">
-              local_offer
-            </span>
-            <p className="mt-gutter-sm font-headline text-title-md text-on-surface">
-              لا توجد عروض مطابقة حالياً
-            </p>
-            <p className="mt-gutter-xs font-body text-body-md text-on-surface-variant">
-              جرّب تغيير كلمة البحث أو اختيار تصنيف آخر.
-            </p>
-          </div>
+          <EmptyStateVisual
+            icon={Tag}
+            title="لا توجد عروض مطابقة حالياً"
+            description="جرّب تغيير كلمة البحث أو اختيار تصنيف آخر لاستعراض باقي الجهات المتعاقدة."
+          />
         ) : (
-          <div className="grid gap-gutter-md md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {filtered.map((item) => (
               <article
                 key={item.id}
-                className="flex h-full flex-col justify-between gap-gutter-md rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm transition-colors duration-state-change hover:border-primary"
+                className="flex h-full flex-col justify-between gap-4 rounded-2xl border border-[#DCDDF0] bg-white p-5 shadow-[0_2px_12px_-6px_rgba(0,38,130,0.06)] transition-colors hover:border-[#0037B0]/50 sm:p-6"
               >
-                <div className="flex flex-col gap-gutter-sm">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-md border border-outline-variant bg-surface-container-low px-2 py-0.5 font-label text-label-sm text-on-surface-variant">
-                      <span className="material-symbols-outlined text-body-lg text-primary" aria-hidden="true">
-                        {item.isLegacyMedical ? "medical_services" : "local_offer"}
-                      </span>
-                      <span>{item.category}</span>
-                    </span>
-                    <span className="tabular-nums shrink-0 rounded-full border border-secondary/30 bg-secondary-container/75 px-2.5 py-0.5 font-label text-label-md text-on-secondary-container">
+                <div className="flex flex-col gap-2.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <h2 className="font-['Cairo',sans-serif] text-[17px] font-bold leading-snug text-[#1A1B23]">
+                      {item.providerName}
+                    </h2>
+                    <span className="tabular-nums shrink-0 rounded-full border border-[#B4E8D0] bg-[#EAFBF3] px-3 py-0.5 text-xs font-bold text-[#005238]">
                       {item.discountText}
                     </span>
                   </div>
 
-                  <h2 className="font-headline text-title-lg text-on-surface">
-                    {item.providerName}
-                  </h2>
-                  <p className="font-body text-body-md leading-relaxed text-on-surface-variant">
-                    {item.offerTitle}
-                  </p>
+                  <span className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-[#F3F2FE] px-2.5 py-1 text-[11.5px] font-semibold text-[#002682]">
+                    {item.isLegacyMedical ? (
+                      <Stethoscope className="h-3.5 w-3.5 text-[#0037B0]" aria-hidden="true" />
+                    ) : (
+                      <Tag className="h-3.5 w-3.5 text-[#0037B0]" aria-hidden="true" />
+                    )}
+                    <span>{item.category}</span>
+                  </span>
+
+                  <p className="text-sm leading-relaxed text-[#3B3E4D]">{item.offerTitle}</p>
 
                   {item.terms && (
-                    <p className="rounded-lg border border-outline-variant/60 bg-surface-container-low p-gutter-sm font-body text-label-md leading-relaxed text-on-surface-variant">
-                      <span className="font-title font-bold text-on-surface">الشروط: </span>
+                    <p className="rounded-xl bg-[#FAF8FF] px-3.5 py-2.5 text-xs leading-relaxed text-[#3B3E4D]">
+                      <span className="font-['Cairo',sans-serif] font-bold text-[#1A1B23]">
+                        الشروط:{" "}
+                      </span>
                       {item.terms}
                     </p>
                   )}
                 </div>
 
-                <div className="flex flex-col gap-1.5 border-t border-outline-variant/60 pt-gutter-sm font-label text-label-sm text-on-surface-variant">
+                <div className="flex flex-col gap-1.5 border-t border-[#EFEFFF] pt-3 text-xs text-[#434655]">
                   {item.contact && (
                     <p className="flex items-start gap-1.5">
-                      <span className="material-symbols-outlined mt-0.5 shrink-0 text-body-lg text-outline" aria-hidden="true">
-                        {item.isLegacyMedical ? "location_on" : "call"}
-                      </span>
+                      {item.isLegacyMedical ? (
+                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0037B0]" aria-hidden="true" />
+                      ) : (
+                        <Phone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0037B0]" aria-hidden="true" />
+                      )}
                       <span>{item.contact}</span>
                     </p>
                   )}
                   {(item.validFrom || item.expiresAt) && (
-                    <p className="tabular-nums flex items-center gap-1.5 text-outline">
-                      <span className="material-symbols-outlined shrink-0 text-body-lg" aria-hidden="true">
-                        calendar_today
-                      </span>
-                      <span>
-                        {item.validFrom ? `من ${item.validFrom} ` : ""}
-                        {item.expiresAt ? `حتى ${item.expiresAt}` : "سارٍ"}
+                    <p className="flex items-center gap-1.5 text-[#434655]">
+                      <Calendar className="h-3.5 w-3.5 shrink-0 text-[#5A5D70]" aria-hidden="true" />
+                      <span className="inline-flex flex-wrap items-center gap-1">
+                        {item.validFrom && (
+                          <>
+                            <span>من</span>
+                            <span dir="ltr" className="tabular-nums font-['JetBrains_Mono',monospace] text-[11.5px]">
+                              {item.validFrom}
+                            </span>
+                          </>
+                        )}
+                        {item.expiresAt ? (
+                          <>
+                            <span>حتى</span>
+                            <span dir="ltr" className="tabular-nums font-['JetBrains_Mono',monospace] text-[11.5px]">
+                              {item.expiresAt}
+                            </span>
+                          </>
+                        ) : (
+                          <span>سارٍ</span>
+                        )}
                       </span>
                     </p>
                   )}

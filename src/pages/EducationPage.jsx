@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+import { BookOpen, GraduationCap, Search, Sparkles } from "lucide-react";
 import AppShell from "../components/AppShell";
+import EmptyStateVisual from "../components/ui/EmptyStateVisual";
 import FeedbackBanner from "../components/ui/FeedbackBanner";
 import ModalDialog from "../components/ui/ModalDialog";
+import { CardsSkeletonGrid } from "../components/ui/SkeletonLoaders";
 import { useAuth } from "../context/AuthContext";
 import { askEducationHelper, logAiInteraction } from "../services/aiService";
 import { EDU_STAGES, subscribePublishedEducation } from "../services/educationService";
@@ -174,20 +177,18 @@ export default function EducationPage() {
         />
 
         {/* Cascading Filters */}
-        <div className="grid gap-gutter-sm rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-md shadow-sm md:grid-cols-12">
+        <div className="grid gap-3 rounded-2xl border border-[#DCDDF0] bg-white p-3.5 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)] md:grid-cols-12">
           <div className="relative md:col-span-4">
-            <span
-              className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-title-md text-outline"
+            <Search
+              className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5A5D70]"
               aria-hidden="true"
-            >
-              search
-            </span>
+            />
             <input
               type="text"
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
               placeholder="ابحث بعنوان الدرس أو المادة..."
-              className="w-full rounded-md border border-outline-variant bg-surface py-2 pl-3 pr-10 font-body text-body-md outline-none focus:border-primary"
+              className="w-full rounded-xl border border-[#DCDDF0] bg-[#FAF8FF] py-2.5 pl-3.5 pr-10 text-sm text-[#1A1B23] outline-none transition-colors focus:border-[#0037B0] focus:bg-white focus:ring-2 focus:ring-[#EFEFFF]"
             />
           </div>
 
@@ -200,7 +201,7 @@ export default function EducationPage() {
                 setGradeFilter("all");
                 setSubjectFilter("all");
               }}
-              className="w-full rounded-md border border-outline-variant bg-surface px-gutter-sm py-2 font-label text-label-md outline-none focus:border-primary"
+              className="w-full rounded-xl border border-[#DCDDF0] bg-[#FAF8FF] px-3 py-2.5 text-xs font-semibold text-[#1A1B23] outline-none focus:border-[#0037B0] focus:bg-white"
             >
               <option value="all">جميع المراحل</option>
               {EDU_STAGES.map((st) => (
@@ -219,7 +220,7 @@ export default function EducationPage() {
                 setGradeFilter(e.target.value);
                 setSubjectFilter("all");
               }}
-              className="w-full rounded-md border border-outline-variant bg-surface px-gutter-sm py-2 font-label text-label-md outline-none focus:border-primary"
+              className="w-full rounded-xl border border-[#DCDDF0] bg-[#FAF8FF] px-3 py-2.5 text-xs font-semibold text-[#1A1B23] outline-none focus:border-[#0037B0] focus:bg-white"
             >
               {grades.map((g) => (
                 <option key={g} value={g}>
@@ -234,7 +235,7 @@ export default function EducationPage() {
               aria-label="المادة الدراسية"
               value={subjectFilter}
               onChange={(e) => setSubjectFilter(e.target.value)}
-              className="w-full rounded-md border border-outline-variant bg-surface px-gutter-sm py-2 font-label text-label-md outline-none focus:border-primary"
+              className="w-full rounded-xl border border-[#DCDDF0] bg-[#FAF8FF] px-3 py-2.5 text-xs font-semibold text-[#1A1B23] outline-none focus:border-[#0037B0] focus:bg-white"
             >
               {subjects.map((sub) => (
                 <option key={sub} value={sub}>
@@ -246,65 +247,57 @@ export default function EducationPage() {
         </div>
 
         {loading ? (
-          <div className="flex justify-center rounded-xl border border-outline-variant bg-surface-container-lowest py-20 shadow-sm">
-            <span className="material-symbols-outlined animate-spin text-headline-md text-primary" aria-hidden="true">
-              progress_activity
-            </span>
-          </div>
+          <CardsSkeletonGrid count={6} columns={3} />
         ) : filtered.length === 0 ? (
-          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center shadow-sm">
-            <span className="material-symbols-outlined text-headline-lg text-outline" aria-hidden="true">
-              school
-            </span>
-            <p className="mt-gutter-sm font-headline text-title-md text-on-surface">
-              لا توجد مواد تعليمية مطابقة للتصفية الحالية
-            </p>
-          </div>
+          <EmptyStateVisual
+            icon={GraduationCap}
+            title="لا توجد مواد تعليمية مطابقة للتصفية الحالية"
+            description="جرّب تغيير المرحلة أو الصف الدراسي لاستعراض باقي المراجعات والاختبارات التدريبية."
+          />
         ) : (
-          <div className="grid gap-gutter-md md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {filtered.map((item) => (
               <article
                 key={item.id}
-                className="flex h-full flex-col justify-between gap-gutter-md rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm transition-colors hover:border-primary"
+                className="flex h-full flex-col justify-between gap-4 rounded-2xl border border-[#DCDDF0] bg-white p-5 shadow-[0_2px_12px_-6px_rgba(0,38,130,0.06)] transition-colors hover:border-[#0037B0]/50 sm:p-6"
               >
-                <div className="flex flex-col gap-gutter-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-gutter-xs">
-                    <span className="rounded-full bg-primary-tint px-2.5 py-0.5 font-label text-label-sm text-on-primary-tint">
+                <div className="flex flex-col gap-2.5">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <h2 className="font-['Cairo',sans-serif] text-[17px] font-bold leading-snug text-[#1A1B23]">
+                      {item.title}
+                    </h2>
+                    <span className="shrink-0 rounded-full bg-[#EFEFFF] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#002682]">
                       {item.subject}
                     </span>
-                    <span className="rounded-md bg-surface-container px-2 py-0.5 font-label text-label-sm text-on-surface-variant">
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#006C4A]">
+                    <span>
+                      {item.stage} • {item.grade}
+                    </span>
+                    <span className="rounded-md bg-[#F3F2FE] px-2 py-0.5 text-[11px] text-[#434655]">
                       {item.resourceType || "مراجعة"}
                     </span>
                   </div>
 
-                  <p className="font-label text-label-sm text-secondary">
-                    {item.stage} • {item.grade}
-                  </p>
-                  <h2 className="font-headline text-title-lg text-on-surface">{item.title}</h2>
-                  <p className="font-body text-body-md leading-relaxed text-on-surface-variant">
-                    {item.summary}
-                  </p>
+                  <p className="text-sm leading-relaxed text-[#3B3E4D]">{item.summary}</p>
                 </div>
 
-                <div className="flex flex-wrap gap-gutter-xs border-t border-outline-variant/60 pt-gutter-sm">
+                <div className="flex flex-wrap gap-2 border-t border-[#EFEFFF] pt-3.5">
                   <button
                     type="button"
                     onClick={() => openLesson(item, "content")}
-                    className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-sm font-label text-label-md text-on-surface hover:bg-surface-container-low"
+                    className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#DCDDF0] bg-[#FAF8FF] px-3 text-xs font-semibold text-[#1A1B23] transition-colors hover:border-[#0037B0] hover:text-[#0037B0]"
                   >
-                    <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                      menu_book
-                    </span>
+                    <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>قراءة الملخص</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => openLesson(item, "quiz")}
-                    className="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-md bg-primary px-gutter-sm font-label text-label-md text-on-primary hover:bg-primary-container"
+                    className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0037B0] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
                   >
-                    <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                      quiz
-                    </span>
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>اختبار ذكي</span>
                   </button>
                 </div>

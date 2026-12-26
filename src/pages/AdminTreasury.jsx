@@ -249,7 +249,107 @@ export default function AdminTreasury() {
             </p>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-sm">
+          <>
+            {/* Mobile Treasury Cards (Zero Horizontal Scroll) */}
+            <div className="flex flex-col gap-3 md:hidden">
+              {filtered.map((slot) => (
+                <article
+                  key={slot.id}
+                  className="flex flex-col gap-3 rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="tabular-nums flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-tint font-headline text-sm font-bold text-primary">
+                        {slot.queueNum ? `#${slot.queueNum}` : "—"}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate font-title text-sm font-bold text-on-surface">
+                          {slot.engineerName || "—"}
+                        </p>
+                        <p className="tabular-nums text-xs text-on-surface-variant">
+                          قيد: {slot.syndicateId || "—"} •{" "}
+                          <span dir="ltr" className="font-mono font-semibold text-primary">
+                            {slot.ticketCode || slot.queueNumber || "—"}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+
+                    {slot.status === "paid" ? (
+                      <span className="shrink-0 rounded-full border border-secondary/30 bg-secondary-container px-2.5 py-0.5 font-label text-[11px] text-on-secondary-container">
+                        مدفوع وصادر
+                      </span>
+                    ) : slot.status === "cancelled" ? (
+                      <span className="shrink-0 rounded-full border border-outline-variant bg-surface-container px-2.5 py-0.5 font-label text-[11px] text-on-surface-variant">
+                        ملغي
+                      </span>
+                    ) : (
+                      <span className="shrink-0 rounded-full border border-primary/25 bg-primary-tint px-2.5 py-0.5 font-label text-[11px] text-on-primary-tint">
+                        محجوز
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-container-low/70 px-3 py-2.5 text-xs">
+                    <span className="font-semibold text-on-surface">
+                      {slot.serviceTitle || "خدمة نقابية"}
+                    </span>
+                    <span className="tabular-nums font-headline text-sm font-bold text-primary">
+                      {Number(slot.fee || 0)} ج
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant">
+                    <span dir="ltr" className="tabular-nums font-mono font-medium text-on-surface">
+                      {slot.date || "—"}
+                    </span>
+                    <span>{slot.timeSlot || slot.slot || "—"}</span>
+                  </div>
+
+                  {slot.status === "booked" ? (
+                    <div className="flex items-center gap-2 border-t border-outline-variant/60 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => openPaymentModal(slot)}
+                        className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-secondary px-3 py-2 font-label text-xs font-bold text-on-secondary transition-opacity active:opacity-90"
+                      >
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                          payments
+                        </span>
+                        <span>تأكيد السداد وإصدار QR</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCancel(slot.id)}
+                        className="inline-flex min-h-[42px] shrink-0 items-center justify-center rounded-xl border border-error/40 bg-error-container px-3.5 py-2 font-label text-xs font-semibold text-on-error-container"
+                      >
+                        إلغاء
+                      </button>
+                    </div>
+                  ) : slot.certCode ? (
+                    <div className="flex items-center justify-between border-t border-outline-variant/60 pt-2.5 text-xs">
+                      {slot.receiptNumber && (
+                        <span dir="ltr" className="font-mono text-on-surface-variant">
+                          {slot.receiptNumber}
+                        </span>
+                      )}
+                      <Link
+                        to={`/verify/${encodeURIComponent(slot.certCode)}`}
+                        className="inline-flex items-center gap-1 font-mono text-xs font-bold text-primary underline underline-offset-4"
+                      >
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                          qr_code_2
+                        </span>
+                        <span>{slot.certCode}</span>
+                      </Link>
+                    </div>
+                  ) : null}
+                </article>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-sm md:block">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[780px] border-collapse text-right font-body text-body-md">
                 <thead className="border-b border-outline-variant bg-surface-container-low font-label text-label-md text-on-surface-variant">
@@ -354,7 +454,8 @@ export default function AdminTreasury() {
                 </tbody>
               </table>
             </div>
-          </div>
+            </div>
+          </>
         )}
       </div>
 

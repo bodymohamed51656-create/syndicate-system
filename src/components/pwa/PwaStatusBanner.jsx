@@ -9,7 +9,7 @@ export default function PwaStatusBanner() {
 
   return (
     <div
-      className="no-print fixed bottom-20 left-4 right-4 z-40 mx-auto flex max-w-xl flex-col gap-2 sm:bottom-5 lg:bottom-5"
+      className="no-print fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] left-3 right-3 z-40 mx-auto flex max-w-xl flex-col gap-2 lg:bottom-5"
       role="status"
       aria-live="polite"
     >
@@ -44,7 +44,9 @@ export default function PwaStatusBanner() {
             <span className="material-symbols-outlined shrink-0 text-title-lg" aria-hidden="true">
               system_update
             </span>
-            <p className="font-title text-label-lg">يتوفر تحديث جديد لتطبيق نقيبي الذكي</p>
+            <p className="font-title text-label-lg">
+              يتوفر تحديث جديد للبوابة الرقمية لنقابة المهندسين بالبحيرة
+            </p>
           </div>
           <button
             type="button"

@@ -58,10 +58,10 @@ const INITIAL_REGISTER_STATE = {
 };
 
 const INPUT_CLASS =
-  "w-full rounded border border-outline-variant bg-surface px-3.5 py-2.5 text-body-md text-on-surface placeholder:text-outline outline-none transition-colors duration-state-change focus:border-primary focus:ring-2 focus:ring-primary/20";
+  "min-h-[44px] w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 text-body-md text-on-surface placeholder:text-outline outline-none transition-colors duration-state-change focus:border-primary focus:ring-2 focus:ring-primary/20";
 
 const SELECT_CLASS =
-  "w-full appearance-none rounded border border-outline-variant bg-surface py-2.5 pl-10 pr-3.5 text-body-md text-on-surface outline-none transition-colors duration-state-change focus:border-primary focus:ring-2 focus:ring-primary/20";
+  "min-h-[44px] w-full appearance-none rounded-lg border border-outline-variant bg-surface py-2.5 pl-10 pr-3.5 text-body-md text-on-surface outline-none transition-colors duration-state-change focus:border-primary focus:ring-2 focus:ring-primary/20";
 
 function resolvePostLoginPath(role, location) {
   const fromLoc = location.state?.from;
@@ -245,14 +245,14 @@ export default function Login() {
     <div className="flex min-h-screen flex-col bg-surface font-body text-on-surface antialiased">
       {/* Minimal Auth Header */}
       <header className="sticky top-0 z-30 w-full border-b border-outline-variant bg-surface-container-lowest/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
           <Link
             to="/"
-            className="flex min-w-0 items-center gap-3 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="flex min-w-0 items-center gap-2.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-3"
           >
-            <BrandLogo className="h-10 w-10 shrink-0" />
+            <BrandLogo className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
             <div className="flex min-w-0 flex-col">
-              <span className="truncate font-title text-title-lg leading-tight text-on-surface">
+              <span className="truncate font-title text-title-md leading-tight text-on-surface sm:text-title-lg">
                 نقابة المهندسين بالبحيرة
               </span>
               <span className="hidden truncate text-label-md text-secondary sm:block">
@@ -263,23 +263,24 @@ export default function Login() {
 
           <Link
             to="/"
-            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded px-3 py-2 text-label-lg text-primary transition-colors duration-state-change ease-state-change hover:bg-primary-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:px-4"
+            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-label-lg text-primary transition-colors duration-state-change ease-state-change hover:bg-primary-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:px-4"
           >
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            <span>العودة إلى الرئيسية</span>
+            <span className="sm:hidden">الرئيسية</span>
+            <span className="hidden sm:inline">العودة إلى الرئيسية</span>
           </Link>
         </div>
       </header>
 
       {/* Centered Auth Container */}
-      <main className="flex flex-1 items-center justify-center px-4 py-10 sm:py-14">
+      <main className="flex flex-1 items-center justify-center px-3.5 py-6 sm:px-4 sm:py-12">
         <div
           className={`flex w-full flex-col gap-5 transition-[max-width] duration-surface-enter ease-surface-enter ${
             isLogin ? "max-w-md" : "max-w-2xl"
           }`}
         >
           {/* Auth Card */}
-          <section className="flex flex-col gap-6 rounded-lg border border-outline-variant bg-surface-container-lowest p-6 sm:p-8">
+          <section className="flex flex-col gap-5 rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 shadow-sm sm:gap-6 sm:p-8">
             {/* Card Header */}
             <div className="flex flex-col gap-1 text-center">
               <h1 className="font-headline text-headline-md text-on-surface">

@@ -1,6 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
+import {
+  Briefcase,
+  Building2,
+  Calendar,
+  ExternalLink,
+  GraduationCap,
+  MapPin,
+  Search,
+} from "lucide-react";
 import AppShell from "../components/AppShell";
+import EmptyStateVisual from "../components/ui/EmptyStateVisual";
 import FeedbackBanner from "../components/ui/FeedbackBanner";
+import { CardsSkeletonGrid } from "../components/ui/SkeletonLoaders";
 import { subscribeOpportunities } from "../services/opportunitiesService";
 import { todayCairoIso } from "../utils/date";
 
@@ -67,27 +78,25 @@ export default function OpportunitiesPage() {
       title="الوظائف والتدريب"
       subtitle="فرص العمل والدورات الهندسية المعتمدة للمهندسين"
     >
-      <div className="flex flex-col gap-gutter-md font-body text-on-surface">
+      <div className="flex flex-col gap-5 font-['IBM_Plex_Sans_Arabic',sans-serif] text-[#1A1B23]">
         <FeedbackBanner
           type="info"
           message="سياسة التحقق والاعتماد: تتم مراجعة الإعلانات واعتمادها قبل النشر وفق سياسة نقابة المهندسين بالبحيرة، ويُرجى مراجعة تفاصيل التعاقد أو التدريب مباشرةً مع جهة العمل قبل التقديم."
         />
 
         {/* Filters */}
-        <div className="grid gap-gutter-sm rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-md shadow-sm md:grid-cols-12">
+        <div className="grid gap-3 rounded-2xl border border-[#DCDDF0] bg-white p-3.5 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)] md:grid-cols-12">
           <div className="relative md:col-span-6">
-            <span
-              className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-title-md text-outline"
+            <Search
+              className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5A5D70]"
               aria-hidden="true"
-            >
-              search
-            </span>
+            />
             <input
               type="text"
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
               placeholder="ابحث بالمسمى الوظيفي، جهة العمل، أو المهارات..."
-              className="w-full rounded-md border border-outline-variant bg-surface py-2 pl-3 pr-10 font-body text-body-md text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              className="w-full rounded-xl border border-[#DCDDF0] bg-[#FAF8FF] py-2.5 pl-3.5 pr-10 text-sm text-[#1A1B23] outline-none transition-colors focus:border-[#0037B0] focus:bg-white focus:ring-2 focus:ring-[#EFEFFF]"
             />
           </div>
 
@@ -101,10 +110,10 @@ export default function OpportunitiesPage() {
                 key={t.value}
                 type="button"
                 onClick={() => setTypeFilter(t.value)}
-                className={`flex-1 rounded-md border px-2 py-2 font-label text-label-md transition-colors duration-state-change ${
+                className={`flex-1 rounded-xl px-2.5 py-2 text-xs font-semibold transition-colors ${
                   typeFilter === t.value
-                    ? "border-primary bg-primary-tint text-on-primary-tint"
-                    : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
+                    ? "bg-[#0037B0] text-white shadow-sm"
+                    : "bg-[#F3F2FE] text-[#3B3E4D] hover:bg-[#E4E7FF] hover:text-[#002682]"
                 }`}
               >
                 {t.label}
@@ -117,7 +126,7 @@ export default function OpportunitiesPage() {
               aria-label="تصفية حسب التخصص"
               value={specFilter}
               onChange={(e) => setSpecFilter(e.target.value)}
-              className="w-full rounded-md border border-outline-variant bg-surface px-gutter-sm py-2 font-label text-label-md text-on-surface outline-none focus:border-primary"
+              className="w-full rounded-xl border border-[#DCDDF0] bg-[#FAF8FF] px-3 py-2.5 text-xs font-semibold text-[#1A1B23] outline-none focus:border-[#0037B0] focus:bg-white"
             >
               {specializations.map((s) => (
                 <option key={s} value={s}>
@@ -130,29 +139,15 @@ export default function OpportunitiesPage() {
 
         {/* Cards */}
         {loading ? (
-          <div className="flex flex-col items-center justify-center gap-gutter-sm rounded-xl border border-outline-variant bg-surface-container-lowest py-20 text-on-surface-variant shadow-sm">
-            <span
-              className="material-symbols-outlined animate-spin text-headline-md text-primary"
-              aria-hidden="true"
-            >
-              progress_activity
-            </span>
-            <p className="font-label text-label-md">جارٍ تحميل الفرص...</p>
-          </div>
+          <CardsSkeletonGrid count={4} columns={2} />
         ) : filtered.length === 0 ? (
-          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center shadow-sm">
-            <span className="material-symbols-outlined text-headline-lg text-outline" aria-hidden="true">
-              work
-            </span>
-            <p className="mt-gutter-sm font-headline text-title-md text-on-surface">
-              لا توجد فرص مطابقة حالياً
-            </p>
-            <p className="mt-gutter-xs font-body text-body-md text-on-surface-variant">
-              يتم تحديث الوظائف وفرص التدريب بعد اعتمادها من لوحة الإدارة.
-            </p>
-          </div>
+          <EmptyStateVisual
+            icon={Briefcase}
+            title="لا توجد فرص مطابقة حالياً"
+            description="يتم تحديث الوظائف وفرص التدريب الهندسي فور اعتمادها من إدارة النقابة."
+          />
         ) : (
-          <div className="grid gap-gutter-md md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2">
             {filtered.map((item) => {
               const isTraining = item.type === "training";
               const org = item.organization || item.company || "جهة متعاونة";
@@ -165,63 +160,66 @@ export default function OpportunitiesPage() {
               return (
                 <article
                   key={item.id}
-                  className={`flex h-full flex-col justify-between gap-gutter-md rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm transition-colors duration-state-change hover:border-primary ${
+                  className={`flex h-full flex-col justify-between gap-4 rounded-2xl border border-[#DCDDF0] bg-white p-5 shadow-[0_2px_12px_-6px_rgba(0,38,130,0.06)] transition-colors hover:border-[#0037B0]/50 sm:p-6 ${
                     isExpired ? "opacity-75" : ""
                   }`}
                 >
-                  <div className="flex flex-col gap-gutter-sm">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <h2 className="font-['Cairo',sans-serif] text-[18px] font-bold leading-snug text-[#1A1B23]">
+                        {item.title}
+                      </h2>
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-label text-label-sm ${
+                        className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold ${
                           isTraining
-                            ? "border-secondary/30 bg-secondary-container/70 text-on-secondary-container"
-                            : "border-primary/25 bg-primary-tint text-on-primary-tint"
+                            ? "border-[#B4E8D0] bg-[#EAFBF3] text-[#005238]"
+                            : "border-[#C4CEFF] bg-[#EFEFFF] text-[#002682]"
                         }`}
                       >
-                        <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
-                          {isTraining ? "school" : "work"}
-                        </span>
+                        {isTraining ? (
+                          <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
                         <span>{isTraining ? "فرصة تدريب" : "وظيفة"}</span>
                       </span>
+                    </div>
 
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium text-[#434655]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Building2 className="h-3.5 w-3.5 text-[#0037B0]" aria-hidden="true" />
+                        <span>{org}</span>
+                      </span>
+                      <span className="font-semibold text-[#0037B0]">{spec}</span>
+                      {item.location && (
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="h-3.5 w-3.5 text-[#5A5D70]" aria-hidden="true" />
+                          <span>{item.location}</span>
+                        </span>
+                      )}
                       {isExpired ? (
-                        <span className="rounded-full border border-error/35 bg-error-container px-2.5 py-0.5 font-label text-label-sm text-on-error-container">
+                        <span className="rounded-full border border-[#F5C2C7] bg-[#FFF2F3] px-2.5 py-0.5 text-[11px] font-semibold text-[#9F1239]">
                           انتهى موعد التقديم
                         </span>
                       ) : (
                         deadline && (
-                          <span className="tabular-nums inline-flex items-center gap-1 font-label text-label-sm text-on-surface-variant">
-                            <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
-                              calendar_today
+                          <span className="inline-flex items-center gap-1 text-[#434655]">
+                            <Calendar className="h-3.5 w-3.5 text-[#5A5D70]" aria-hidden="true" />
+                            <span>حتى</span>
+                            <span
+                              dir="ltr"
+                              className="tabular-nums font-['JetBrains_Mono',monospace] text-[11.5px] font-semibold text-[#1A1B23]"
+                            >
+                              {deadline}
                             </span>
-                            <span>حتى {deadline}</span>
                           </span>
                         )
                       )}
                     </div>
 
-                    <h2 className="font-headline text-title-lg text-on-surface">{item.title}</h2>
-                    <div className="flex flex-wrap gap-x-gutter-md gap-y-1 font-label text-label-md text-on-surface-variant">
-                      <span className="inline-flex items-center gap-1">
-                        <span className="material-symbols-outlined text-body-lg text-outline" aria-hidden="true">
-                          apartment
-                        </span>
-                        <span>{org}</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-primary">{spec}</span>
-                      {item.location && (
-                        <span className="inline-flex items-center gap-1">
-                          <span className="material-symbols-outlined text-body-lg text-outline" aria-hidden="true">
-                            location_on
-                          </span>
-                          <span>{item.location}</span>
-                        </span>
-                      )}
-                    </div>
-
                     {item.requirements && (
-                      <div className="rounded-lg border border-outline-variant/60 bg-surface-container-low p-gutter-md font-body text-body-md leading-relaxed text-on-surface-variant">
-                        <p className="mb-1 font-title text-label-lg text-on-surface">
+                      <div className="rounded-xl bg-[#FAF8FF] p-3.5 text-sm leading-relaxed text-[#3B3E4D]">
+                        <p className="mb-1 font-['Cairo',sans-serif] text-xs font-bold text-[#1A1B23]">
                           الشروط والمتطلبات:
                         </p>
                         <p className="whitespace-pre-line">{item.requirements}</p>
@@ -229,11 +227,14 @@ export default function OpportunitiesPage() {
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-gutter-sm border-t border-outline-variant/60 pt-gutter-sm">
-                    <div className="min-w-0 font-label text-label-sm text-on-surface-variant">
-                      <span className="font-bold text-on-surface">طريقة التقديم: </span>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFEFFF] pt-3.5">
+                    <div className="min-w-0 text-xs text-[#434655]">
+                      <span className="font-semibold text-[#1A1B23]">طريقة التقديم: </span>
                       {safeHref ? (
-                        <span dir="ltr" className="break-all font-mono text-on-surface">
+                        <span
+                          dir="ltr"
+                          className="break-all font-['JetBrains_Mono',monospace] text-[11.5px] text-[#002682]"
+                        >
                           {applyMethod}
                         </span>
                       ) : (
@@ -246,12 +247,10 @@ export default function OpportunitiesPage() {
                         href={safeHref}
                         target={safeHref.startsWith("http") ? "_blank" : undefined}
                         rel={safeHref.startsWith("http") ? "noreferrer" : undefined}
-                        className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md bg-primary px-gutter-md font-label text-label-md text-on-primary transition-colors duration-state-change hover:bg-primary-container"
+                        className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl bg-[#0037B0] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
                       >
                         <span>تقديم الآن</span>
-                        <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                          open_in_new
-                        </span>
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                       </a>
                     )}
                   </div>

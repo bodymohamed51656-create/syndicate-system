@@ -225,9 +225,11 @@ export default function AdminComplaints() {
                     <p className="mt-1 line-clamp-2 font-body text-body-md text-on-surface-variant">
                       {item.message}
                     </p>
-                    <p className="tabular-nums mt-gutter-sm font-label text-label-sm text-outline">
+                    <p className="mt-gutter-sm font-label text-label-sm text-outline">
                       {item.engineerName} — قيد: {item.syndicateId || "—"} —{" "}
-                      {(item.createdAt || "").slice(0, 10)}
+                      <span dir="ltr" className="tabular-nums inline-block">
+                        {(item.createdAt || "").slice(0, 10)}
+                      </span>
                     </p>
                   </button>
                 );
@@ -256,11 +258,13 @@ export default function AdminComplaints() {
                     <span className="rounded-md border border-outline-variant bg-surface-container-low px-2.5 py-0.5 font-label text-label-sm text-on-surface-variant">
                       {TYPE_LABELS[selected.type] || "رسالة"}
                     </span>
-                    <span className="tabular-nums inline-flex items-center gap-1 font-label text-label-sm text-on-surface-variant">
+                    <span className="inline-flex items-center gap-1 font-label text-label-sm text-on-surface-variant">
                       <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
                         schedule
                       </span>
-                      {(selected.createdAt || "").slice(0, 10)}
+                      <span dir="ltr" className="tabular-nums">
+                        {(selected.createdAt || "").slice(0, 10)}
+                      </span>
                     </span>
                   </div>
                   <h2 className="mt-gutter-sm font-headline text-title-lg text-on-surface">

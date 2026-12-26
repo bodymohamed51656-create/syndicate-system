@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { QRCodeSVG } from "qrcode.react";
 import AppShell from "../components/AppShell";
+import DigitalSyndicateCard from "../components/ui/DigitalSyndicateCard";
 import ModalDialog from "../components/ui/ModalDialog";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import {
   REQUEST_STATUS_META,
   subscribeMyRequests,
@@ -153,8 +154,7 @@ function getRequestStepSummary(status, isFree = false) {
 export default function EngineerHome() {
   const { user, profile } = useAuth();
   const navigate = useNavigate();
-  const copyTimerRef = useRef(null);
-  const toastTimerRef = useRef(null);
+  const toast = useToast();
 
   const [services, setServices] = useState(() => readOfflineCache("services_catalog", []));
   const [requests, setRequests] = useState(() =>
@@ -169,8 +169,6 @@ export default function EngineerHome() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [qrModalOpen, setQrModalOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [toastMsg, setToastMsg] = useState("");
 
   useEffect(() => {
     const unsubServices = subscribeServices(
@@ -185,8 +183,6 @@ export default function EngineerHome() {
     if (!user?.uid) {
       return () => {
         unsubServices();
-        if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-        if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
       };
     }
 
@@ -211,16 +207,8 @@ export default function EngineerHome() {
       unsubServices();
       unsubRequests();
       unsubSlots();
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
   }, [user?.uid]);
-
-  const showToast = (msg) => {
-    setToastMsg(msg);
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setToastMsg(""), 3000);
-  };
 
   const metrics = useMemo(() => {
     let activeCount = 0;
@@ -298,23 +286,16 @@ export default function EngineerHome() {
   }, [services, searchQuery, selectedCategory]);
 
   const engineerName = profile?.fullName || user?.displayName || "مهندس";
-  const enrollmentYear = profile?.gradYear || "—";
-
+  const isVerified = Boolean(profile?.verifiedBySyndicate) || subMeta.active;
   const verifyPath = cardCertCode ? `/verify/${encodeURIComponent(cardCertCode)}` : "/verify";
-  const verifyQrValue = cardCertCode
-    ? `${window.location.origin}/verify/${encodeURIComponent(cardCertCode)}`
-    : "";
 
   const handleCopyCode = async (codeToCopy = cardCertCode) => {
     if (!codeToCopy) return;
     try {
       await navigator.clipboard.writeText(codeToCopy);
-      setCopied(true);
-      showToast(`تم نسخ كود التحقق الرقمي ${codeToCopy} بنجاح.`);
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
+      toast.success(`تم نسخ كود التحقق الرقمي ${codeToCopy}`);
     } catch {
-      setCopied(false);
+      toast.warning(`كود التحقق هو: ${codeToCopy}`);
     }
   };
 
@@ -332,59 +313,44 @@ export default function EngineerHome() {
       headerAction={
         <Link
           to="/engineer/new"
-          className="inline-flex min-h-10 items-center justify-center gap-gutter-xs rounded bg-primary px-gutter-md py-gutter-sm font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container"
+          className="hidden min-h-10 items-center justify-center gap-gutter-xs rounded-lg bg-primary px-gutter-md py-gutter-sm font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container sm:inline-flex"
         >
           <span className="material-symbols-outlined text-title-md" aria-hidden="true">
             post_add
           </span>
-          <span className="hidden sm:inline">تقديم طلب جديد</span>
+          <span>تقديم طلب جديد</span>
         </Link>
       }
     >
       <div className="flex flex-col gap-gutter-md font-body text-on-surface">
-        {/* Toast Feedback Banner */}
-        {toastMsg && (
-          <div
-            role="status"
-            className="flex items-center justify-between gap-gutter-md rounded-md border border-secondary/30 bg-secondary-container px-gutter-md py-gutter-sm text-on-secondary-container"
-          >
-            <div className="flex min-w-0 items-center gap-gutter-sm">
-              <span className="material-symbols-outlined shrink-0 text-title-md" aria-hidden="true">
-                check_circle
-              </span>
-              <span className="truncate font-label text-label-lg">{toastMsg}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setToastMsg("")}
-              aria-label="إغلاق الإشعار"
-              className="shrink-0 rounded p-1 hover:bg-on-secondary-container/10"
-            >
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                close
-              </span>
-            </button>
-          </div>
-        )}
-
         {/* Band 1: Executive Credential Ribbon */}
         <section
           aria-label="ملخص العضوية الرقمية"
-          className="rounded-lg bg-gradient-to-l from-primary to-on-primary-tint px-gutter-lg py-gutter-md text-on-primary shadow-sm"
+          className="rounded-2xl bg-gradient-to-l from-primary to-on-primary-tint p-4 text-on-primary shadow-sm sm:px-gutter-lg sm:py-gutter-md"
         >
-          <div className="flex flex-col justify-between gap-gutter-md lg:flex-row lg:items-center">
+          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center lg:gap-gutter-md">
             {/* Engineer Identity */}
-            <div className="min-w-0">
-              <h2 className="truncate font-headline text-title-lg text-on-primary sm:text-headline-sm">
-                {engineerName}
-              </h2>
-              <p className="truncate font-body text-label-md text-on-primary-container">
-                {profile?.division || "مهندس مسجل"} • {profile?.branch || "نقابة البحيرة — دمنهور"}
-              </p>
+            <div className="flex items-start justify-between gap-2 lg:block lg:min-w-0">
+              <div className="min-w-0">
+                <h2 className="truncate font-headline text-title-lg text-on-primary sm:text-headline-sm">
+                  {engineerName}
+                </h2>
+                <p className="truncate font-body text-label-md text-on-primary-container">
+                  {profile?.division || "مهندس مسجل"} • {profile?.branch || "نقابة البحيرة — دمنهور"}
+                </p>
+              </div>
+              <span
+                className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 font-label text-xs font-semibold lg:hidden ${subMeta.badgeCls}`}
+              >
+                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                  {subMeta.active ? "verified" : "schedule"}
+                </span>
+                <span>{subMeta.label}</span>
+              </span>
             </div>
 
             {/* Key Credentials Strip */}
-            <div className="grid grid-cols-3 gap-gutter-md border-y border-on-primary/15 py-gutter-sm lg:flex lg:items-center lg:gap-gutter-lg lg:border-y-0 lg:py-0">
+            <div className="grid grid-cols-2 gap-3 border-y border-on-primary/15 py-3 sm:grid-cols-3 lg:flex lg:items-center lg:gap-gutter-lg lg:border-y-0 lg:py-0">
               <div className="lg:border-r lg:border-on-primary/20 lg:pr-gutter-md">
                 <span className="block font-label text-label-sm text-on-primary-container">
                   رقم القيد
@@ -403,7 +369,7 @@ export default function EngineerHome() {
                 </span>
               </div>
 
-              <div className="lg:border-r lg:border-on-primary/20 lg:pr-gutter-md">
+              <div className="col-span-2 border-t border-on-primary/10 pt-2 sm:col-span-1 sm:border-t-0 sm:pt-0 lg:border-r lg:border-on-primary/20 lg:pr-gutter-md">
                 <span className="block font-label text-label-sm text-on-primary-container">
                   الطلبات / الشهادات
                 </span>
@@ -416,7 +382,7 @@ export default function EngineerHome() {
             {/* Status Pill + QR Pass Trigger */}
             <div className="flex flex-wrap items-center gap-gutter-sm">
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-label text-label-md ${subMeta.badgeCls}`}
+                className={`hidden items-center gap-1 rounded-full px-3 py-1 font-label text-label-md lg:inline-flex ${subMeta.badgeCls}`}
               >
                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                   {subMeta.active ? "verified" : "schedule"}
@@ -427,7 +393,7 @@ export default function EngineerHome() {
               <button
                 type="button"
                 onClick={() => setQrModalOpen(true)}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded bg-surface-container-lowest px-gutter-md py-gutter-sm font-label text-label-md font-bold text-on-primary-tint transition-colors duration-state-change hover:bg-primary-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-surface-container-lowest px-gutter-md py-gutter-sm font-label text-label-lg font-bold text-on-primary-tint transition-colors duration-state-change hover:bg-primary-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary sm:min-h-10 sm:w-auto sm:rounded sm:text-label-md"
               >
                 <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                   qr_code_2
@@ -441,11 +407,11 @@ export default function EngineerHome() {
         {/* Band 2: Action-First Command & Quick Filter Deck */}
         <section
           aria-label="البحث والوصول السريع للخدمات"
-          className="flex flex-col gap-gutter-sm rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-md"
+          className="flex flex-col gap-3 rounded-2xl border border-outline-variant bg-surface-container-lowest p-3.5 sm:gap-gutter-sm sm:rounded-lg sm:p-gutter-md"
         >
-          <div className="flex flex-col gap-gutter-sm lg:flex-row lg:items-center">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-gutter-sm">
             {/* Primary Service Command Search */}
-            <div className="flex flex-1 items-center gap-gutter-sm rounded-md border border-primary/50 bg-surface-container-low px-gutter-md py-1.5 focus-within:border-primary focus-within:bg-surface-container-lowest focus-within:ring-2 focus-within:ring-primary/15">
+            <div className="flex flex-1 items-center gap-gutter-sm rounded-xl border border-primary/50 bg-surface-container-low px-3.5 py-1.5 focus-within:border-primary focus-within:bg-surface-container-lowest focus-within:ring-2 focus-within:ring-primary/15 sm:rounded-md sm:px-gutter-md">
               <span className="material-symbols-outlined shrink-0 text-title-lg text-primary" aria-hidden="true">
                 search
               </span>
@@ -454,9 +420,9 @@ export default function EngineerHome() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={handleSearchKeyDown}
-                placeholder="ماذا تريد إنجازه اليوم؟ (مثال: شهادة قيد، تجديد، كارنيه، مشروع العلاج...)"
+                placeholder="ماذا تريد إنجازه اليوم؟ (شهادة، تجديد، كارنيه...)"
                 aria-label="ابحث عن خدمة نقابية"
-                className="min-h-[36px] w-full border-0 bg-transparent font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-0"
+                className="min-h-[38px] w-full border-0 bg-transparent font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-0"
               />
               {searchQuery ? (
                 <button
@@ -476,32 +442,32 @@ export default function EngineerHome() {
               )}
             </div>
 
-            {/* Quick Ecosystem Shortcuts */}
-            <div className="flex flex-wrap items-center gap-gutter-xs">
+            {/* Quick Ecosystem Shortcuts (2x2 clean mobile grid, inline on >= sm) */}
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-gutter-xs">
               {QUICK_DESTINATIONS.map((dest) => (
                 <Link
                   key={dest.to}
                   to={dest.to}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-primary-tint px-3 py-2 font-label text-label-md text-on-primary-tint transition-colors duration-state-change hover:bg-primary hover:text-on-primary"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-primary-tint px-3 py-2 font-label text-label-md text-on-primary-tint transition-colors duration-state-change hover:bg-primary hover:text-on-primary sm:min-h-10 sm:justify-start sm:rounded-md"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     {dest.icon}
                   </span>
-                  <span>{dest.label}</span>
+                  <span className="truncate">{dest.label}</span>
                 </Link>
               ))}
             </div>
           </div>
 
-          {/* Quick Category Filter Chips */}
+          {/* Quick Category Filter Chips (Horizontal Swipe on Mobile) */}
           {categories.length > 2 && (
             <div
-              className="flex flex-wrap items-center gap-gutter-xs pt-1"
+              className="scrollbar-none flex flex-nowrap items-center gap-1.5 overflow-x-auto pt-1 sm:flex-wrap sm:gap-gutter-xs"
               role="group"
               aria-label="تصفية الخدمات حسب التصنيف"
             >
-              <span className="ml-1 font-label text-label-sm text-on-surface-variant">
-                تصفية سريعة:
+              <span className="ml-1 shrink-0 font-label text-label-sm text-on-surface-variant">
+                تصفية:
               </span>
               {categories.map((cat) => {
                 const active = selectedCategory === cat;
@@ -512,8 +478,8 @@ export default function EngineerHome() {
                     onClick={() => setSelectedCategory(cat)}
                     className={
                       active
-                        ? "rounded-full bg-primary px-3 py-1 font-label text-label-sm text-on-primary transition-colors duration-state-change"
-                        : "rounded-full border border-outline-variant bg-surface px-3 py-1 font-label text-label-sm text-on-surface-variant transition-colors duration-state-change hover:border-primary hover:text-on-surface"
+                        ? "shrink-0 rounded-full bg-primary px-3.5 py-1.5 font-label text-label-sm text-on-primary transition-colors duration-state-change"
+                        : "shrink-0 rounded-full border border-outline-variant bg-surface px-3.5 py-1.5 font-label text-label-sm text-on-surface-variant transition-colors duration-state-change hover:border-primary hover:text-on-surface"
                     }
                   >
                     {cat === "all" ? `الكل (${services.length})` : cat}
@@ -543,14 +509,27 @@ export default function EngineerHome() {
             </header>
 
             {loadingServices ? (
-              <div className="flex flex-col items-center justify-center gap-gutter-sm p-gutter-xl text-on-surface-variant">
-                <span
-                  className="material-symbols-outlined animate-spin text-headline-md text-primary"
-                  aria-hidden="true"
-                >
-                  progress_activity
-                </span>
-                <p className="font-label text-label-md">جارٍ تحميل الخدمات النقابية...</p>
+              <div
+                role="status"
+                aria-busy="true"
+                aria-label="جارٍ تحميل الخدمات النقابية..."
+                className="flex flex-col gap-3 p-gutter-lg"
+              >
+                {[0, 1, 2, 3, 4].map((idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center justify-between gap-4 border-b border-surface-container pb-3 last:border-b-0 last:pb-0"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="skeleton-shimmer h-9 w-9 rounded-lg" />
+                      <div className="flex flex-col gap-1.5">
+                        <div className="skeleton-shimmer h-4 w-44 rounded" />
+                        <div className="skeleton-shimmer h-3 w-64 max-w-[55vw] rounded" />
+                      </div>
+                    </div>
+                    <div className="skeleton-shimmer h-8 w-16 rounded-md" />
+                  </div>
+                ))}
               </div>
             ) : filteredServices.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-gutter-sm p-gutter-xl text-center">
@@ -891,12 +870,12 @@ export default function EngineerHome() {
         </section>
       </div>
 
-      {/* Focused Digital Syndicate ID & QR Verification Modal */}
+      {/* Focused Digital Syndicate ID & Interactive Flip QR Modal */}
       <ModalDialog
         open={qrModalOpen}
         onClose={() => setQrModalOpen(false)}
-        title="بطاقة العضوية الرقمية والتحقق بـ QR"
-        subtitle="اعرض الرمز للمسح في مقر النقابة أو الجهات الطبية والتجارية المتعاقدة"
+        title="الكارنيه الرقمي التفاعلي والتحقق بـ QR"
+        subtitle="اقلب البطاقة بين الوجه الرسمي للعضوية ورمز المسح السريع في النقابة أو الجهات المتعاقدة"
         size="md"
         footer={
           <div className="flex w-full flex-wrap items-center justify-between gap-gutter-sm">
@@ -920,96 +899,17 @@ export default function EngineerHome() {
           </div>
         }
       >
-        <div className="flex flex-col gap-gutter-md">
-          <div className="rounded-lg bg-gradient-to-l from-primary to-on-primary-tint p-gutter-lg text-on-primary">
-            <div className="flex items-start justify-between gap-gutter-sm">
-              <div className="min-w-0">
-                <p className="font-label text-label-sm text-on-primary-container">
-                  نقابة المهندسين الفرعية بالبحيرة
-                </p>
-                <h3 className="mt-1 truncate font-headline text-headline-sm text-on-primary">
-                  {engineerName}
-                </h3>
-                <p className="truncate font-body text-label-md text-on-primary-container">
-                  {profile?.division || "—"} — {profile?.branch || "دمنهور"}
-                </p>
-              </div>
-              <span className={`shrink-0 rounded-full px-3 py-1 font-label text-label-sm ${subMeta.badgeCls}`}>
-                {subMeta.label}
-              </span>
-            </div>
-
-            <div className="mt-gutter-md grid grid-cols-3 gap-gutter-sm border-t border-on-primary/20 pt-gutter-sm">
-              <div>
-                <span className="block font-label text-[11px] text-on-primary-container">رقم القيد</span>
-                <span dir="ltr" className="tabular-nums font-mono text-label-lg text-on-primary">
-                  {profile?.syndicateId || "—"}
-                </span>
-              </div>
-              <div>
-                <span className="block font-label text-[11px] text-on-primary-container">سنة القيد</span>
-                <span dir="ltr" className="tabular-nums font-mono text-label-lg text-on-primary">
-                  {enrollmentYear}
-                </span>
-              </div>
-              <div>
-                <span className="block font-label text-[11px] text-on-primary-container">صالح حتى</span>
-                <span dir="ltr" className="tabular-nums font-mono text-label-lg text-on-primary">
-                  {subMeta.detail}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col items-center gap-gutter-sm rounded-lg border border-outline-variant bg-surface p-gutter-lg text-center">
-            {cardCertCode ? (
-              <>
-                <div className="rounded-md border border-outline-variant bg-surface-container-lowest p-3">
-                  <QRCodeSVG
-                    value={verifyQrValue}
-                    size={168}
-                    level="M"
-                    includeMargin={false}
-                    fgColor="#1A1B23"
-                    bgColor="#FFFFFF"
-                  />
-                </div>
-                <span className="font-label text-label-sm text-on-surface-variant">
-                  كود التحقق الرقمي المعتمد
-                </span>
-                <div className="flex items-center gap-gutter-sm">
-                  <code
-                    dir="ltr"
-                    className="tabular-nums rounded bg-surface-container px-3 py-1.5 font-mono text-body-md font-bold text-on-surface"
-                  >
-                    {cardCertCode}
-                  </code>
-                  <button
-                    type="button"
-                    onClick={() => handleCopyCode(cardCertCode)}
-                    className="inline-flex items-center gap-1 rounded bg-primary-tint px-3 py-1.5 font-label text-label-md text-on-primary-tint hover:bg-primary hover:text-on-primary"
-                  >
-                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                      {copied ? "check" : "content_copy"}
-                    </span>
-                    <span>{copied ? "تم النسخ" : "نسخ"}</span>
-                  </button>
-                </div>
-              </>
-            ) : (
-              <div className="flex flex-col items-center gap-gutter-xs py-gutter-md text-on-surface-variant">
-                <span className="material-symbols-outlined text-display-lg text-primary" aria-hidden="true">
-                  qr_code_2
-                </span>
-                <p className="font-title text-title-md text-on-surface">
-                  لم يُصدر كود QR لعضويتك بعد
-                </p>
-                <p className="max-w-sm font-body text-label-md text-on-surface-variant">
-                  يظهر رمز التحقق تلقائياً فور اعتماد وتجديد الاشتراك أو إصدار أول شهادة نقابية من الإدارة.
-                </p>
-              </div>
-            )}
-          </div>
+        <div className="py-1">
+          <DigitalSyndicateCard
+            profile={profile}
+            fullName={engineerName}
+            cardCertCode={cardCertCode}
+            isActive={subMeta.active}
+            isVerified={isVerified}
+            expiryText={subMeta.detail}
+            defaultFlipped={Boolean(cardCertCode)}
+            onNavigateVerify={() => setQrModalOpen(false)}
+          />
         </div>
       </ModalDialog>
     </AppShell>

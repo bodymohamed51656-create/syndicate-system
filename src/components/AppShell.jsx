@@ -1,12 +1,15 @@
-import { useEffect, useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { Suspense, createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { prefetchRoute } from "../routes/routeLoaders";
 import { subscribeMyRequests } from "../services/requestsService";
 import { canManageAdminSection } from "../utils/roles";
 import NotificationsBell from "./NotificationsBell";
 import GlobalSearch from "./GlobalSearch";
 import InstallAppButton from "./pwa/InstallAppButton";
 import BrandLogo from "./ui/BrandLogo";
+import IconTooltip from "./ui/IconTooltip";
 
 const ENGINEER_NAV_GROUPS = [
   {
@@ -22,7 +25,6 @@ const ENGINEER_NAV_GROUPS = [
     items: [
       { to: "/engineer/requests", label: "طلباتي", icon: "assignment", badgeKey: "activeRequests" },
       { to: "/engineer/complaints", label: "الشكاوى والمقترحات", icon: "chat_bubble_outline" },
-      { to: "/engineer/profile", label: "ملفي وحسابي", icon: "person" },
     ],
   },
   {
@@ -52,10 +54,27 @@ const ADMIN_NAV = [
   { to: "/admin/radar", label: "الرادار والتقارير", icon: "bar_chart", section: "radar" },
 ];
 
-const ENGINEER_FLAT_NAV = ENGINEER_NAV_GROUPS.flatMap((group) => group.items);
 const ACTIVE_REQUEST_STATUSES = new Set(["pending_review", "needs_info", "awaiting_payment"]);
 
-export default function AppShell({ title, subtitle, children, headerAction }) {
+const PersistentShellContext = createContext(null);
+
+function InlineRouteLoadingBar() {
+  return (
+    <div className="relative min-h-[40vh]">
+      <div className="fixed inset-x-0 top-14 z-40 h-[2.5px] overflow-hidden bg-primary-tint sm:top-[72px] lg:right-72">
+        <div className="route-progress-bar h-full w-full bg-primary" />
+      </div>
+    </div>
+  );
+}
+
+function ShellFrame({
+  titleContent,
+  actionContent,
+  titleSlotRef,
+  actionSlotRef,
+  children,
+}) {
   const { user, role, adminRole, profile, logout } = useAuth();
   const navigate = useNavigate();
   const isAdmin = role === "admin";
@@ -84,15 +103,19 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
 
   useEffect(() => {
     if (!mobileMenuOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const handleKeyDown = (e) => {
       if (e.key === "Escape") setMobileMenuOpen(false);
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [mobileMenuOpen]);
 
   const displayedActiveCount = isAdmin || !user?.uid ? 0 : activeRequestCount;
-  const mobileItems = isAdmin ? visibleAdminNav.slice(0, 4) : ENGINEER_FLAT_NAV.slice(0, 5);
 
   const handleLogout = async () => {
     setMobileMenuOpen(false);
@@ -108,17 +131,20 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
         key={to}
         to={to}
         end={end}
+        onMouseEnter={() => prefetchRoute(to)}
+        onFocus={() => prefetchRoute(to)}
+        onTouchStart={() => prefetchRoute(to)}
         onClick={() => setMobileMenuOpen(false)}
         className={({ isActive }) =>
-          `flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded font-label text-label-lg transition-colors duration-state-change ${
+          `flex items-center justify-between gap-gutter-sm rounded-lg px-gutter-md py-gutter-sm font-label text-label-lg transition-all duration-200 ${
             isActive
-              ? "bg-primary-tint text-on-primary-tint"
+              ? "bg-primary-tint font-bold text-on-primary-tint shadow-[inset_0_0_0_1px_rgba(0,55,176,0.14)]"
               : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
           }`
         }
       >
         <span className="flex min-w-0 items-center gap-gutter-sm">
-          <span className="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">
+          <span className="material-symbols-outlined shrink-0 text-title-lg" aria-hidden="true">
             {icon}
           </span>
           <span className="truncate">{label}</span>
@@ -147,32 +173,31 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
       >
         تخطي إلى المحتوى الرئيسي
       </a>
+
       {/* Mobile Sidebar Backdrop */}
       {mobileMenuOpen && (
         <div
           onClick={() => setMobileMenuOpen(false)}
           aria-hidden="true"
-          className="no-print fixed inset-0 z-30 bg-on-surface/40 lg:hidden"
+          className="no-print fixed inset-0 z-30 bg-on-surface/45 backdrop-blur-[2px] lg:hidden"
         />
       )}
 
-      {/* Persistent Sidebar (Desktop + Mobile Drawer) */}
+      {/* Persistent Sidebar (Desktop + Smooth Mobile Drawer) */}
       <aside
-        className={`no-print shrink-0 flex-col border-l border-outline-variant bg-surface-container-lowest w-72 ${
-          mobileMenuOpen
-            ? "fixed inset-y-0 right-0 z-40 flex h-full"
-            : "hidden"
-        } lg:sticky lg:top-0 lg:flex lg:h-screen`}
+        className={`no-print w-[min(86vw,312px)] shrink-0 flex-col border-l border-outline-variant/80 bg-surface-container-lowest lg:w-72 ${
+          mobileMenuOpen ? "drawer-enter-rtl fixed inset-y-0 right-0 z-40 flex h-full shadow-2xl" : "hidden"
+        } lg:sticky lg:top-0 lg:flex lg:h-screen lg:shadow-none`}
       >
         {/* Brand Header */}
-        <div className="flex h-[72px] shrink-0 items-center justify-between gap-gutter-sm border-b border-outline-variant px-gutter-lg">
+        <div className="flex h-16 shrink-0 items-center justify-between gap-gutter-sm border-b border-outline-variant/80 px-4 sm:h-[72px] sm:px-gutter-lg">
           <div className="flex min-w-0 items-center gap-gutter-sm">
-            <BrandLogo className="h-10 w-10 shrink-0" />
+            <BrandLogo className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
             <div className="flex min-w-0 flex-col">
-              <span className="truncate font-title text-title-lg leading-tight text-on-surface">
+              <span className="truncate font-title text-title-md leading-tight text-on-surface sm:text-title-lg">
                 البوابة الرقمية
               </span>
-              <span className="truncate font-label text-label-md text-secondary">
+              <span className="truncate font-label text-label-sm text-secondary sm:text-label-md">
                 {isAdmin ? "لوحة الإدارة المركزية" : "نقابة المهندسين بالبحيرة"}
               </span>
             </div>
@@ -182,7 +207,7 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
             type="button"
             onClick={() => setMobileMenuOpen(false)}
             aria-label="إغلاق القائمة"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface lg:hidden"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface lg:hidden"
           >
             <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
               close
@@ -191,7 +216,7 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
         </div>
 
         {/* Navigation Links */}
-        <nav className="flex-1 overflow-y-auto p-gutter-md" aria-label="القائمة الجانبية">
+        <nav className="flex-1 overflow-y-auto overscroll-contain p-gutter-md" aria-label="القائمة الجانبية">
           {isAdmin ? (
             <div className="flex flex-col gap-gutter-xs">{visibleAdminNav.map(renderNavLink)}</div>
           ) : (
@@ -210,151 +235,198 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
           )}
         </nav>
 
-        {/* Member Profile Footer */}
-        <div className="flex shrink-0 flex-col gap-gutter-sm border-t border-outline-variant p-gutter-md">
-          {isAdmin ? (
-            <div className="flex flex-col gap-gutter-xs rounded border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm">
-              <span className="font-label text-label-md text-on-surface-variant">
-                الحساب الحالي
-              </span>
-              <span className="truncate font-title text-title-md text-on-surface">
+        {/* Mobile-Only Drawer Account Footer (keeps mobile top bar spacious & touch-friendly) */}
+        <div className="pb-safe flex shrink-0 flex-col gap-2.5 border-t border-outline-variant/80 bg-surface-container-low/60 p-4 sm:hidden">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="truncate font-title text-sm font-bold text-on-surface">
                 {accountLabel}
-              </span>
+              </p>
+              <p className="truncate font-label text-xs text-on-surface-variant">
+                {isAdmin ? "حساب إدارة النقابة" : profile?.division || "عضو نقابة المهندسين"}
+              </p>
             </div>
-          ) : (
-            <NavLink
-              to="/engineer/profile"
-              onClick={() => setMobileMenuOpen(false)}
-              className={({ isActive }) =>
-                `flex items-center justify-between gap-2 rounded border px-gutter-md py-gutter-sm transition-colors duration-state-change ${
-                  isActive
-                    ? "border-primary bg-primary-tint text-on-primary-tint"
-                    : "border-outline-variant bg-surface-container-low text-on-surface hover:border-primary"
-                }`
-              }
-            >
-              <div className="flex min-w-0 flex-col gap-gutter-xs">
-                <span className="font-label text-label-md text-on-surface-variant">
-                  ملفي وحسابي
-                </span>
-                <span className="truncate font-title text-title-md text-on-surface">
-                  {accountLabel}
-                </span>
-              </div>
-              <span
-                className="material-symbols-outlined shrink-0 text-title-md text-on-surface-variant"
-                aria-hidden="true"
+            {!isAdmin && (
+              <NavLink
+                to="/engineer/profile"
+                onClick={() => setMobileMenuOpen(false)}
+                className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-lg bg-primary-tint px-3 py-1.5 font-label text-xs font-bold text-on-primary-tint"
               >
-                chevron_left
-              </span>
-            </NavLink>
-          )}
-
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  person
+                </span>
+                <span>ملفي</span>
+              </NavLink>
+            )}
+          </div>
           <InstallAppButton variant="sidebar" />
-
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex w-full items-center justify-center gap-gutter-xs rounded px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant transition-colors duration-state-change hover:bg-surface-container-low hover:text-primary"
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-error/25 bg-error-container/50 px-3 py-2 font-label text-sm font-semibold text-on-error-container transition-colors active:bg-error-container"
           >
-            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               logout
             </span>
-            <span>تبديل الحساب / خروج</span>
+            <span>تسجيل الخروج</span>
           </button>
         </div>
       </aside>
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Header Bar */}
-        <header className="no-print sticky top-0 z-20 flex h-[72px] items-center justify-between gap-gutter-md border-b border-outline-variant bg-surface-container-lowest/95 px-gutter-md backdrop-blur sm:px-gutter-xl">
-          <div className="flex min-w-0 items-center gap-gutter-sm">
+        {/* Top Header Bar (Compact & Uncrowded on Mobile, Full Utility Bar on >= sm) */}
+        <header className="no-print sticky top-0 z-20 flex h-14 items-center justify-between gap-2 border-b border-outline-variant/80 bg-surface-container-lowest/95 px-3 backdrop-blur-md sm:h-[72px] sm:gap-gutter-md sm:px-gutter-xl">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-gutter-sm">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="فتح القائمة الجانبية"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded border border-outline-variant bg-surface text-on-surface transition-colors duration-state-change hover:bg-surface-container-low lg:hidden"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface active:bg-surface-container lg:hidden"
             >
               <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
                 menu
               </span>
             </button>
 
-            <div className="flex min-w-0 flex-col">
-              <h1 className="truncate font-headline text-title-lg text-on-surface sm:text-headline-sm">
-                {title}
-              </h1>
-              {subtitle && (
-                <p className="truncate font-label text-label-md text-on-surface-variant">
-                  {subtitle}
-                </p>
-              )}
+            <div ref={titleSlotRef} className="min-w-0 flex-1">
+              {titleContent}
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-gutter-sm">
-            {headerAction}
-            <GlobalSearch />
-            {!isAdmin && <NotificationsBell />}
-            <button
-              type="button"
-              onClick={handleLogout}
-              aria-label="تسجيل الخروج"
-              title="خروج"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant transition-colors duration-state-change hover:bg-surface-container-low hover:text-primary lg:hidden"
-            >
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                logout
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            <div ref={actionSlotRef} className="flex shrink-0 items-center">
+              {actionContent}
+            </div>
+
+            {/* Portal Utility Icons (Ghost, Borderless) */}
+            <div className="flex items-center gap-0.5">
+              <GlobalSearch />
+              <span className="hidden sm:inline-flex">
+                <InstallAppButton variant="navbar-icon" />
               </span>
-            </button>
+              {!isAdmin && <NotificationsBell />}
+            </div>
+
+            {/* Clean Hairline Divider between Portal Tools & Account Controls */}
+            <span
+              aria-hidden="true"
+              className="mx-0.5 hidden h-5 w-px shrink-0 bg-outline-variant/80 sm:block"
+            />
+
+            {/* Account Controls (Distinct Circular Profile + Calm Logout) */}
+            <div className="flex items-center gap-1">
+              {!isAdmin && (
+                <IconTooltip label="ملفي وحسابي" align="center">
+                  <NavLink
+                    to="/engineer/profile"
+                    onMouseEnter={() => prefetchRoute("/engineer/profile")}
+                    onFocus={() => prefetchRoute("/engineer/profile")}
+                    onTouchStart={() => prefetchRoute("/engineer/profile")}
+                    aria-label={`ملفي وحسابي — ${accountLabel}`}
+                    className={({ isActive }) =>
+                      `inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all duration-150 ${
+                        isActive
+                          ? "bg-primary text-on-primary ring-2 ring-primary/25"
+                          : "bg-primary-tint text-on-primary-tint ring-1 ring-primary/15 hover:bg-primary hover:text-on-primary"
+                      }`
+                    }
+                  >
+                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                      person
+                    </span>
+                  </NavLink>
+                </IconTooltip>
+              )}
+              <span className={isAdmin ? "inline-flex" : "hidden sm:inline-flex"}>
+                <IconTooltip label="تسجيل الخروج" align="left">
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    aria-label="تسجيل الخروج"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition-colors duration-150 hover:bg-error-container/75 hover:text-error"
+                  >
+                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                      logout
+                    </span>
+                  </button>
+                </IconTooltip>
+              </span>
+            </div>
           </div>
         </header>
 
         <main
           id="main-content"
-          className="mx-auto w-full max-w-7xl flex-1 px-gutter-md py-gutter-lg pb-24 sm:px-gutter-xl lg:pb-gutter-xl"
+          className="mx-auto w-full max-w-7xl flex-1 px-3.5 py-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:px-gutter-xl sm:py-gutter-lg lg:pb-gutter-xl"
         >
           {children}
         </main>
       </div>
-
-      {/* Mobile Bottom Navigation */}
-      <nav
-        aria-label="التنقل السفلي"
-        className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-outline-variant bg-surface-container-lowest lg:hidden"
-      >
-        <div className={`grid ${isAdmin ? "grid-cols-4" : "grid-cols-5"}`}>
-          {mobileItems.map(({ to, label, icon, end, badgeKey }) => {
-            const badgeCount = badgeKey === "activeRequests" ? displayedActiveCount : 0;
-            return (
-              <NavLink
-                key={to}
-                to={to}
-                end={end}
-                onClick={() => setMobileMenuOpen(false)}
-                className={({ isActive }) =>
-                  `relative flex flex-col items-center justify-center gap-gutter-xs px-1 py-2.5 font-label text-[11px] font-semibold transition-colors duration-state-change ${
-                    isActive ? "text-primary" : "text-on-surface-variant"
-                  }`
-                }
-              >
-                <span className="relative flex items-center justify-center">
-                  <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
-                    {icon}
-                  </span>
-                  {badgeCount > 0 && (
-                    <span className="tabular-nums absolute -left-2.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-on-primary">
-                      {badgeCount > 9 ? "9+" : badgeCount}
-                    </span>
-                  )}
-                </span>
-                <span className="max-w-full truncate">{label}</span>
-              </NavLink>
-            );
-          })}
-        </div>
-      </nav>
     </div>
+  );
+}
+
+/**
+ * Persistent layout route that keeps the sidebar, navbar, notifications bell,
+ * and active-request badge mounted across route changes while only the page
+ * body and title smoothly animate.
+ */
+export function AppShellLayout() {
+  const [titleSlotEl, setTitleSlotEl] = useState(null);
+  const [actionSlotEl, setActionSlotEl] = useState(null);
+  const slotsValue = useMemo(
+    () => ({ titleSlotEl, actionSlotEl }),
+    [titleSlotEl, actionSlotEl]
+  );
+
+  return (
+    <PersistentShellContext.Provider value={slotsValue}>
+      <ShellFrame titleSlotRef={setTitleSlotEl} actionSlotRef={setActionSlotEl}>
+        <Suspense fallback={<InlineRouteLoadingBar />}>
+          <Outlet />
+        </Suspense>
+      </ShellFrame>
+    </PersistentShellContext.Provider>
+  );
+}
+
+export default function AppShell({ title, subtitle, children, headerAction }) {
+  const { pathname } = useLocation();
+  const persistent = useContext(PersistentShellContext);
+
+  const headerTitleNode = (
+    <div key={pathname} className="page-header-enter flex min-w-0 flex-col">
+      <h1 className="truncate font-headline text-[16px] font-bold leading-snug text-on-surface sm:text-headline-sm">
+        {title}
+      </h1>
+      {subtitle && (
+        <p className="hidden truncate font-label text-label-md text-on-surface-variant sm:block">
+          {subtitle}
+        </p>
+      )}
+    </div>
+  );
+
+  if (persistent) {
+    return (
+      <>
+        {persistent.titleSlotEl && createPortal(headerTitleNode, persistent.titleSlotEl)}
+        {persistent.actionSlotEl && headerAction
+          ? createPortal(headerAction, persistent.actionSlotEl)
+          : null}
+        <div key={pathname} className="page-stage-enter">
+          {children}
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <ShellFrame titleContent={headerTitleNode} actionContent={headerAction}>
+      <div key={pathname} className="page-stage-enter">
+        {children}
+      </div>
+    </ShellFrame>
   );
 }

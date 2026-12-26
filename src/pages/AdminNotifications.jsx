@@ -326,14 +326,22 @@ export default function AdminNotifications() {
                     <p className="mt-1 font-body text-body-md leading-relaxed text-on-surface-variant">
                       {item.body}
                     </p>
-                    <div className="tabular-nums mt-gutter-sm flex flex-wrap gap-gutter-md font-label text-label-sm text-outline">
-                      <span>أُرسل: {(item.createdAt || "").slice(0, 10)}</span>
+                    <div className="mt-gutter-sm flex flex-wrap gap-gutter-md font-label text-label-sm text-outline">
+                      <span>
+                        أُرسل:{" "}
+                        <span dir="ltr" className="tabular-nums inline-block">
+                          {(item.createdAt || "").slice(0, 10)}
+                        </span>
+                      </span>
                       {item.expiresAt && (
                         <span className="inline-flex items-center gap-1">
                           <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
                             calendar_today
                           </span>
-                          ينتهي: {item.expiresAt}
+                          <span>ينتهي:</span>
+                          <span dir="ltr" className="tabular-nums">
+                            {item.expiresAt}
+                          </span>
                         </span>
                       )}
                     </div>

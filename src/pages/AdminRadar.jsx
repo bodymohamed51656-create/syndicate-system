@@ -237,11 +237,12 @@ export default function AdminRadar() {
       title="الرادار التحليلي والتقارير"
       subtitle="تحليل استخدام الخدمات ومؤشرات الذكاء الاصطناعي (مجهولة الهوية) مع قابلية الطباعة والتصدير"
       headerAction={
-        <div className="no-print flex items-center gap-gutter-xs">
+        <div className="no-print flex items-center gap-1.5 sm:gap-gutter-xs">
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-md font-label text-label-md text-on-surface hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint"
+            aria-label="تصدير CSV"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 font-label text-label-md text-on-surface hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint sm:min-h-10 sm:px-gutter-md"
           >
             <span className="material-symbols-outlined text-title-md" aria-hidden="true">
               download
@@ -251,7 +252,8 @@ export default function AdminRadar() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-primary px-gutter-md font-label text-label-md text-on-primary hover:bg-primary-container"
+            aria-label="طباعة التقرير"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-2.5 font-label text-label-md text-on-primary hover:bg-primary-container sm:min-h-10 sm:px-gutter-md"
           >
             <span className="material-symbols-outlined text-title-md" aria-hidden="true">
               print
@@ -440,32 +442,49 @@ export default function AdminRadar() {
                   لا توجد استفسارات مسجّلة حتى الآن.
                 </p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[600px] border-collapse text-right font-body text-body-md">
-                    <thead className="border-b border-outline-variant bg-surface-container-low font-label text-label-md text-on-surface-variant">
-                      <tr>
-                        <th className="px-gutter-lg py-gutter-sm font-semibold">الاستفسار</th>
-                        <th className="px-gutter-md py-gutter-sm font-semibold">الوحدة</th>
-                        <th className="px-gutter-md py-gutter-sm font-semibold">التكرار</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-outline-variant/60">
-                      {topQuestions.map((item) => (
-                        <tr key={item.question} className="hover:bg-surface-container-low/40">
-                          <td className="px-gutter-lg py-gutter-sm text-on-surface">{item.question}</td>
-                          <td className="px-gutter-md py-gutter-sm">
-                            <span className="rounded-full bg-primary-tint px-2.5 py-0.5 font-label text-label-sm text-on-primary-tint">
-                              {item.module}
-                            </span>
-                          </td>
-                          <td className="tabular-nums px-gutter-md py-gutter-sm font-bold text-primary">
-                            {item.count}
-                          </td>
+                <>
+                  <ul className="divide-y divide-outline-variant/60 md:hidden">
+                    {topQuestions.map((item) => (
+                      <li key={item.question} className="flex items-start justify-between gap-3 p-4">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-on-surface">{item.question}</p>
+                          <span className="mt-1.5 inline-block rounded-full bg-primary-tint px-2.5 py-0.5 font-label text-[11px] text-on-primary-tint">
+                            {item.module}
+                          </span>
+                        </div>
+                        <span className="tabular-nums shrink-0 rounded-lg bg-surface-container-low px-2.5 py-1 font-headline text-sm font-bold text-primary">
+                          {item.count}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="hidden overflow-x-auto md:block">
+                    <table className="w-full min-w-[600px] border-collapse text-right font-body text-body-md">
+                      <thead className="border-b border-outline-variant bg-surface-container-low font-label text-label-md text-on-surface-variant">
+                        <tr>
+                          <th className="px-gutter-lg py-gutter-sm font-semibold">الاستفسار</th>
+                          <th className="px-gutter-md py-gutter-sm font-semibold">الوحدة</th>
+                          <th className="px-gutter-md py-gutter-sm font-semibold">التكرار</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-outline-variant/60">
+                        {topQuestions.map((item) => (
+                          <tr key={item.question} className="hover:bg-surface-container-low/40">
+                            <td className="px-gutter-lg py-gutter-sm text-on-surface">{item.question}</td>
+                            <td className="px-gutter-md py-gutter-sm">
+                              <span className="rounded-full bg-primary-tint px-2.5 py-0.5 font-label text-label-sm text-on-primary-tint">
+                                {item.module}
+                              </span>
+                            </td>
+                            <td className="tabular-nums px-gutter-md py-gutter-sm font-bold text-primary">
+                              {item.count}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </section>
           </>

@@ -17,7 +17,10 @@ import {
 import { formatAuditTime, formatDateShort, todayCairoIso, toMillis } from "../utils/date";
 import { ADMIN_ROLE_LABELS, canManageAdminSection } from "../utils/roles";
 import AppShell from "../components/AppShell";
+import CountUpNumber from "../components/ui/CountUpNumber";
 import ModalDialog from "../components/ui/ModalDialog";
+import { TableRowsSkeleton } from "../components/ui/SkeletonLoaders";
+import { useToast } from "../context/ToastContext";
 
 const ADMIN_STATUS_META = {
   pending_review: {
@@ -74,6 +77,7 @@ const BAR_COLORS = [
 
 export default function AdminHome() {
   const { user, profile, adminRole } = useAuth();
+  const toast = useToast();
   const adminName = profile?.fullName || user?.displayName || user?.email || "مسؤول النقابة";
   const adminRoleLabel = ADMIN_ROLE_LABELS[adminRole] || "مستخدم إدارة";
   const canViewMembers = canManageAdminSection(adminRole, "members");
@@ -307,12 +311,15 @@ export default function AdminHome() {
         res.skippedCollections?.length > 0
           ? ` (تم تخطي: ${res.skippedCollections.join("، ")} — انشر أحدث database.rules.json)`
           : "";
+      const okMsg = `تم تنزيل النسخة الاحتياطية (${res.totalRecords} سجل): ${res.filename}${skippedNote}`;
+      toast.success(`تم تصدير النسخة الاحتياطية (${res.totalRecords} سجل)`);
       setBackupState({
         loading: false,
-        message: `تم تنزيل النسخة الاحتياطية (${res.totalRecords} سجل): ${res.filename}${skippedNote}`,
+        message: okMsg,
         error: false,
       });
     } catch (err) {
+      toast.error(`تعذر تصدير النسخة الاحتياطية: ${err.message}`);
       setBackupState({
         loading: false,
         message: `تعذر تصدير النسخة الاحتياطية: ${err.message}`,
@@ -356,6 +363,7 @@ export default function AdminHome() {
       });
       setRestorePreview(null);
       setRestoreConfirmText("");
+      toast.success(`تمت استعادة ${res.totalRecords} سجل بنجاح.`);
       setBackupState({
         loading: false,
         message: `تمت استعادة ${res.totalRecords} سجل عبر ${res.restoredCollections} جدول بنجاح.`,
@@ -377,11 +385,12 @@ export default function AdminHome() {
       title="نظرة عامة وإدارة المنظومة"
       subtitle="متابعة الطلبات، الخزينة، الشكاوى، ومؤشرات الاستخدام الحية"
       headerAction={
-        <div className="no-print flex items-center gap-gutter-sm">
+        <div className="no-print flex items-center gap-1.5 sm:gap-gutter-sm">
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex min-h-10 items-center justify-center gap-gutter-xs rounded border border-outline-variant bg-surface-container-lowest px-gutter-sm font-label text-label-lg text-primary transition-colors duration-state-change hover:bg-primary-tint sm:px-gutter-md"
+            aria-label="طباعة تقرير إحصائي"
+            className="inline-flex h-9 items-center justify-center gap-gutter-xs rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 font-label text-label-lg text-primary transition-colors duration-state-change hover:bg-primary-tint sm:min-h-10 sm:px-gutter-md"
           >
             <span className="material-symbols-outlined text-title-md" aria-hidden="true">
               print
@@ -391,7 +400,8 @@ export default function AdminHome() {
 
           <Link
             to="/admin/news"
-            className="inline-flex min-h-10 items-center justify-center gap-gutter-xs rounded bg-primary px-gutter-sm font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container sm:px-gutter-md"
+            aria-label="إضافة محتوى"
+            className="inline-flex h-9 items-center justify-center gap-gutter-xs rounded-lg bg-primary px-2.5 font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container sm:min-h-10 sm:px-gutter-md"
           >
             <span className="material-symbols-outlined text-title-md" aria-hidden="true">
               add
@@ -432,9 +442,10 @@ export default function AdminHome() {
                 pending_actions
               </span>
             </div>
-            <span className="tabular-nums font-headline text-headline-lg text-on-surface">
-              {pendingReviewCount}
-            </span>
+            <CountUpNumber
+              value={pendingReviewCount}
+              className="font-headline text-headline-lg text-on-surface"
+            />
             <span
               className={`font-label text-label-md ${
                 pendingReviewCount > 0 ? "text-tertiary" : "text-secondary"
@@ -459,9 +470,10 @@ export default function AdminHome() {
                 schedule
               </span>
             </div>
-            <span className="tabular-nums font-headline text-headline-lg text-on-surface">
-              {counts.bookedTreasury}
-            </span>
+            <CountUpNumber
+              value={counts.bookedTreasury}
+              className="font-headline text-headline-lg text-on-surface"
+            />
             <span className="font-label text-label-md text-on-surface-variant">
               مواعيد نشطة بانتظار السداد
             </span>
@@ -479,9 +491,10 @@ export default function AdminHome() {
                 groups
               </span>
             </div>
-            <span className="tabular-nums font-headline text-headline-lg text-on-surface">
-              {counts.engineers}
-            </span>
+            <CountUpNumber
+              value={counts.engineers}
+              className="font-headline text-headline-lg text-on-surface"
+            />
             <span className="tabular-nums font-label text-label-md text-secondary">
               {counts.news} خبر وفعالية منشورة
             </span>
@@ -502,9 +515,10 @@ export default function AdminHome() {
                 support_agent
               </span>
             </div>
-            <span className="tabular-nums font-headline text-headline-lg text-on-surface">
-              {counts.openComplaints}
-            </span>
+            <CountUpNumber
+              value={counts.openComplaints}
+              className="font-headline text-headline-lg text-on-surface"
+            />
             <span className="font-label text-label-md text-on-surface-variant">
               {counts.openComplaints > 0 ? "بانتظار الرد والمتابعة" : "جميع الشكاوى مُعالَجة"}
             </span>
@@ -541,7 +555,69 @@ export default function AdminHome() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile Cards for Review Queue */}
+          <div className="divide-y divide-outline-variant md:hidden">
+            {isRequestsLoading ? (
+              <div className="flex flex-col gap-3 p-4">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="skeleton-shimmer h-20 w-full rounded-xl" />
+                ))}
+              </div>
+            ) : reviewQueue.length === 0 ? (
+              <p className="p-6 text-center font-body text-body-md text-on-surface-variant">
+                لا توجد طلبات نشطة بانتظار المراجعة حالياً.
+              </p>
+            ) : (
+              reviewQueue.map((req) => {
+                const meta =
+                  ADMIN_STATUS_META[req.status] || ADMIN_STATUS_META.pending_review;
+                const refCode = req.referenceCode || req.id.slice(-6).toUpperCase();
+                return (
+                  <div key={req.id} className="flex flex-col gap-2.5 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-title text-sm font-bold text-on-surface">
+                          {req.serviceTitle || "خدمة نقابية"}
+                        </p>
+                        <p className="mt-0.5 text-xs text-on-surface-variant">
+                          {req.engineerName || "—"} • {req.division || "—"}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 font-label text-[11px] ${meta.cls}`}
+                      >
+                        {meta.label}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <div className="flex items-center gap-2 text-xs text-on-surface-variant">
+                        <span dir="ltr" className="tabular-nums font-mono font-semibold text-on-surface">
+                          {refCode}
+                        </span>
+                        <span>•</span>
+                        <span dir="ltr" className="tabular-nums font-mono">
+                          {formatDateShort(req.updatedAt || req.createdAt)}
+                        </span>
+                      </div>
+                      <Link
+                        to={
+                          req.status === "awaiting_payment"
+                            ? "/admin/treasury"
+                            : "/admin/requests"
+                        }
+                        className="no-print inline-flex min-h-[36px] items-center rounded-lg bg-primary px-3.5 py-1 font-label text-xs font-semibold text-on-primary transition-colors hover:bg-primary-container"
+                      >
+                        {req.status === "awaiting_payment" ? "الخزينة" : "مراجعة"}
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full border-collapse text-right">
               <thead>
                 <tr className="border-b border-outline-variant bg-surface-container-low font-label text-label-md text-on-surface-variant">
@@ -555,19 +631,7 @@ export default function AdminHome() {
               </thead>
               <tbody className="divide-y divide-outline-variant font-body text-body-md">
                 {isRequestsLoading ? (
-                  <tr>
-                    <td colSpan={6} className="px-gutter-lg py-gutter-xl text-center">
-                      <span className="inline-flex items-center gap-gutter-sm font-label text-label-md text-on-surface-variant">
-                        <span
-                          className="material-symbols-outlined animate-spin text-title-md text-primary"
-                          aria-hidden="true"
-                        >
-                          progress_activity
-                        </span>
-                        جارٍ تحميل الطلبات...
-                      </span>
-                    </td>
-                  </tr>
+                  <TableRowsSkeleton rows={4} cols={6} />
                 ) : reviewQueue.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-gutter-lg py-gutter-xl text-center">

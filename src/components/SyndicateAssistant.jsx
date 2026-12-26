@@ -404,14 +404,14 @@ export default function SyndicateAssistant() {
   return (
     <div
       dir="rtl"
-      className="mx-auto flex h-[calc(100vh-11rem)] min-h-[560px] max-h-[820px] w-full max-w-4xl flex-col gap-gutter-md font-body text-on-surface sm:h-[calc(100vh-9.5rem)]"
+      className="mx-auto flex h-[calc(100dvh-5.75rem-env(safe-area-inset-bottom,0px))] min-h-[420px] max-h-[860px] w-full max-w-4xl flex-col gap-3 font-body text-on-surface sm:h-[calc(100dvh-9.25rem)] sm:gap-gutter-md"
     >
       {/* Compact Top Control Bar: Scope Switcher + History + New Chat */}
-      <div className="flex flex-col gap-gutter-sm sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-gutter-sm">
         <div
           role="tablist"
           aria-label="نطاق الاستفسار"
-          className="flex items-center gap-1 overflow-x-auto rounded-lg border border-outline-variant bg-surface-container-lowest p-1"
+          className="scrollbar-none flex items-center gap-1 overflow-x-auto rounded-xl border border-outline-variant bg-surface-container-lowest p-1 sm:rounded-lg"
         >
           {SCOPES.map((scope) => {
             const active = scope.id === scopeId;
@@ -422,7 +422,7 @@ export default function SyndicateAssistant() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setScopeId(scope.id)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 font-label text-label-md transition-colors duration-state-change ${
+                className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 font-label text-xs font-semibold transition-colors duration-state-change sm:rounded-md sm:text-label-md ${
                   active
                     ? "bg-primary-tint text-on-primary-tint"
                     : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
@@ -437,11 +437,11 @@ export default function SyndicateAssistant() {
           })}
         </div>
 
-        <div className="flex shrink-0 items-center gap-gutter-xs">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-gutter-xs">
           <button
             type="button"
             onClick={() => setHistoryOpen(true)}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label text-label-md text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint"
+            className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label text-label-md text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint sm:min-h-9 sm:flex-initial sm:rounded-md"
           >
             <span className="material-symbols-outlined text-title-md" aria-hidden="true">
               history
@@ -456,7 +456,7 @@ export default function SyndicateAssistant() {
             type="button"
             onClick={handleReset}
             disabled={sending || isEmptyChat}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 py-1.5 font-label text-label-md text-on-primary transition-colors duration-state-change hover:bg-primary-container disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 font-label text-label-md text-on-primary transition-colors duration-state-change hover:bg-primary-container disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9 sm:flex-initial sm:rounded-md"
           >
             <span className="material-symbols-outlined text-title-md" aria-hidden="true">
               add_comment
@@ -595,13 +595,23 @@ export default function SyndicateAssistant() {
                 const isCopied = copiedId === msg.id;
 
                 return (
-                  <article key={msg.id} className="flex items-start gap-gutter-sm">
-                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary-tint text-on-primary-tint">
+                  <article key={msg.id} className="flex items-start gap-0 sm:gap-gutter-sm">
+                    <span className="mt-0.5 hidden h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary-tint text-on-primary-tint sm:flex">
                       <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                         smart_toy
                       </span>
                     </span>
-                    <div className="min-w-0 flex-1 rounded-lg border border-outline-variant/80 bg-surface-container-lowest p-gutter-md sm:p-gutter-lg">
+                    <div className="min-w-0 flex-1 rounded-2xl border border-outline-variant/80 bg-surface-container-lowest p-4 sm:rounded-lg sm:p-gutter-lg">
+                      <div className="mb-2 flex items-center gap-2 border-b border-surface-container pb-2 sm:hidden">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-primary-tint text-on-primary-tint">
+                          <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                            smart_toy
+                          </span>
+                        </span>
+                        <span className="font-title text-xs font-bold text-on-primary-tint">
+                          نقيبي الذكي
+                        </span>
+                      </div>
                       <FormattedAiText text={msg.text} />
 
                       {citationLinks.length > 0 && (
@@ -691,7 +701,7 @@ export default function SyndicateAssistant() {
       {/* Elevated Floating Composer Dock */}
       <form
         onSubmit={handleSubmit}
-        className="mx-auto flex w-full max-w-3xl shrink-0 flex-col gap-gutter-xs rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-md shadow-md transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15"
+        className="mx-auto flex w-full max-w-3xl shrink-0 flex-col gap-1.5 rounded-2xl border border-outline-variant bg-surface-container-lowest p-3 shadow-md transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 sm:gap-gutter-xs sm:rounded-xl sm:p-gutter-md"
       >
         <textarea
           ref={textareaRef}

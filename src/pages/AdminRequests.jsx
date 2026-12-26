@@ -42,6 +42,8 @@ export default function AdminRequests() {
   const adminName = profile?.fullName || user?.displayName || user?.email || "مسؤول النقابة";
 
   const actionLockRef = useRef(false);
+  const detailSectionRef = useRef(null);
+  const listSectionRef = useRef(null);
 
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -139,6 +141,11 @@ export default function AdminRequests() {
       (req.serviceTitle || "").includes("تجديد") || (req.serviceTitle || "").includes("كارنيه")
     );
     setFeedback({ type: "", text: "" });
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      window.setTimeout(() => {
+        detailSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+    }
   };
 
   const notifySafe = async (engineerId, title, body, link = "/engineer/requests", type = "request") => {
@@ -306,7 +313,7 @@ export default function AdminRequests() {
             />
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="scrollbar-none flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:pb-0">
             {[
               { value: "pending_review", label: "بانتظار المراجعة" },
               { value: "needs_info", label: "استكمال" },
@@ -319,7 +326,7 @@ export default function AdminRequests() {
                 key={s.value}
                 type="button"
                 onClick={() => setStatusFilter(s.value)}
-                className={`rounded-md border px-gutter-sm py-1.5 font-label text-label-md transition-colors duration-state-change ${
+                className={`min-h-[36px] shrink-0 rounded-lg border px-gutter-sm py-1.5 font-label text-label-md transition-colors duration-state-change ${
                   statusFilter === s.value
                     ? "border-primary bg-primary-tint text-on-primary-tint"
                     : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
@@ -333,7 +340,7 @@ export default function AdminRequests() {
 
         <div className="grid gap-gutter-lg lg:grid-cols-12">
           {/* Requests Queue */}
-          <section className="flex flex-col gap-gutter-sm lg:col-span-5">
+          <section ref={listSectionRef} className="flex flex-col gap-gutter-sm scroll-mt-20 lg:col-span-5">
             {loading ? (
               <div className="flex justify-center rounded-xl border border-outline-variant bg-surface-container-lowest py-16 shadow-sm">
                 <span
@@ -380,9 +387,11 @@ export default function AdminRequests() {
                       {req.engineerName} — قيد: {req.syndicateId || "—"}
                     </p>
                     <div className="mt-gutter-xs flex items-center justify-between gap-2 font-label text-label-md text-on-surface-variant">
-                      <span className="tabular-nums">
+                      <span>
                         {req.fee > 0 ? `${req.fee} جنيه` : "مجانية"} —{" "}
-                        {(req.updatedAt || req.createdAt || "").slice(0, 10)}
+                        <span dir="ltr" className="tabular-nums inline-block">
+                          {(req.updatedAt || req.createdAt || "").slice(0, 10)}
+                        </span>
                       </span>
                       {req.aiPrecheck && (
                         <span className="inline-flex items-center gap-0.5 rounded-full bg-surface-container px-2 py-0.5 text-[10px] font-bold text-primary">
@@ -400,9 +409,9 @@ export default function AdminRequests() {
           </section>
 
           {/* Review & Audit Log Panel */}
-          <section className="lg:col-span-7">
+          <section ref={detailSectionRef} className="scroll-mt-20 lg:col-span-7">
             {!selected ? (
-              <div className="flex h-full min-h-[320px] flex-col items-center justify-center rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center shadow-sm">
+              <div className="flex h-full min-h-[260px] flex-col items-center justify-center rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center shadow-sm sm:min-h-[320px]">
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-tint text-primary">
                   <span className="material-symbols-outlined text-headline-md" aria-hidden="true">
                     assignment
@@ -416,7 +425,19 @@ export default function AdminRequests() {
                 </p>
               </div>
             ) : (
-              <div className="flex flex-col gap-gutter-md rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm">
+              <div className="flex flex-col gap-gutter-md rounded-xl border border-outline-variant bg-surface-container-lowest p-4 shadow-sm sm:p-gutter-lg">
+                <button
+                  type="button"
+                  onClick={() =>
+                    listSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+                  }
+                  className="inline-flex w-fit items-center gap-1 rounded-lg bg-surface-container-low px-3 py-1.5 font-label text-xs font-semibold text-primary lg:hidden"
+                >
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    arrow_upward
+                  </span>
+                  <span>العودة إلى قائمة الطلبات</span>
+                </button>
                 <div className="flex flex-wrap items-start justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-md">
                   <div>
                     <div className="flex flex-wrap items-center gap-gutter-xs">

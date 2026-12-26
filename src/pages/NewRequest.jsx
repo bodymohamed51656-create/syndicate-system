@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import AppShell from "../components/AppShell";
 import FeedbackBanner from "../components/ui/FeedbackBanner";
 import ModalDialog from "../components/ui/ModalDialog";
+import { CardsSkeletonGrid } from "../components/ui/SkeletonLoaders";
 import { useAuth } from "../context/AuthContext";
 import { logAiInteraction, verifyDocumentPreCheck } from "../services/aiService";
 import {
@@ -770,17 +771,9 @@ export default function NewRequest() {
         />
 
         {loading ? (
-          <div className="flex flex-col items-center justify-center gap-gutter-sm rounded-lg border border-outline-variant bg-surface-container-lowest py-20 text-on-surface-variant">
-            <span
-              className="material-symbols-outlined animate-spin text-headline-md text-primary"
-              aria-hidden="true"
-            >
-              progress_activity
-            </span>
-            <p className="font-label text-label-md">جارٍ تحميل قائمة الخدمات...</p>
-          </div>
+          <CardsSkeletonGrid count={4} columns={2} />
         ) : (
-          <div className="rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg sm:p-gutter-xl">
+          <div className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:rounded-lg sm:p-gutter-xl">
             {/* Step 1: Service selection */}
             {step === 1 && (
               <div className="flex flex-col gap-gutter-lg">
@@ -1031,7 +1024,7 @@ export default function NewRequest() {
                                 </div>
                               </div>
 
-                              <div className="flex shrink-0 flex-wrap items-center gap-gutter-xs">
+                              <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto sm:gap-gutter-xs">
                                 {fileMeta?.previewUrl && (
                                   <button
                                     type="button"
@@ -1043,7 +1036,7 @@ export default function NewRequest() {
                                         mimeType: fileMeta.mimeType || "image/jpeg",
                                       })
                                     }
-                                    className="inline-flex min-h-9 items-center gap-1 rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-sm font-label text-label-md text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint"
+                                    className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-gutter-sm font-label text-label-md text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint sm:min-h-9 sm:flex-initial sm:rounded-md"
                                   >
                                     <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                                       visibility
@@ -1057,7 +1050,7 @@ export default function NewRequest() {
                                     type="button"
                                     disabled={isProcessing}
                                     onClick={() => handleRunAiPrecheck(docName)}
-                                    className="inline-flex min-h-9 items-center gap-1 rounded-md border border-primary/30 bg-primary-tint px-gutter-sm font-label text-label-md text-on-primary-tint transition-colors duration-state-change hover:bg-primary hover:text-on-primary disabled:opacity-60"
+                                    className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1 rounded-lg border border-primary/30 bg-primary-tint px-gutter-sm font-label text-label-md text-on-primary-tint transition-colors duration-state-change hover:bg-primary hover:text-on-primary disabled:opacity-60 sm:min-h-9 sm:flex-initial sm:rounded-md"
                                   >
                                     <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                                       auto_awesome
@@ -1066,7 +1059,7 @@ export default function NewRequest() {
                                   </button>
                                 )}
 
-                                <label className="inline-flex min-h-9 cursor-pointer items-center gap-gutter-xs rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-md font-label text-label-md text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint">
+                                <label className="inline-flex min-h-[42px] flex-1 cursor-pointer items-center justify-center gap-gutter-xs rounded-lg border border-outline-variant bg-surface-container-lowest px-gutter-md font-label text-label-md text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint sm:min-h-9 sm:flex-initial sm:rounded-md">
                                   <span
                                     className="material-symbols-outlined text-title-md"
                                     aria-hidden="true"
@@ -1088,7 +1081,7 @@ export default function NewRequest() {
                                     type="button"
                                     onClick={() => removeRequiredDocFile(docName)}
                                     aria-label={`إزالة ملف ${docName}`}
-                                    className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-outline-variant bg-surface-container-lowest text-error transition-colors duration-state-change hover:bg-error-container"
+                                    className="inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest text-error transition-colors duration-state-change hover:bg-error-container sm:h-9 sm:w-9 sm:rounded-md"
                                   >
                                     <span
                                       className="material-symbols-outlined text-title-md"
@@ -1435,8 +1428,8 @@ export default function NewRequest() {
               </div>
             )}
 
-            {/* Wizard Actions */}
-            <div className="mt-gutter-lg flex flex-wrap items-center justify-between gap-gutter-sm border-t border-outline-variant pt-gutter-md">
+            {/* Wizard Actions (Thumb-friendly stacked on mobile) */}
+            <div className="mt-gutter-lg flex flex-col-reverse gap-2.5 border-t border-outline-variant pt-gutter-md sm:flex-row sm:items-center sm:justify-between sm:gap-gutter-sm">
               {step > 1 ? (
                 <button
                   type="button"
@@ -1444,7 +1437,7 @@ export default function NewRequest() {
                     setFeedback({ type: "", text: "" });
                     setStep((s) => s - 1);
                   }}
-                  className="inline-flex min-h-10 items-center gap-gutter-xs rounded border border-outline-variant bg-surface-container-lowest px-gutter-md font-label text-label-lg text-on-surface transition-colors duration-state-change hover:bg-surface-container-low"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-gutter-xs rounded-xl border border-outline-variant bg-surface-container-lowest px-gutter-md font-label text-label-lg text-on-surface transition-colors duration-state-change hover:bg-surface-container-low sm:min-h-10 sm:w-auto sm:rounded"
                 >
                   <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                     arrow_forward
@@ -1455,19 +1448,19 @@ export default function NewRequest() {
                 <button
                   type="button"
                   onClick={() => navigate("/engineer/requests")}
-                  className="inline-flex min-h-10 items-center rounded border border-outline-variant bg-surface-container-lowest px-gutter-md font-label text-label-lg text-on-surface-variant transition-colors duration-state-change hover:bg-surface-container-low hover:text-on-surface"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-outline-variant bg-surface-container-lowest px-gutter-md font-label text-label-lg text-on-surface-variant transition-colors duration-state-change hover:bg-surface-container-low hover:text-on-surface sm:min-h-10 sm:w-auto sm:rounded"
                 >
                   إلغاء
                 </button>
               )}
 
-              <div className="flex flex-wrap items-center gap-gutter-sm">
+              <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-gutter-sm">
                 {selectedService && editingStatus !== "needs_info" && (
                   <button
                     type="button"
                     disabled={saving}
                     onClick={() => handleSave("draft")}
-                    className="inline-flex min-h-10 items-center gap-gutter-xs rounded border border-outline-variant bg-surface-container-lowest px-gutter-md font-label text-label-lg text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint disabled:opacity-60"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-gutter-xs rounded-xl border border-outline-variant bg-surface-container-lowest px-gutter-md font-label text-label-lg text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint disabled:opacity-60 sm:min-h-10 sm:w-auto sm:rounded"
                   >
                     <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                       save
@@ -1480,7 +1473,7 @@ export default function NewRequest() {
                   <button
                     type="button"
                     onClick={handleNext}
-                    className="inline-flex min-h-10 items-center gap-gutter-xs rounded bg-primary px-gutter-lg font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container"
+                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-gutter-xs rounded-xl bg-primary px-gutter-lg font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container sm:min-h-10 sm:w-auto sm:rounded"
                   >
                     <span>التالي</span>
                     <span
@@ -1495,7 +1488,7 @@ export default function NewRequest() {
                     type="button"
                     disabled={saving}
                     onClick={() => handleSave("pending_review")}
-                    className="inline-flex min-h-10 items-center gap-gutter-xs rounded bg-primary px-gutter-lg font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container disabled:opacity-60"
+                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-gutter-xs rounded-xl bg-primary px-gutter-lg font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container disabled:opacity-60 sm:min-h-10 sm:w-auto sm:rounded"
                   >
                     <span
                       className={`material-symbols-outlined text-title-md ${

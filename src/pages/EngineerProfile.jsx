@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
+import { Award } from "lucide-react";
 import AppShell from "../components/AppShell";
+import DigitalSyndicateCard from "../components/ui/DigitalSyndicateCard";
+import EmptyStateVisual from "../components/ui/EmptyStateVisual";
 import FeedbackBanner from "../components/ui/FeedbackBanner";
 import ModalDialog from "../components/ui/ModalDialog";
 import { mapAuthError, useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { subscribeMyRequests } from "../services/requestsService";
 import { todayCairoIso } from "../utils/date";
 import { readOfflineCache, writeOfflineCache } from "../utils/offlineCache";
@@ -43,6 +47,7 @@ function getSubscriptionStatus(profile) {
 export default function EngineerProfile() {
   const { user, profile, resetPassword, logout } = useAuth();
   const navigate = useNavigate();
+  const toast = useToast();
 
   const [requests, setRequests] = useState(() =>
     user?.uid ? readOfflineCache(`engineer_requests_${user.uid}`, []) : []
@@ -126,9 +131,10 @@ export default function EngineerProfile() {
     try {
       await navigator.clipboard.writeText(code);
       setCopiedCode(code);
+      toast.success(`تم نسخ كود التحقق ${code}`);
       window.setTimeout(() => setCopiedCode(""), 2200);
     } catch {
-      setFeedback({ type: "warning", text: `تعذر النسخ التلقائي — الكود هو: ${code}` });
+      toast.warning(`تعذر النسخ التلقائي — الكود هو: ${code}`);
     }
   };
 
@@ -138,12 +144,16 @@ export default function EngineerProfile() {
     setFeedback({ type: "", text: "" });
     try {
       await resetPassword(user.email);
+      const msg = `تم إرسال رابط تغيير كلمة المرور إلى بريدك المسجّل (${user.email}).`;
+      toast.success(msg);
       setFeedback({
         type: "success",
-        text: `تم إرسال رابط تغيير كلمة المرور إلى بريدك المسجّل (${user.email}). تفقد البريد الوارد أو الرسائل غير المرغوب فيها.`,
+        text: `${msg} تفقد البريد الوارد أو الرسائل غير المرغوب فيها.`,
       });
     } catch (err) {
-      setFeedback({ type: "error", text: mapAuthError(err) });
+      const errMsg = mapAuthError(err);
+      toast.error(errMsg);
+      setFeedback({ type: "error", text: errMsg });
     } finally {
       setResetBusy(false);
     }
@@ -161,12 +171,12 @@ export default function EngineerProfile() {
       headerAction={
         <Link
           to="/engineer/new?service=srv_update"
-          className="inline-flex min-h-[40px] items-center justify-center gap-gutter-xs rounded-md bg-primary px-gutter-md font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container"
+          className="hidden min-h-[40px] items-center justify-center gap-gutter-xs rounded-lg bg-primary px-gutter-md font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container sm:inline-flex"
         >
           <span className="material-symbols-outlined text-title-md" aria-hidden="true">
             edit_note
           </span>
-          <span className="hidden sm:inline">طلب تحديث البيانات</span>
+          <span>طلب تحديث البيانات</span>
         </Link>
       }
     >
@@ -174,7 +184,7 @@ export default function EngineerProfile() {
         <FeedbackBanner
           type={feedback.type}
           message={feedback.text}
-          onClose={() => setFeedback({ type: "", text: "" })}
+          onDismiss={() => setFeedback({ type: "", text: "" })}
         />
 
         {/* Executive Member Ribbon */}
@@ -210,7 +220,7 @@ export default function EngineerProfile() {
               </div>
             </div>
 
-            <div className="no-print flex flex-wrap items-center gap-2.5">
+            <div className="no-print flex w-full flex-wrap items-center gap-2.5 md:w-auto">
               {cardCertCode && (
                 <button
                   type="button"
@@ -222,7 +232,7 @@ export default function EngineerProfile() {
                       receiptNumber: sub.isActive ? "اشتراك ساري" : "اشتراك مستحق",
                     })
                   }
-                  className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-white px-4 py-2 font-label text-label-lg font-semibold text-[#002682] transition-colors hover:bg-[#EFEFFF]"
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2 font-label text-label-lg font-semibold text-[#002682] transition-colors hover:bg-[#EFEFFF] md:min-h-[42px] md:flex-initial md:rounded-lg"
                 >
                   <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                     qr_code_2
@@ -233,7 +243,7 @@ export default function EngineerProfile() {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg border border-white/30 bg-white/10 px-4 py-2 font-label text-label-lg text-white transition-colors hover:bg-white/20"
+                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2 font-label text-label-lg text-white transition-colors hover:bg-white/20 md:min-h-[42px] md:flex-initial md:rounded-lg"
               >
                 <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                   print
@@ -340,32 +350,43 @@ export default function EngineerProfile() {
               </div>
 
               {loadingDocs ? (
-                <div className="flex items-center justify-center gap-2 py-8 text-on-surface-variant">
-                  <span className="material-symbols-outlined animate-spin text-title-lg text-primary">
-                    progress_activity
-                  </span>
-                  <span className="font-label text-label-md">جارٍ تحميل الوثائق الصادرة...</span>
+                <div
+                  role="status"
+                  aria-busy="true"
+                  aria-label="جارٍ تحميل الوثائق الصادرة..."
+                  className="mt-gutter-md flex flex-col gap-3"
+                >
+                  {[0, 1, 2].map((i) => (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between gap-3 border-b border-outline-variant/50 pb-3 last:border-b-0"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="skeleton-shimmer h-10 w-10 rounded-lg" />
+                        <div className="flex flex-col gap-2">
+                          <div className="skeleton-shimmer h-4 w-44 rounded" />
+                          <div className="skeleton-shimmer h-3.5 w-56 rounded" />
+                        </div>
+                      </div>
+                      <div className="skeleton-shimmer h-8 w-24 rounded-lg" />
+                    </div>
+                  ))}
                 </div>
               ) : issuedDocs.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-3 py-8 text-center">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-tint text-on-primary-tint">
-                    <span className="material-symbols-outlined text-headline-sm" aria-hidden="true">
-                      workspace_premium
-                    </span>
-                  </div>
-                  <p className="font-title text-title-md text-on-surface">
-                    لا توجد شهادات أو وثائق صادرة بعد
-                  </p>
-                  <p className="max-w-md font-body text-body-sm text-on-surface-variant">
-                    بمجرد اعتماد أي طلب شهادة قيد أو إفادة أو تجديد كارنيه، ستظهر هنا تلقائياً مع
-                    رمز التحقق الرقمي QR.
-                  </p>
-                  <Link
-                    to="/engineer/new"
-                    className="no-print inline-flex min-h-[40px] items-center justify-center rounded-lg bg-primary px-4 py-2 font-label text-label-lg text-on-primary transition-colors hover:bg-primary-container"
-                  >
-                    تقديم طلب جديد
-                  </Link>
+                <div className="mt-gutter-md">
+                  <EmptyStateVisual
+                    icon={Award}
+                    title="لا توجد شهادات أو وثائق صادرة بعد"
+                    description="بمجرد اعتماد أي طلب شهادة قيد أو إفادة أو تجديد كارنيه، ستظهر هنا تلقائياً مع رمز التحقق الرقمي QR."
+                    action={
+                      <Link
+                        to="/engineer/new"
+                        className="no-print inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#0037B0] px-5 py-2 font-label text-label-lg text-white transition-colors hover:bg-[#1D4ED8]"
+                      >
+                        تقديم طلب جديد
+                      </Link>
+                    }
+                  />
                 </div>
               ) : (
                 <div className="mt-gutter-sm divide-y divide-outline-variant/70">
@@ -386,17 +407,22 @@ export default function EngineerProfile() {
                             <span dir="ltr" className="font-mono font-semibold text-primary">
                               {doc.certCode}
                             </span>
-                            <span>الإصدار: {doc.issuedAt}</span>
+                            <span>
+                              الإصدار:{" "}
+                              <span dir="ltr" className="tabular-nums inline-block font-mono">
+                                {doc.issuedAt}
+                              </span>
+                            </span>
                             <span>{doc.receiptNumber}</span>
                           </div>
                         </div>
                       </div>
 
-                      <div className="no-print flex shrink-0 flex-wrap items-center gap-2">
+                      <div className="no-print flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
                         <button
                           type="button"
                           onClick={() => setQrModalCert(doc)}
-                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-outline-variant bg-surface px-3 py-1.5 font-label text-label-md text-on-surface transition-colors hover:border-primary hover:text-primary"
+                          className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-outline-variant bg-surface px-3 py-1.5 font-label text-label-md text-on-surface transition-colors hover:border-primary hover:text-primary sm:min-h-[36px] sm:flex-initial sm:rounded-lg"
                         >
                           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                             qr_code_2
@@ -405,7 +431,7 @@ export default function EngineerProfile() {
                         </button>
                         <Link
                           to={`/verify/${encodeURIComponent(doc.certCode)}`}
-                          className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-primary-tint px-3 py-1.5 font-label text-label-md font-semibold text-on-primary-tint transition-colors hover:bg-primary hover:text-on-primary"
+                          className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1 rounded-xl bg-primary-tint px-3 py-1.5 font-label text-label-md font-semibold text-on-primary-tint transition-colors hover:bg-primary hover:text-on-primary sm:min-h-[36px] sm:flex-initial sm:rounded-lg"
                         >
                           <span>التحقق العام</span>
                           <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
@@ -420,72 +446,26 @@ export default function EngineerProfile() {
             </section>
           </div>
 
-          {/* Left Column (Sidebar): Digital QR Card + Account Security */}
+          {/* Left Column (Sidebar): Interactive 3D Digital Card + Account Security */}
           <div className="flex flex-col gap-gutter-lg lg:col-span-4">
-            {/* Digital Membership QR Panel */}
-            <section className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg">
-              <h3 className="font-headline text-title-lg text-on-surface">
-                بطاقة التحقق الرقمية
-              </h3>
-              <p className="mt-1 font-label text-label-md text-on-surface-variant">
-                يمكن للجهات والمستشفيات مسح الرمز للتحقق الفوري من العضوية
-              </p>
-
-              {cardCertCode ? (
-                <div className="mt-gutter-md flex flex-col items-center gap-gutter-sm">
-                  <div className="rounded-xl border border-outline-variant bg-white p-3.5">
-                    <QRCodeSVG
-                      value={`${origin}/verify/${cardCertCode}`}
-                      size={156}
-                      level="M"
-                      fgColor="#002682"
-                    />
-                  </div>
-                  <span
-                    dir="ltr"
-                    className="rounded-md bg-surface-container-low px-3 py-1 font-mono text-mono-md font-semibold text-primary"
-                  >
-                    {cardCertCode}
-                  </span>
-                  <div className="no-print mt-1 flex w-full gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleCopyCode(cardCertCode)}
-                      className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-outline-variant bg-surface px-3 py-1.5 font-label text-label-md text-on-surface transition-colors hover:bg-surface-container-low"
-                    >
-                      <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
-                        {copiedCode === cardCertCode ? "check" : "content_copy"}
-                      </span>
-                      <span>{copiedCode === cardCertCode ? "تم النسخ" : "نسخ الكود"}</span>
-                    </button>
-                    <Link
-                      to={`/verify/${encodeURIComponent(cardCertCode)}`}
-                      className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-lg bg-primary px-3 py-1.5 font-label text-label-md text-on-primary transition-colors hover:bg-primary-container"
-                    >
-                      <span>صفحة التحقق</span>
-                    </Link>
-                  </div>
-                </div>
-              ) : (
-                <div className="mt-gutter-md rounded-lg bg-surface-container-low p-gutter-md text-center">
-                  <span
-                    className="material-symbols-outlined text-headline-md text-on-surface-variant"
-                    aria-hidden="true"
-                  >
-                    qr_code_scanner
-                  </span>
-                  <p className="mt-2 font-body text-body-sm leading-relaxed text-on-surface-variant">
-                    سيتم تفعيل كود QR الدائم للكارنيه الرقمي فور توثيق العضوية أو تجديد الاشتراك
-                    السنوي.
-                  </p>
-                  <Link
-                    to="/engineer/new?service=srv_renew"
-                    className="no-print mt-3 inline-flex min-h-[38px] items-center justify-center rounded-lg bg-primary px-4 py-1.5 font-label text-label-md text-on-primary hover:bg-primary-container"
-                  >
-                    تجديد الاشتراك السنوي
-                  </Link>
-                </div>
-              )}
+            {/* Interactive Flip Digital Membership Card */}
+            <section className="flex flex-col gap-2.5">
+              <div className="flex items-center justify-between px-1">
+                <h3 className="font-headline text-title-lg text-on-surface">
+                  الكارنيه الرقمي التفاعلي
+                </h3>
+                <span className="font-label text-label-sm text-on-surface-variant">
+                  اضغط للقلب
+                </span>
+              </div>
+              <DigitalSyndicateCard
+                profile={profile}
+                fullName={fullName}
+                cardCertCode={cardCertCode}
+                isActive={sub.isActive}
+                isVerified={isVerified}
+                expiryText={sub.expiryText}
+              />
             </section>
 
             {/* Account Security & Actions */}

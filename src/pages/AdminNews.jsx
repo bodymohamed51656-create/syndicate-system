@@ -457,14 +457,20 @@ export default function AdminNews() {
                             <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
                               schedule
                             </span>
-                            أُنشئ: {(item.createdAt || "").slice(0, 10)}
+                            <span>أُنشئ:</span>
+                            <span dir="ltr" className="tabular-nums">
+                              {(item.createdAt || "").slice(0, 10)}
+                            </span>
                           </span>
                           {item.expiresAt && (
                             <span className="inline-flex items-center gap-1">
                               <span className="material-symbols-outlined text-body-lg" aria-hidden="true">
                                 calendar_today
                               </span>
-                              ينتهي: {item.expiresAt}
+                              <span>ينتهي:</span>
+                              <span dir="ltr" className="tabular-nums">
+                                {item.expiresAt}
+                              </span>
                             </span>
                           )}
                           {item.approvedBy && <span>اعتماد: {item.approvedBy}</span>}

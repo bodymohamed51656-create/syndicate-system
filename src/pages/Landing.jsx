@@ -379,15 +379,15 @@ export default function Landing() {
     <div className="flex min-h-screen flex-col bg-[#FAF8FF] font-['IBM_Plex_Sans_Arabic',sans-serif] text-[#1A1B23] antialiased">
       {/* Top Navigation Shell */}
       <header className="sticky top-0 z-30 w-full border-b border-[#DCDDF0] bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:gap-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3.5 py-3 sm:gap-3 sm:px-6 sm:py-3.5 lg:gap-6 lg:px-8">
           {/* Brand Mark */}
           <a
             href="#top"
-            className="flex min-w-0 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0037B0]"
+            className="flex min-w-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0037B0] sm:gap-3"
           >
-            <BrandLogo className="h-10 w-10 shrink-0 sm:h-11 sm:w-11" />
+            <BrandLogo className="h-9 w-9 shrink-0 sm:h-11 sm:w-11" />
             <div className="flex min-w-0 flex-col">
-              <span className="truncate font-['Cairo',sans-serif] text-base font-bold leading-tight text-[#1A1B23] sm:text-lg">
+              <span className="truncate font-['Cairo',sans-serif] text-[14px] font-bold leading-tight text-[#1A1B23] sm:text-lg">
                 نقابة المهندسين بالبحيرة
               </span>
               <span className="hidden truncate text-xs font-semibold text-[#006C4A] sm:block">
@@ -452,6 +452,7 @@ export default function Landing() {
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label="القائمة"
+              aria-expanded={mobileMenuOpen}
               className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#C4C5D7] bg-white text-[#1A1B23] lg:hidden"
             >
               {mobileMenuOpen ? (
@@ -465,7 +466,7 @@ export default function Landing() {
 
         {/* Mobile Drawer Menu */}
         {mobileMenuOpen && (
-          <div className="border-t border-[#DCDDF0] bg-white px-4 py-3 lg:hidden">
+          <div className="sheet-enter border-t border-[#DCDDF0] bg-white px-4 py-3 shadow-lg lg:hidden">
             <nav className="flex flex-col gap-1" aria-label="قائمة الجوال">
               {navLinks.map((link) => (
                 <a
@@ -504,15 +505,15 @@ export default function Landing() {
 
       <main id="top" className="flex-1">
         {/* Section 1: Hero */}
-        <section className="border-b border-[#DCDDF0] bg-[#FAF8FF] py-16 lg:py-24">
-          <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
+        <section className="border-b border-[#DCDDF0] bg-[#FAF8FF] py-10 sm:py-16 lg:py-24">
+          <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 sm:gap-10 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
             {/* Right Column (RTL) */}
-            <div className="flex flex-col gap-6 lg:col-span-7">
-              <div className="flex flex-col gap-4">
-                <h1 className="font-['Cairo',sans-serif] text-[30px] font-extrabold leading-[1.35] text-[#1A1B23] sm:text-[38px] lg:text-[44px] lg:leading-[1.28]">
+            <div className="flex flex-col gap-5 sm:gap-6 lg:col-span-7">
+              <div className="flex flex-col gap-3 sm:gap-4">
+                <h1 className="font-['Cairo',sans-serif] text-[26px] font-extrabold leading-[1.35] text-[#1A1B23] sm:text-[38px] lg:text-[44px] lg:leading-[1.28]">
                   البوابة الرقمية لنقابة المهندسين بالبحيرة
                 </h1>
-                <p className="max-w-[60ch] text-base leading-[1.9] text-[#3B3E4D] sm:text-[17px]">
+                <p className="max-w-[60ch] text-[15px] leading-[1.85] text-[#3B3E4D] sm:text-[17px] sm:leading-[1.9]">
                   منظومة رقمية موحدة لخدمة مهندسي محافظة البحيرة وأسرهم؛ تجمع المعاملات النقابية
                   الإلكترونية، والتواصل المجتمعي والمزايا المهنية، والمكتبة الهندسية والمنصة
                   التعليمية في تجربة واحدة آمنة ومريحة.
@@ -521,24 +522,24 @@ export default function Landing() {
 
               {/* Primary Actions */}
               {!user ? (
-                <div className="flex flex-col gap-4 pt-1">
-                  <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-col gap-3.5 pt-1 sm:gap-4">
+                  <div className="grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
                     <Link
                       to="/login"
-                      className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#0037B0] px-6 py-3 text-[15px] font-semibold text-white shadow-sm transition-colors hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0037B0]"
+                      className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#0037B0] px-6 py-3 text-[15px] font-semibold text-white shadow-sm transition-colors hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0037B0] sm:w-auto"
                     >
                       <span>تسجيل الدخول للبوابة</span>
                       <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                     </Link>
                     <Link
                       to="/login?mode=register"
-                      className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[#C4C5D7] bg-white px-6 py-3 text-[15px] font-semibold text-[#0037B0] transition-colors hover:bg-[#EFEFFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0037B0]"
+                      className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border border-[#C4C5D7] bg-white px-6 py-3 text-[15px] font-semibold text-[#0037B0] transition-colors hover:bg-[#EFEFFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0037B0] sm:w-auto"
                     >
                       إنشاء حساب مهندس
                     </Link>
                     <Link
                       to="/verify"
-                      className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#DCDDF0] bg-[#F3F2FE] px-5 py-3 text-sm font-semibold text-[#003825] transition-colors hover:bg-[#EFEFFF]"
+                      className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl border border-[#DCDDF0] bg-[#F3F2FE] px-5 py-3 text-sm font-semibold text-[#003825] transition-colors hover:bg-[#EFEFFF] sm:min-h-[48px] sm:w-auto"
                     >
                       <QrCode className="h-4 w-4 text-[#006C4A]" aria-hidden="true" />
                       <span>التحقق من شهادة QR</span>
@@ -658,19 +659,21 @@ export default function Landing() {
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3">
                 {HERO_HIGHLIGHTS.map(({ title, subtitle, Icon }) => (
                   <div
                     key={title}
-                    className="flex flex-col gap-1.5 rounded-xl border border-[#DCDDF0] bg-white p-3.5 sm:p-4"
+                    className="flex flex-row items-center gap-3 rounded-xl border border-[#DCDDF0] bg-white p-3.5 sm:flex-col sm:items-start sm:gap-1.5 sm:p-4"
                   >
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#EFEFFF] text-[#002682]">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EFEFFF] text-[#002682] sm:h-9 sm:w-9">
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </div>
-                    <span className="font-['Cairo',sans-serif] text-sm font-bold text-[#1A1B23]">
-                      {title}
-                    </span>
-                    <span className="text-xs leading-relaxed text-[#3B3E4D]">{subtitle}</span>
+                    <div className="flex min-w-0 flex-col">
+                      <span className="font-['Cairo',sans-serif] text-sm font-bold text-[#1A1B23]">
+                        {title}
+                      </span>
+                      <span className="text-xs leading-relaxed text-[#3B3E4D]">{subtitle}</span>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -681,24 +684,24 @@ export default function Landing() {
         {/* Section 2: The Three Main Services */}
         <section
           id="services"
-          className="scroll-mt-20 border-b border-[#DCDDF0] bg-[#F3F2FE] py-16 lg:py-24"
+          className="scroll-mt-16 border-b border-[#DCDDF0] bg-[#F3F2FE] py-12 sm:scroll-mt-20 sm:py-16 lg:py-24"
         >
-          <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 sm:px-6 lg:px-8">
-            <div className="flex max-w-2xl flex-col gap-3">
+          <div className="mx-auto flex max-w-7xl flex-col gap-7 px-4 sm:gap-10 sm:px-6 lg:px-8">
+            <div className="flex max-w-2xl flex-col gap-2.5 sm:gap-3">
               <h2 className="font-['Cairo',sans-serif] text-2xl font-extrabold text-[#1A1B23] lg:text-[34px] lg:leading-[1.35]">
                 ماذا تقدم البوابة الرقمية؟
               </h2>
-              <p className="text-base leading-[1.85] text-[#3B3E4D]">
+              <p className="text-[15px] leading-[1.85] text-[#3B3E4D] sm:text-base">
                 ثلاث خدمات رئيسية متكاملة تغطي المعاملات النقابية، المزايا المجتمعية، والمعرفة
                 والتعليم؛ وتُفتح تفاصيلها الكاملة بمجرد تسجيل الدخول.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-3">
+            <div className="grid grid-cols-1 items-stretch gap-4 sm:gap-6 lg:grid-cols-3">
               {THREE_CORE_SERVICES.map(({ id, title, summary, Icon, points, memberPath }) => (
                 <article
                   key={id}
-                  className="flex h-full flex-col justify-between gap-6 rounded-2xl border border-[#DCDDF0] bg-white p-7 shadow-[0_2px_12px_-6px_rgba(0,38,130,0.06)] transition-colors hover:border-[#0037B0] sm:p-8"
+                  className="flex h-full flex-col justify-between gap-5 rounded-2xl border border-[#DCDDF0] bg-white p-5 shadow-[0_2px_12px_-6px_rgba(0,38,130,0.06)] transition-colors hover:border-[#0037B0] sm:gap-6 sm:p-8"
                 >
                   <div className="flex flex-col gap-5">
                     <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#EFEFFF] text-[#002682]">
@@ -746,9 +749,9 @@ export default function Landing() {
         {/* Section 3: System Goals */}
         <section
           id="goals"
-          className="scroll-mt-20 border-b border-[#DCDDF0] bg-[#FAF8FF] py-16 lg:py-24"
+          className="scroll-mt-16 border-b border-[#DCDDF0] bg-[#FAF8FF] py-12 sm:scroll-mt-20 sm:py-16 lg:py-24"
         >
-          <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-7xl flex-col gap-7 px-4 sm:gap-10 sm:px-6 lg:px-8">
             <div className="flex max-w-2xl flex-col gap-3">
               <h2 className="font-['Cairo',sans-serif] text-2xl font-extrabold text-[#1A1B23] lg:text-[34px] lg:leading-[1.35]">
                 أهداف المنظومة الرقمية
@@ -783,9 +786,9 @@ export default function Landing() {
         {/* Section 4: How It Works */}
         <section
           id="how-it-works"
-          className="scroll-mt-20 border-b border-[#DCDDF0] bg-[#F3F2FE] py-16 lg:py-24"
+          className="scroll-mt-16 border-b border-[#DCDDF0] bg-[#F3F2FE] py-12 sm:scroll-mt-20 sm:py-16 lg:py-24"
         >
-          <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-7xl flex-col gap-7 px-4 sm:gap-10 sm:px-6 lg:px-8">
             <div className="flex max-w-2xl flex-col gap-3">
               <h2 className="font-['Cairo',sans-serif] text-2xl font-extrabold text-[#1A1B23] lg:text-[34px] lg:leading-[1.35]">
                 كيف تعمل البوابة؟
@@ -1007,10 +1010,10 @@ export default function Landing() {
         )}
 
         {/* Section 6: Start Now / Member Gateway + Mobile App (PWA) */}
-        <section className="bg-[#FAF8FF] py-16 lg:py-20">
-          <div className="mx-auto grid max-w-7xl grid-cols-1 items-stretch gap-6 px-4 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:px-8">
+        <section className="bg-[#FAF8FF] py-12 sm:py-16 lg:py-20">
+          <div className="mx-auto grid max-w-7xl grid-cols-1 items-stretch gap-5 px-4 sm:gap-6 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:px-8">
             {/* Gateway Card */}
-            <div className="flex flex-col justify-between gap-6 rounded-2xl border border-[#DCDDF0] bg-white p-7 sm:p-9 lg:col-span-7">
+            <div className="flex flex-col justify-between gap-6 rounded-2xl border border-[#DCDDF0] bg-white p-5 sm:p-9 lg:col-span-7">
               <div className="flex flex-col gap-3">
                 <h2 className="font-['Cairo',sans-serif] text-2xl font-extrabold text-[#1A1B23] sm:text-[28px]">
                   {user
@@ -1024,12 +1027,12 @@ export default function Landing() {
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className="grid grid-cols-1 gap-2.5 pt-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
                 {user ? (
                   <>
                     <Link
                       to={dashboardPath}
-                      className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#0037B0] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
+                      className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#0037B0] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1D4ED8] sm:w-auto"
                     >
                       <span>فتح لوحة التحكم</span>
                       <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -1037,7 +1040,7 @@ export default function Landing() {
                     {role !== "admin" && (
                       <Link
                         to="/engineer/complaints"
-                        className="inline-flex min-h-[46px] items-center justify-center rounded-xl border border-[#C4C5D7] bg-white px-5 py-2.5 text-sm font-semibold text-[#0037B0] transition-colors hover:bg-[#EFEFFF]"
+                        className="inline-flex min-h-[46px] w-full items-center justify-center rounded-xl border border-[#C4C5D7] bg-white px-5 py-2.5 text-sm font-semibold text-[#0037B0] transition-colors hover:bg-[#EFEFFF] sm:w-auto"
                       >
                         الشكاوى والمقترحات
                       </Link>
@@ -1047,14 +1050,14 @@ export default function Landing() {
                   <>
                     <Link
                       to="/login"
-                      className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#0037B0] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
+                      className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#0037B0] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1D4ED8] sm:w-auto"
                     >
                       <span>تسجيل الدخول</span>
                       <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                     </Link>
                     <Link
                       to="/login?mode=register"
-                      className="inline-flex min-h-[46px] items-center justify-center rounded-xl border border-[#C4C5D7] bg-white px-5 py-2.5 text-sm font-semibold text-[#0037B0] transition-colors hover:bg-[#EFEFFF]"
+                      className="inline-flex min-h-[46px] w-full items-center justify-center rounded-xl border border-[#C4C5D7] bg-white px-5 py-2.5 text-sm font-semibold text-[#0037B0] transition-colors hover:bg-[#EFEFFF] sm:w-auto"
                     >
                       إنشاء حساب جديد
                     </Link>

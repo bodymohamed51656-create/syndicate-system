@@ -270,8 +270,11 @@ export default function ComplaintsPage() {
                     <p className="mt-gutter-sm font-body text-body-md leading-relaxed text-on-surface-variant">
                       {item.message}
                     </p>
-                    <p className="tabular-nums mt-gutter-sm font-label text-label-sm text-outline">
-                      تاريخ الإرسال: {(item.createdAt || "").slice(0, 10)}
+                    <p className="mt-gutter-sm font-label text-label-sm text-outline">
+                      تاريخ الإرسال:{" "}
+                      <span dir="ltr" className="tabular-nums inline-block">
+                        {(item.createdAt || "").slice(0, 10)}
+                      </span>
                     </p>
 
                     {item.adminReply && (

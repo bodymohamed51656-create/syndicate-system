@@ -1,40 +1,70 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { PwaProvider } from "./context/PwaContext";
+import { ToastProvider } from "./context/ToastContext";
+import { ROUTE_LOADERS } from "./routes/routeLoaders";
 import { canManageAdminSection } from "./utils/roles";
+import AppShell, { AppShellLayout } from "./components/AppShell";
 import ErrorBoundary from "./components/ErrorBoundary";
 import PwaStatusBanner from "./components/pwa/PwaStatusBanner";
 import Landing from "./pages/Landing";
 
 // Lazy-loaded pages & modules for route-level code splitting
-const AppShell = lazy(() => import("./components/AppShell"));
-const SyndicateAssistant = lazy(() => import("./components/SyndicateAssistant"));
-const Login = lazy(() => import("./pages/Login"));
-const VerifyLookup = lazy(() => import("./pages/VerifyLookup"));
-const VerifyCert = lazy(() => import("./pages/VerifyCert"));
-const EngineerHome = lazy(() => import("./pages/EngineerHome"));
-const EngineerProfile = lazy(() => import("./pages/EngineerProfile"));
-const NewRequest = lazy(() => import("./pages/NewRequest"));
-const MyRequests = lazy(() => import("./pages/MyRequests"));
-const ComplaintsPage = lazy(() => import("./pages/ComplaintsPage"));
-const NewsPage = lazy(() => import("./pages/NewsPage"));
-const CommitteesPage = lazy(() => import("./pages/CommitteesPage"));
-const OffersPage = lazy(() => import("./pages/OffersPage"));
-const OpportunitiesPage = lazy(() => import("./pages/OpportunitiesPage"));
-const LibraryPage = lazy(() => import("./pages/LibraryPage"));
-const EducationPage = lazy(() => import("./pages/EducationPage"));
-const SalaryGuidePage = lazy(() => import("./pages/SalaryGuidePage"));
-const AdminHome = lazy(() => import("./pages/AdminHome"));
-const AdminRequests = lazy(() => import("./pages/AdminRequests"));
-const AdminTreasury = lazy(() => import("./pages/AdminTreasury"));
-const AdminMembers = lazy(() => import("./pages/AdminMembers"));
-const AdminNews = lazy(() => import("./pages/AdminNews"));
-const AdminComplaints = lazy(() => import("./pages/AdminComplaints"));
-const AdminNotifications = lazy(() => import("./pages/AdminNotifications"));
-const AdminOffersAndJobs = lazy(() => import("./pages/AdminOffersAndJobs"));
-const AdminContentHub = lazy(() => import("./pages/AdminContentHub"));
-const AdminRadar = lazy(() => import("./pages/AdminRadar"));
+const SyndicateAssistant = lazy(ROUTE_LOADERS["/engineer/assistant"]);
+const Login = lazy(ROUTE_LOADERS["/login"]);
+const VerifyLookup = lazy(ROUTE_LOADERS["/verify"]);
+const VerifyCert = lazy(ROUTE_LOADERS["/verify/:certCode"]);
+const EngineerHome = lazy(ROUTE_LOADERS["/engineer"]);
+const EngineerProfile = lazy(ROUTE_LOADERS["/engineer/profile"]);
+const NewRequest = lazy(ROUTE_LOADERS["/engineer/new"]);
+const MyRequests = lazy(ROUTE_LOADERS["/engineer/requests"]);
+const ComplaintsPage = lazy(ROUTE_LOADERS["/engineer/complaints"]);
+const NewsPage = lazy(ROUTE_LOADERS["/engineer/news"]);
+const CommitteesPage = lazy(ROUTE_LOADERS["/engineer/committees"]);
+const OffersPage = lazy(ROUTE_LOADERS["/engineer/offers"]);
+const OpportunitiesPage = lazy(ROUTE_LOADERS["/engineer/opportunities"]);
+const LibraryPage = lazy(ROUTE_LOADERS["/engineer/library"]);
+const EducationPage = lazy(ROUTE_LOADERS["/engineer/education"]);
+const SalaryGuidePage = lazy(ROUTE_LOADERS["/engineer/salaries"]);
+const AdminHome = lazy(ROUTE_LOADERS["/admin"]);
+const AdminRequests = lazy(ROUTE_LOADERS["/admin/requests"]);
+const AdminTreasury = lazy(ROUTE_LOADERS["/admin/treasury"]);
+const AdminMembers = lazy(ROUTE_LOADERS["/admin/members"]);
+const AdminNews = lazy(ROUTE_LOADERS["/admin/news"]);
+const AdminComplaints = lazy(ROUTE_LOADERS["/admin/complaints"]);
+const AdminNotifications = lazy(ROUTE_LOADERS["/admin/notifications"]);
+const AdminOffersAndJobs = lazy(ROUTE_LOADERS["/admin/offers"]);
+const AdminContentHub = lazy(ROUTE_LOADERS["/admin/hub"]);
+const AdminRadar = lazy(ROUTE_LOADERS["/admin/radar"]);
+
+function ScrollToTopOnRoute() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (hash) return;
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname, hash]);
+  return null;
+}
+
+function PublicRouteStage({ children }) {
+  const { pathname } = useLocation();
+  return (
+    <div key={pathname} className="page-stage-enter min-h-screen">
+      {children}
+    </div>
+  );
+}
+
+function RouteTransitionFallback() {
+  return (
+    <div className="min-h-screen bg-surface font-body text-on-surface-variant">
+      <div className="fixed inset-x-0 top-0 z-50 h-[3px] overflow-hidden bg-primary-tint">
+        <div className="route-progress-bar h-full w-full bg-primary" />
+      </div>
+    </div>
+  );
+}
 
 function FullPageLoader() {
   return (
@@ -121,212 +151,145 @@ function RequireRole({ requiredRole, requiredSection, children }) {
   return children;
 }
 
+function RequireAdminSection({ section, children }) {
+  const { adminRole } = useAuth();
+  if (section && !canManageAdminSection(adminRole, section)) {
+    return <Navigate to="/admin" replace />;
+  }
+  return children;
+}
+
 export default function App() {
   return (
     <PwaProvider>
-      <AuthProvider>
-        <BrowserRouter>
+      <ToastProvider>
+        <AuthProvider>
+          <BrowserRouter>
+          <ScrollToTopOnRoute />
           <ErrorBoundary>
-            <Suspense fallback={<FullPageLoader />}>
+            <Suspense fallback={<RouteTransitionFallback />}>
               <Routes>
               {/* Public */}
-              <Route path="/" element={<Landing />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/verify" element={<VerifyLookup />} />
-              <Route path="/verify/:certCode" element={<VerifyCert />} />
+              <Route path="/" element={<PublicRouteStage><Landing /></PublicRouteStage>} />
+              <Route path="/login" element={<PublicRouteStage><Login /></PublicRouteStage>} />
+              <Route path="/verify" element={<PublicRouteStage><VerifyLookup /></PublicRouteStage>} />
+              <Route path="/verify/:certCode" element={<PublicRouteStage><VerifyCert /></PublicRouteStage>} />
 
-              {/* Engineer */}
+              {/* Engineer (Persistent AppShellLayout) */}
               <Route
-                path="/engineer"
                 element={
                   <RequireRole requiredRole="engineer">
-                    <EngineerHome />
+                    <AppShellLayout />
                   </RequireRole>
                 }
-              />
-              <Route
-                path="/engineer/profile"
-                element={
-                  <RequireRole requiredRole="engineer">
-                    <EngineerProfile />
-                  </RequireRole>
-                }
-              />
-              <Route
-                path="/engineer/new"
-                element={
-                  <RequireRole requiredRole="engineer">
-                    <NewRequest />
-                  </RequireRole>
-                }
-              />
-              <Route
-                path="/engineer/requests"
-                element={
-                  <RequireRole requiredRole="engineer">
-                    <MyRequests />
-                  </RequireRole>
-                }
-              />
-              <Route
-                path="/engineer/assistant"
-                element={
-                  <RequireRole requiredRole="engineer">
+              >
+                <Route path="/engineer" element={<EngineerHome />} />
+                <Route path="/engineer/profile" element={<EngineerProfile />} />
+                <Route path="/engineer/new" element={<NewRequest />} />
+                <Route path="/engineer/requests" element={<MyRequests />} />
+                <Route
+                  path="/engineer/assistant"
+                  element={
                     <AppShell
                       title="نقيبي الذكي"
                       subtitle="المساعد الرقمي الرسمي لبوابة نقابة المهندسين بالبحيرة"
                     >
                       <SyndicateAssistant />
                     </AppShell>
-                  </RequireRole>
-                }
-              />
-              <Route
-                path="/engineer/complaints"
-                element={
-                  <RequireRole requiredRole="engineer">
-                    <ComplaintsPage />
-                  </RequireRole>
-                }
-              />
-              <Route
-                path="/engineer/news"
-                element={
-                  <RequireRole requiredRole="engineer">
-                    <NewsPage />
-                  </RequireRole>
-                }
-              />
-              <Route
-                path="/engineer/committees"
-                element={
-                  <RequireRole requiredRole="engineer">
-                    <CommitteesPage />
-                  </RequireRole>
-                }
-              />
-              <Route
-                path="/engineer/offers"
-                element={
-                  <RequireRole requiredRole="engineer">
-                    <OffersPage />
-                  </RequireRole>
-                }
-              />
-              <Route
-                path="/engineer/opportunities"
-                element={
-                  <RequireRole requiredRole="engineer">
-                    <OpportunitiesPage />
-                  </RequireRole>
-                }
-              />
-              <Route
-                path="/engineer/library"
-                element={
-                  <RequireRole requiredRole="engineer">
-                    <LibraryPage />
-                  </RequireRole>
-                }
-              />
-              <Route
-                path="/engineer/education"
-                element={
-                  <RequireRole requiredRole="engineer">
-                    <EducationPage />
-                  </RequireRole>
-                }
-              />
-              <Route
-                path="/engineer/salaries"
-                element={
-                  <RequireRole requiredRole="engineer">
-                    <SalaryGuidePage />
-                  </RequireRole>
-                }
-              />
+                  }
+                />
+                <Route path="/engineer/complaints" element={<ComplaintsPage />} />
+                <Route path="/engineer/news" element={<NewsPage />} />
+                <Route path="/engineer/committees" element={<CommitteesPage />} />
+                <Route path="/engineer/offers" element={<OffersPage />} />
+                <Route path="/engineer/opportunities" element={<OpportunitiesPage />} />
+                <Route path="/engineer/library" element={<LibraryPage />} />
+                <Route path="/engineer/education" element={<EducationPage />} />
+                <Route path="/engineer/salaries" element={<SalaryGuidePage />} />
+              </Route>
 
-              {/* Admin */}
+              {/* Admin (Persistent AppShellLayout) */}
               <Route
-                path="/admin"
                 element={
                   <RequireRole requiredRole="admin" requiredSection="overview">
-                    <AdminHome />
+                    <AppShellLayout />
                   </RequireRole>
                 }
-              />
-              <Route
-                path="/admin/requests"
-                element={
-                  <RequireRole requiredRole="admin" requiredSection="requests">
-                    <AdminRequests />
-                  </RequireRole>
-                }
-              />
-              <Route
-                path="/admin/treasury"
-                element={
-                  <RequireRole requiredRole="admin" requiredSection="treasury">
-                    <AdminTreasury />
-                  </RequireRole>
-                }
-              />
-              <Route
-                path="/admin/members"
-                element={
-                  <RequireRole requiredRole="admin" requiredSection="members">
-                    <AdminMembers />
-                  </RequireRole>
-                }
-              />
-              <Route
-                path="/admin/news"
-                element={
-                  <RequireRole requiredRole="admin" requiredSection="news">
-                    <AdminNews />
-                  </RequireRole>
-                }
-              />
-              <Route
-                path="/admin/complaints"
-                element={
-                  <RequireRole requiredRole="admin" requiredSection="complaints">
-                    <AdminComplaints />
-                  </RequireRole>
-                }
-              />
-              <Route
-                path="/admin/notifications"
-                element={
-                  <RequireRole requiredRole="admin" requiredSection="notifications">
-                    <AdminNotifications />
-                  </RequireRole>
-                }
-              />
-              <Route
-                path="/admin/offers"
-                element={
-                  <RequireRole requiredRole="admin" requiredSection="offers">
-                    <AdminOffersAndJobs />
-                  </RequireRole>
-                }
-              />
-              <Route
-                path="/admin/hub"
-                element={
-                  <RequireRole requiredRole="admin" requiredSection="committees">
-                    <AdminContentHub />
-                  </RequireRole>
-                }
-              />
-              <Route
-                path="/admin/radar"
-                element={
-                  <RequireRole requiredRole="admin" requiredSection="radar">
-                    <AdminRadar />
-                  </RequireRole>
-                }
-              />
+              >
+                <Route path="/admin" element={<AdminHome />} />
+                <Route
+                  path="/admin/requests"
+                  element={
+                    <RequireAdminSection section="requests">
+                      <AdminRequests />
+                    </RequireAdminSection>
+                  }
+                />
+                <Route
+                  path="/admin/treasury"
+                  element={
+                    <RequireAdminSection section="treasury">
+                      <AdminTreasury />
+                    </RequireAdminSection>
+                  }
+                />
+                <Route
+                  path="/admin/members"
+                  element={
+                    <RequireAdminSection section="members">
+                      <AdminMembers />
+                    </RequireAdminSection>
+                  }
+                />
+                <Route
+                  path="/admin/news"
+                  element={
+                    <RequireAdminSection section="news">
+                      <AdminNews />
+                    </RequireAdminSection>
+                  }
+                />
+                <Route
+                  path="/admin/complaints"
+                  element={
+                    <RequireAdminSection section="complaints">
+                      <AdminComplaints />
+                    </RequireAdminSection>
+                  }
+                />
+                <Route
+                  path="/admin/notifications"
+                  element={
+                    <RequireAdminSection section="notifications">
+                      <AdminNotifications />
+                    </RequireAdminSection>
+                  }
+                />
+                <Route
+                  path="/admin/offers"
+                  element={
+                    <RequireAdminSection section="offers">
+                      <AdminOffersAndJobs />
+                    </RequireAdminSection>
+                  }
+                />
+                <Route
+                  path="/admin/hub"
+                  element={
+                    <RequireAdminSection section="committees">
+                      <AdminContentHub />
+                    </RequireAdminSection>
+                  }
+                />
+                <Route
+                  path="/admin/radar"
+                  element={
+                    <RequireAdminSection section="radar">
+                      <AdminRadar />
+                    </RequireAdminSection>
+                  }
+                />
+              </Route>
 
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
@@ -335,6 +298,7 @@ export default function App() {
         </ErrorBoundary>
       </BrowserRouter>
     </AuthProvider>
+    </ToastProvider>
     </PwaProvider>
   );
 }
