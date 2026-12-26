@@ -145,6 +145,7 @@ export function AuthProvider({ children }) {
   const [authError, setAuthError] = useState("");
   const profileUnsubRef = useRef(null);
   const registeringRef = useRef(false);
+  const loggingInRef = useRef(false);
 
   const clearProfileListener = useCallback(() => {
     if (profileUnsubRef.current) {
@@ -250,7 +251,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
       if (!firebaseUser) {
-        if (registeringRef.current) return;
+        if (registeringRef.current || loggingInRef.current) return;
         clearProfileListener();
         setUser(null);
         setRole(null);
@@ -262,7 +263,7 @@ export function AuthProvider({ children }) {
         return;
       }
 
-      if (registeringRef.current) return;
+      if (registeringRef.current || loggingInRef.current) return;
       await loadRoleForUser(firebaseUser);
     });
 
@@ -278,16 +279,21 @@ export function AuthProvider({ children }) {
   }, [loadRoleForUser]);
 
   const login = async (email, password, rememberMe = true) => {
-    await setPersistence(
-      auth,
-      rememberMe ? browserLocalPersistence : browserSessionPersistence
-    );
-    const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
-    const resolved = await loadRoleForUser(cred.user);
-    if (!resolved) {
-      throw new Error("تعذر التحقق من صلاحيات الحساب حالياً. حاول مرة أخرى.");
+    loggingInRef.current = true;
+    try {
+      await setPersistence(
+        auth,
+        rememberMe ? browserLocalPersistence : browserSessionPersistence
+      );
+      const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+      const resolved = await loadRoleForUser(cred.user);
+      if (!resolved) {
+        throw new Error("تعذر التحقق من صلاحيات الحساب حالياً. حاول مرة أخرى.");
+      }
+      return resolved;
+    } finally {
+      loggingInRef.current = false;
     }
-    return resolved;
   };
 
   const registerEngineer = async ({

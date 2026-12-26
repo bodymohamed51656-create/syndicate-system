@@ -22,6 +22,7 @@ const ENGINEER_NAV_GROUPS = [
     items: [
       { to: "/engineer/requests", label: "طلباتي", icon: "assignment", badgeKey: "activeRequests" },
       { to: "/engineer/complaints", label: "الشكاوى والمقترحات", icon: "chat_bubble_outline" },
+      { to: "/engineer/profile", label: "ملفي وحسابي", icon: "person" },
     ],
   },
   {
@@ -99,7 +100,7 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
     await logout();
   };
 
-  const renderNavLink = ({ to, label, icon, end, soon, badgeKey }) => {
+  const renderNavLink = ({ to, label, icon, end, badgeKey }) => {
     const badgeCount = badgeKey === "activeRequests" ? displayedActiveCount : 0;
 
     return (
@@ -126,12 +127,6 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
         {badgeCount > 0 && (
           <span className="tabular-nums flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-primary px-1.5 font-label text-[10px] font-bold text-on-primary">
             {badgeCount > 9 ? "9+" : badgeCount}
-          </span>
-        )}
-
-        {soon && (
-          <span className="shrink-0 rounded-sm border border-outline-variant bg-surface-container-low px-1.5 py-0.5 font-label text-[10px] text-on-surface-variant">
-            م3
           </span>
         )}
       </NavLink>
@@ -175,10 +170,10 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
             <BrandLogo className="h-10 w-10 shrink-0" />
             <div className="flex min-w-0 flex-col">
               <span className="truncate font-title text-title-lg leading-tight text-on-surface">
-                نقيبي الذكي
+                البوابة الرقمية
               </span>
               <span className="truncate font-label text-label-md text-secondary">
-                {isAdmin ? "لوحة الإدارة المركزية" : "بوابة المهندس • البحيرة"}
+                {isAdmin ? "لوحة الإدارة المركزية" : "نقابة المهندسين بالبحيرة"}
               </span>
             </div>
           </div>
@@ -217,14 +212,43 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
 
         {/* Member Profile Footer */}
         <div className="flex shrink-0 flex-col gap-gutter-sm border-t border-outline-variant p-gutter-md">
-          <div className="flex flex-col gap-gutter-xs rounded border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm">
-            <span className="font-label text-label-md text-on-surface-variant">
-              الحساب الحالي
-            </span>
-            <span className="truncate font-title text-title-md text-on-surface">
-              {accountLabel}
-            </span>
-          </div>
+          {isAdmin ? (
+            <div className="flex flex-col gap-gutter-xs rounded border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm">
+              <span className="font-label text-label-md text-on-surface-variant">
+                الحساب الحالي
+              </span>
+              <span className="truncate font-title text-title-md text-on-surface">
+                {accountLabel}
+              </span>
+            </div>
+          ) : (
+            <NavLink
+              to="/engineer/profile"
+              onClick={() => setMobileMenuOpen(false)}
+              className={({ isActive }) =>
+                `flex items-center justify-between gap-2 rounded border px-gutter-md py-gutter-sm transition-colors duration-state-change ${
+                  isActive
+                    ? "border-primary bg-primary-tint text-on-primary-tint"
+                    : "border-outline-variant bg-surface-container-low text-on-surface hover:border-primary"
+                }`
+              }
+            >
+              <div className="flex min-w-0 flex-col gap-gutter-xs">
+                <span className="font-label text-label-md text-on-surface-variant">
+                  ملفي وحسابي
+                </span>
+                <span className="truncate font-title text-title-md text-on-surface">
+                  {accountLabel}
+                </span>
+              </div>
+              <span
+                className="material-symbols-outlined shrink-0 text-title-md text-on-surface-variant"
+                aria-hidden="true"
+              >
+                chevron_left
+              </span>
+            </NavLink>
+          )}
 
           <InstallAppButton variant="sidebar" />
 
@@ -302,7 +326,7 @@ export default function AppShell({ title, subtitle, children, headerAction }) {
       >
         <div className={`grid ${isAdmin ? "grid-cols-4" : "grid-cols-5"}`}>
           {mobileItems.map(({ to, label, icon, end, badgeKey }) => {
-            const badgeCount = badgeKey === "activeRequests" ? activeRequestCount : 0;
+            const badgeCount = badgeKey === "activeRequests" ? displayedActiveCount : 0;
             return (
               <NavLink
                 key={to}

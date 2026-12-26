@@ -12,7 +12,7 @@
       ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin')"
     },
     "services": {
-      ".read": true,
+      ".read": "auth != null",
       ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin')"
     },
     "engineers": {
@@ -81,21 +81,21 @@
     },
     "news": {
       ".indexOn": ["status", "committeeId"],
-      ".read": true,
+      ".read": "auth != null",
       ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor')"
     },
     "offers": {
       ".indexOn": ["status", "category"],
-      ".read": true,
+      ".read": "auth != null",
       ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor')"
     },
     "medicalNetwork": {
-      ".read": true,
+      ".read": "auth != null",
       ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor')"
     },
     "opportunities": {
       ".indexOn": ["status", "type"],
-      ".read": true,
+      ".read": "auth != null",
       ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor')"
     },
     "complaints": {
@@ -137,21 +137,21 @@
       }
     },
     "committees": {
-      ".read": true,
+      ".read": "auth != null",
       ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor')"
     },
     "libraryItems": {
       ".indexOn": ["status", "division"],
-      ".read": true,
+      ".read": "auth != null",
       ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor')"
     },
     "educationItems": {
       ".indexOn": ["stage", "grade", "status"],
-      ".read": true,
+      ".read": "auth != null",
       ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor')"
     },
     "salaryGuide": {
-      ".read": true,
+      ".read": "auth != null",
       ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor')"
     }
   }

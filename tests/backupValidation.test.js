@@ -23,6 +23,22 @@ describe("validateBackupObject", () => {
     expect(res.totalRecords).toBe(4);
   });
 
+  it("retains uniqueness indexes and treasury slot counts during backup validation", () => {
+    const res = validateBackupObject({
+      data: {
+        uniqueSyndicateIds: { "48120": "eng_001" },
+        uniquePhones: { "01001234567": "eng_001" },
+        treasurySlotCounts: { "2026-12-26": { p0: 2 } },
+      },
+    });
+    expect(res.counts).toEqual({
+      uniqueSyndicateIds: 1,
+      uniquePhones: 1,
+      treasurySlotCounts: 1,
+    });
+    expect(res.totalRecords).toBe(3);
+  });
+
   it("rejects payloads missing data or containing only forbidden/empty collections", () => {
     expect(() => validateBackupObject(null)).toThrow(/data/);
     expect(() => validateBackupObject({})).toThrow(/data/);

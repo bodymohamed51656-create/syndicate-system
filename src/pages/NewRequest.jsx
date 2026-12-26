@@ -6,6 +6,7 @@ import ModalDialog from "../components/ui/ModalDialog";
 import { useAuth } from "../context/AuthContext";
 import { logAiInteraction, verifyDocumentPreCheck } from "../services/aiService";
 import {
+  deleteRequestAttachments,
   getRequestAttachments,
   saveRequestAttachments,
 } from "../services/attachmentsService";
@@ -110,7 +111,18 @@ function buildAggregatePrecheck(prechecksByDoc) {
 
   const issues = [];
   const summaryParts = [];
+  const docPrechecks = {};
   entries.forEach(([docName, val]) => {
+    docPrechecks[docName] = {
+      isClear: val.isClear !== false,
+      looksLikeRequestedDoc: val.looksLikeRequestedDoc !== false,
+      extractedName: String(val.extractedName || "").trim(),
+      nameMatch: val.nameMatch || "not_applicable",
+      confidence: val.confidence || "medium",
+      recommendation: val.recommendation || "manual_review",
+      issues: Array.isArray(val.issues) ? val.issues.slice(0, 6) : [],
+      summary: String(val.summary || "").trim(),
+    };
     if (val.summary) summaryParts.push(`${docName}: ${val.summary}`);
     if (Array.isArray(val.issues)) {
       val.issues.forEach((issue) => {
@@ -127,6 +139,7 @@ function buildAggregatePrecheck(prechecksByDoc) {
     recommendation,
     issues: issues.slice(0, 8),
     summary: summaryParts.join(" | ").slice(0, 600),
+    docPrechecks,
     checkedDocsCount: entries.length,
     checkedAt: new Date().toISOString(),
   };
@@ -155,6 +168,7 @@ export default function NewRequest() {
   const [checkingDocs, setCheckingDocs] = useState({});
   const [previewModal, setPreviewModal] = useState(null);
   const checkSeqRef = useRef({});
+  const runAutoPrecheckRef = useRef(null);
 
   const [notes, setNotes] = useState("");
   const [contactPhone, setContactPhone] = useState(profile?.phone || "");
@@ -225,15 +239,28 @@ export default function NewRequest() {
         );
 
         if (!mounted) return;
+        const storedDocPrechecks =
+          req.aiPrecheck?.docPrechecks && typeof req.aiPrecheck.docPrechecks === "object"
+            ? req.aiPrecheck.docPrechecks
+            : {};
+
         setEditingId(req.id);
         setEditingStatus(req.status);
         setAdminNote(req.adminNote || "");
         setSelectedServiceId(req.serviceId || "");
         setAttachments(loadedAttachments);
+        setAiPrechecks(storedDocPrechecks);
         setNotes(req.notes || "");
         setContactPhone(req.contactPhone || profile?.phone || "");
         setDeliveryMethod(req.deliveryMethod || "branch");
         setStep(2);
+
+        // Re-check any loaded required image attachment that does not have a saved precheck result yet
+        loadedAttachments.forEach((att) => {
+          if (att.docName && att.base64 && !storedDocPrechecks[att.docName]) {
+            runAutoPrecheckRef.current?.(att.docName, att);
+          }
+        });
       } catch (err) {
         if (mounted) {
           setFeedback({ type: "error", text: `تعذر تحميل بيانات المسودة: ${err.message}` });
@@ -402,6 +429,10 @@ export default function NewRequest() {
       }
     }
   };
+
+  useEffect(() => {
+    runAutoPrecheckRef.current = handleRunAiPrecheck;
+  });
 
   const removeRequiredDocFile = (docName) => {
     checkSeqRef.current[docName] = (checkSeqRef.current[docName] || 0) + 1;
@@ -604,6 +635,8 @@ export default function NewRequest() {
 
       if (previewItems.length > 0) {
         await saveRequestAttachments(savedReqId, previewItems);
+      } else if (editingId) {
+        await deleteRequestAttachments(savedReqId).catch(() => {});
       }
 
       navigate("/engineer/requests", {

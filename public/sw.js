@@ -1,4 +1,4 @@
-const APP_CACHE = "ss360-app-v4";
+const APP_CACHE = "ss360-app-v5";
 const ASSET_CACHE = "ss360-assets-v3";
 const FONT_CACHE = "ss360-fonts-v1";
 const ALL_CACHES = new Set([APP_CACHE, ASSET_CACHE, FONT_CACHE]);
@@ -8,6 +8,8 @@ const APP_SHELL_ASSETS = [
   "/index.html",
   "/offline.html",
   "/manifest.json",
+  "/favicon.svg",
+  "/apple-touch-icon.png",
   "/icon-svg.svg",
   "/icon-192.png",
   "/icon-512.png",

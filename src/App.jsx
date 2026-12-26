@@ -14,6 +14,7 @@ const Login = lazy(() => import("./pages/Login"));
 const VerifyLookup = lazy(() => import("./pages/VerifyLookup"));
 const VerifyCert = lazy(() => import("./pages/VerifyCert"));
 const EngineerHome = lazy(() => import("./pages/EngineerHome"));
+const EngineerProfile = lazy(() => import("./pages/EngineerProfile"));
 const NewRequest = lazy(() => import("./pages/NewRequest"));
 const MyRequests = lazy(() => import("./pages/MyRequests"));
 const ComplaintsPage = lazy(() => import("./pages/ComplaintsPage"));
@@ -140,6 +141,14 @@ export default function App() {
                 element={
                   <RequireRole requiredRole="engineer">
                     <EngineerHome />
+                  </RequireRole>
+                }
+              />
+              <Route
+                path="/engineer/profile"
+                element={
+                  <RequireRole requiredRole="engineer">
+                    <EngineerProfile />
                   </RequireRole>
                 }
               />

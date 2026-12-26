@@ -19,6 +19,7 @@ export const seedData = {
       email: "ahmed.eng@example.com",
       subscriptionStatus: "active",
       subscriptionExpiry: "2027-12-31",
+      verifiedBySyndicate: true,
       cardCertCode: "ENG-2026-48120",
       skills: ["React", "AI", "Cloud", "Python", "UI/UX"],
     },

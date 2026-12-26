@@ -276,6 +276,7 @@ export async function confirmTreasuryPaymentAndIssue({
     patch[`engineers/${slot.engineerId}/subscriptionStatus`] = "active";
     patch[`engineers/${slot.engineerId}/subscriptionExpiry`] = validUntil;
     patch[`engineers/${slot.engineerId}/cardCertCode`] = certCode;
+    patch[`engineers/${slot.engineerId}/verifiedBySyndicate`] = true;
   }
 
   try {

@@ -82,5 +82,23 @@ export default defineConfig(({ mode }) => {
       react(),
       localVercelApiPlugin(env),
     ],
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: "vendor-firebase",
+                test: /node_modules[\\/](firebase|@firebase)[\\/]/,
+              },
+              {
+                name: "vendor-charts",
+                test: /node_modules[\\/](recharts|d3-.*|victory-vendor)[\\/]/,
+              },
+            ],
+          },
+        },
+      },
+    },
   };
 });

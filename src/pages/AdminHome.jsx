@@ -405,7 +405,7 @@ export default function AdminHome() {
         {/* Printable Header */}
         <div className="hidden border-b border-outline-variant pb-gutter-sm print:block">
           <h2 className="font-headline text-title-lg text-on-surface">
-            تقرير مؤشرات منظومة نقيبي الذكي — نقابة المهندسين بالبحيرة
+            تقرير مؤشرات البوابة الرقمية — نقابة المهندسين بالبحيرة
           </h2>
           <p className="font-label text-label-md text-on-surface-variant">
             تاريخ الطباعة: {todayCairoIso()}

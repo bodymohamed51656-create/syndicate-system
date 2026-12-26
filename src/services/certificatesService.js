@@ -1,4 +1,4 @@
-import { get, onValue, ref, runTransaction, set, update } from "firebase/database";
+import { get, onValue, ref, remove, runTransaction, set, update } from "firebase/database";
 import { db } from "../config/firebase";
 import { oneYearFromNowCairoIso, todayCairoIso } from "../utils/date";
 import { generateSecureDigits, sanitizeCertCode } from "../utils/validation";
@@ -52,17 +52,6 @@ export async function issueCertificateForFreeRequest({
   activateSubscription = false,
   subscriptionExpiry = "",
 }) {
-  // Atomic status claim to prevent duplicate certificate issuance across concurrent admins.
-  const statusRef = ref(db, `requests/${request.id}/status`);
-  const tx = await runTransaction(statusRef, (current) => {
-    if (current === "pending_review") return "issuing";
-    return undefined;
-  });
-
-  if (!tx.committed) {
-    throw new Error("تم البت في هذا الطلب مسبقاً ولا يمكن إصدار شهادة مكررة.");
-  }
-
   const now = new Date().toISOString();
   const certCode = generateCertCode("BEH");
   const validUntil = subscriptionExpiry || oneYearFromNowCairoIso();
@@ -75,9 +64,22 @@ export async function issueCertificateForFreeRequest({
     expiresAt: validUntil,
   });
 
+  // Pre-write certificate with a unique random code, then claim pending_review -> issued atomically
+  // so no intermediate "issuing" status can ever get stuck in the database.
+  await set(ref(db, `certificates/${certCode}`), cert);
+
+  const statusRef = ref(db, `requests/${request.id}/status`);
+  const tx = await runTransaction(statusRef, (current) => {
+    if (current === "pending_review") return "issued";
+    return undefined;
+  });
+
+  if (!tx.committed) {
+    await remove(ref(db, `certificates/${certCode}`)).catch(() => {});
+    throw new Error("تم البت في هذا الطلب مسبقاً ولا يمكن إصدار شهادة مكررة.");
+  }
+
   const patch = {
-    [`certificates/${certCode}`]: cert,
-    [`requests/${request.id}/status`]: "issued",
     [`requests/${request.id}/certCode`]: certCode,
     [`requests/${request.id}/receiptNumber`]: "مجاني",
     [`requests/${request.id}/adminNote`]: trimmedNote,
@@ -101,12 +103,16 @@ export async function issueCertificateForFreeRequest({
     patch[`engineers/${request.engineerId}/subscriptionStatus`] = "active";
     patch[`engineers/${request.engineerId}/subscriptionExpiry`] = validUntil;
     patch[`engineers/${request.engineerId}/cardCertCode`] = certCode;
+    patch[`engineers/${request.engineerId}/verifiedBySyndicate`] = true;
   }
 
   try {
     await update(ref(db), patch);
   } catch (err) {
-    await set(statusRef, "pending_review").catch(() => {});
+    await Promise.all([
+      set(statusRef, "pending_review").catch(() => {}),
+      remove(ref(db, `certificates/${certCode}`)).catch(() => {}),
+    ]);
     throw err;
   }
 

@@ -22,6 +22,7 @@ const ENGINEER_SHORTCUTS = [
   { id: "page-new", group: "صفحات البوابة", icon: "post_add", title: "تقديم طلب جديد", subtitle: "الشهادات، الكارنيه، التجديد، والإفادات", to: "/engineer/new" },
   { id: "page-assistant", group: "صفحات البوابة", icon: "smart_toy", title: "نقيبي الذكي", subtitle: "المساعد الهندسي والخدمي الذكي", to: "/engineer/assistant" },
   { id: "page-requests", group: "صفحات البوابة", icon: "assignment", title: "طلباتي", subtitle: "متابعة الطلبات ومواعيد الخزينة", to: "/engineer/requests" },
+  { id: "page-profile", group: "صفحات البوابة", icon: "person", title: "ملفي وحسابي", subtitle: "البيانات النقابية، أرشيف الشهادات، وتغيير كلمة المرور", to: "/engineer/profile" },
   { id: "page-complaints", group: "صفحات البوابة", icon: "chat_bubble_outline", title: "الشكاوى والمقترحات", subtitle: "إرسال شكوى أو مقترح ومتابعة الرد", to: "/engineer/complaints" },
   { id: "page-salaries", group: "صفحات البوابة", icon: "bar_chart", title: "دليل الرواتب المهنية", subtitle: "متوسطات الرواتب حسب التخصص والخبرة", to: "/engineer/salaries" },
 ];
@@ -278,7 +279,7 @@ export default function GlobalSearch() {
       <ModalDialog
         open={open}
         onClose={() => setOpen(false)}
-        title="البحث الشامل في منظومة نقيبي الذكي"
+        title="البحث الشامل في البوابة الرقمية لنقابة المهندسين بالبحيرة"
         subtitle="ابحث في الصفحات، الخدمات، اللجان، الأخبار، العروض، الوظائف، المكتبة، والتعليمية"
         size="lg"
       >

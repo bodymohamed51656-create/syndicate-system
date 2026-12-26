@@ -27,6 +27,10 @@ function isSubscriptionCurrentlyActive(eng, today) {
   return true;
 }
 
+function isEngineerVerified(eng, today) {
+  return Boolean(eng?.verifiedBySyndicate) || isSubscriptionCurrentlyActive(eng, today);
+}
+
 function getCertDisplayStatus(cert, today) {
   if (cert.status === "revoked") {
     return {
@@ -135,7 +139,7 @@ export default function AdminMembers() {
 
   const metrics = useMemo(() => {
     const activeSubs = engineers.filter((e) => isSubscriptionCurrentlyActive(e, today)).length;
-    const unverifiedCount = engineers.filter((e) => !e.verifiedBySyndicate).length;
+    const unverifiedCount = engineers.filter((e) => !isEngineerVerified(e, today)).length;
     const revokedCerts = certificates.filter((c) => c.status === "revoked").length;
     return {
       totalEngineers: engineers.length,
@@ -150,14 +154,15 @@ export default function AdminMembers() {
     const q = memberQuery.trim().toLowerCase();
     return engineers.filter((eng) => {
       const isActive = isSubscriptionCurrentlyActive(eng, today);
+      const isVerified = isEngineerVerified(eng, today);
       const subOk =
         subFilter === "all" ||
         (subFilter === "active" && isActive) ||
         (subFilter === "due" && !isActive);
       const verOk =
         verifyFilter === "all" ||
-        (verifyFilter === "verified" && Boolean(eng.verifiedBySyndicate)) ||
-        (verifyFilter === "unverified" && !eng.verifiedBySyndicate);
+        (verifyFilter === "verified" && isVerified) ||
+        (verifyFilter === "unverified" && !isVerified);
       const textOk =
         !q ||
         (eng.fullName || "").toLowerCase().includes(q) ||
@@ -185,10 +190,11 @@ export default function AdminMembers() {
   }, [certificates, certQuery, certStatusFilter, today]);
 
   const openMemberModal = (eng) => {
+    const activeSub = eng.subscriptionStatus === "active";
     setEditingMember(eng);
     setMemberForm({
-      verifiedBySyndicate: Boolean(eng.verifiedBySyndicate),
-      subscriptionStatus: eng.subscriptionStatus === "active" ? "active" : "due",
+      verifiedBySyndicate: Boolean(eng.verifiedBySyndicate) || activeSub,
+      subscriptionStatus: activeSub ? "active" : "due",
       subscriptionExpiry:
         eng.subscriptionExpiry && eng.subscriptionExpiry !== "—"
           ? eng.subscriptionExpiry
@@ -204,9 +210,11 @@ export default function AdminMembers() {
     if (!editingMember) return;
     setSavingMember(true);
     setFeedback({ type: "", text: "" });
+    const effectiveVerified =
+      memberForm.subscriptionStatus === "active" ? true : memberForm.verifiedBySyndicate;
     try {
       await updateEngineerAdminFields(editingMember.id, {
-        verifiedBySyndicate: memberForm.verifiedBySyndicate,
+        verifiedBySyndicate: effectiveVerified,
         subscriptionStatus: memberForm.subscriptionStatus,
         subscriptionExpiry:
           memberForm.subscriptionStatus === "active" ? memberForm.subscriptionExpiry : "—",
@@ -218,7 +226,7 @@ export default function AdminMembers() {
         entity: "member",
         entityId: editingMember.id,
         summary: `${editingMember.fullName} (قيد: ${editingMember.syndicateId || "—"}) — توثيق: ${
-          memberForm.verifiedBySyndicate ? "موثّق" : "غير موثّق"
+          effectiveVerified ? "موثّق" : "غير موثّق"
         } | اشتراك: ${memberForm.subscriptionStatus === "active" ? "سارٍ" : "مستحق"}`,
         actorName: adminName,
         actorUid: user?.uid || "",
@@ -229,7 +237,7 @@ export default function AdminMembers() {
           await sendNotification({
             title: "تحديث حالة العضوية النقابية",
             body: `تم تحديث بيانات عضويتك (${
-              memberForm.verifiedBySyndicate ? "رقم القيد موثّق" : "قيد المراجعة"
+              effectiveVerified ? "رقم القيد موثّق" : "قيد المراجعة"
             }) — حالة الاشتراك: ${
               memberForm.subscriptionStatus === "active"
                 ? `سارٍ حتى ${memberForm.subscriptionExpiry}`
@@ -238,7 +246,7 @@ export default function AdminMembers() {
             type: "info",
             target: editingMember.id,
             createdBy: adminName,
-            link: "/engineer",
+            link: "/engineer/profile",
           });
         } catch (err) {
           console.error("Optional member notification skipped:", err);
@@ -469,18 +477,23 @@ export default function AdminMembers() {
                               <p className="font-label text-label-sm">{eng.branch || "—"}</p>
                             </td>
                             <td className="px-gutter-md py-gutter-sm">
-                              <span
-                                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-label text-label-sm ${
-                                  eng.verifiedBySyndicate
-                                    ? "border-secondary/30 bg-secondary-container text-on-secondary-container"
-                                    : "border-tertiary/30 bg-tertiary-container text-on-tertiary-container"
-                                }`}
-                              >
-                                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                                  {eng.verifiedBySyndicate ? "verified" : "pending"}
-                                </span>
-                                {eng.verifiedBySyndicate ? "موثّق" : "بانتظار التوثيق"}
-                              </span>
+                              {(() => {
+                                const isVerified = isEngineerVerified(eng, today);
+                                return (
+                                  <span
+                                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-label text-label-sm ${
+                                      isVerified
+                                        ? "border-secondary/30 bg-secondary-container text-on-secondary-container"
+                                        : "border-tertiary/30 bg-tertiary-container text-on-tertiary-container"
+                                    }`}
+                                  >
+                                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                                      {isVerified ? "verified" : "pending"}
+                                    </span>
+                                    {isVerified ? "موثّق" : "بانتظار التوثيق"}
+                                  </span>
+                                );
+                              })()}
                             </td>
                             <td className="px-gutter-md py-gutter-sm">
                               <span
@@ -674,14 +687,24 @@ export default function AdminMembers() {
             <label className="flex cursor-pointer items-start gap-gutter-sm rounded-lg border border-outline-variant bg-surface-container-low p-gutter-md font-label text-label-md text-on-surface">
               <input
                 type="checkbox"
-                checked={memberForm.verifiedBySyndicate}
+                checked={
+                  memberForm.subscriptionStatus === "active"
+                    ? true
+                    : memberForm.verifiedBySyndicate
+                }
+                disabled={memberForm.subscriptionStatus === "active"}
                 onChange={(e) =>
                   setMemberForm((f) => ({ ...f, verifiedBySyndicate: e.target.checked }))
                 }
-                className="mt-0.5 h-4 w-4 rounded border-outline-variant accent-secondary"
+                className="mt-0.5 h-4 w-4 rounded border-outline-variant accent-secondary disabled:opacity-70"
               />
               <span>
                 رقم القيد النقابي موثّق ومطابق لسجلات النقابة
+                {memberForm.subscriptionStatus === "active" && (
+                  <span className="mt-0.5 block text-label-sm text-secondary">
+                    يُفعَّل التوثيق تلقائياً طالما الاشتراك السنوي سارٍ ومفعّل.
+                  </span>
+                )}
               </span>
             </label>
 
@@ -695,9 +718,14 @@ export default function AdminMembers() {
               <select
                 id="member-sub-status"
                 value={memberForm.subscriptionStatus}
-                onChange={(e) =>
-                  setMemberForm((f) => ({ ...f, subscriptionStatus: e.target.value }))
-                }
+                onChange={(e) => {
+                  const nextSub = e.target.value;
+                  setMemberForm((f) => ({
+                    ...f,
+                    subscriptionStatus: nextSub,
+                    verifiedBySyndicate: nextSub === "active" ? true : f.verifiedBySyndicate,
+                  }));
+                }}
                 className="w-full rounded-md border border-outline-variant bg-surface px-3.5 py-2.5 font-label text-label-lg text-on-surface outline-none focus:border-primary"
               >
                 <option value="due">مستحق التجديد</option>

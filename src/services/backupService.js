@@ -72,7 +72,7 @@ export async function exportBackupJson() {
   });
 
   const payload = {
-    project: "Smart Syndicate 360 - نقابة المهندسين بالبحيرة",
+    project: "البوابة الرقمية لنقابة المهندسين بالبحيرة",
     schemaVersion: "2.0",
     exportedAt: new Date().toISOString(),
     counts,

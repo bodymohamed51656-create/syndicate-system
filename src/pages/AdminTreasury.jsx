@@ -73,9 +73,16 @@ export default function AdminTreasury() {
   }, [filtered]);
 
   const openPaymentModal = (slot) => {
+    const title = slot?.serviceTitle || "";
+    const shouldActivateSub =
+      slot?.serviceId === "srv_renew" ||
+      slot?.serviceId === "srv_card" ||
+      title.includes("تجديد") ||
+      title.includes("اشتراك") ||
+      title.includes("كارنيه");
     setActiveSlot(slot);
     setReceiptNumber(`RCP-${todayCairoIso().slice(0, 4)}-${generateSecureDigits(4)}`);
-    setActivateSub(true);
+    setActivateSub(shouldActivateSub);
     setSubExpiry(oneYearFromNowIso());
     setFeedback({ type: "", text: "" });
   };

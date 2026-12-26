@@ -209,7 +209,7 @@ export default function AdminRadar() {
 
   const handleExportCsv = () => {
     const rows = [
-      ["التقرير", "الرادار التحليلي - منظومة نقيبي الذكي", "تاريخ التصدير", todayCairoIso()],
+      ["التقرير", "الرادار التحليلي - البوابة الرقمية لنقابة المهندسين بالبحيرة", "تاريخ التصدير", todayCairoIso()],
       [],
       ["المؤشر", "القيمة"],
       ["إجمالي المهندسين المسجلين", engineersCount],
