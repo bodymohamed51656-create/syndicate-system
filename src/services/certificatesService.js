@@ -126,6 +126,22 @@ export async function verifyCertificateByCode(rawCertCode) {
   return snap.exists() ? snap.val() : null;
 }
 
+/**
+ * Subscribes to live status changes for a single certificate code (used by VerifyCert).
+ */
+export function subscribeCertificateByCode(rawCertCode, callback, onError) {
+  const certCode = sanitizeCertCode(rawCertCode);
+  if (!certCode) {
+    callback(null);
+    return () => {};
+  }
+  return onValue(
+    ref(db, `certificates/${certCode}`),
+    (snap) => callback(snap.exists() ? snap.val() : null),
+    onError
+  );
+}
+
 export async function revokeCertificate(rawCertCode, reason = "") {
   const certCode = sanitizeCertCode(rawCertCode);
   if (!certCode) throw new Error("كود الشهادة غير صالح.");

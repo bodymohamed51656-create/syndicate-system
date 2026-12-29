@@ -10,7 +10,7 @@ export default function InstallAppButton({ variant = "sidebar", className = "" }
   if (isInstalled) {
     if (variant === "landing-card") {
       return (
-        <span className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-[#82F5C1] px-4 py-2 text-xs font-bold text-[#003825]">
+        <span className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-secondary-container px-4 py-2 text-xs font-bold text-on-secondary-container">
           <span className="material-symbols-outlined text-base" aria-hidden="true">
             check_circle
           </span>
@@ -35,11 +35,11 @@ export default function InstallAppButton({ variant = "sidebar", className = "" }
   if (variant === "landing-card") {
     label = installing ? "جارٍ التثبيت..." : "تثبيت التطبيق الآن";
     buttonClass =
-      "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-bold text-[#0037B0] shadow-sm transition-colors hover:bg-[#EFEFFF] disabled:opacity-70";
+      "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-bold text-primary shadow-sm transition-colors hover:bg-primary-tint disabled:opacity-70";
   } else if (variant === "landing-header") {
     label = "تثبيت التطبيق";
     buttonClass =
-      "hidden sm:inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#C4C5D7] bg-[#F3F2FE] px-3.5 py-2 text-xs font-semibold text-[#002682] transition-colors hover:border-[#0037B0] hover:bg-[#EFEFFF]";
+      "hidden sm:inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-low px-3.5 py-2 text-xs font-semibold text-on-primary-tint transition-colors hover:border-primary hover:bg-primary-tint";
   } else if (isIconOnly) {
     label = installing ? "جارٍ التثبيت..." : "تثبيت التطبيق على جهازك";
     buttonClass =

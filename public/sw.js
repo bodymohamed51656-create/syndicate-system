@@ -1,5 +1,5 @@
-const APP_CACHE = "ss360-app-v6";
-const ASSET_CACHE = "ss360-assets-v3";
+const APP_CACHE = "ss360-app-v7";
+const ASSET_CACHE = "ss360-assets-v4";
 const FONT_CACHE = "ss360-fonts-v1";
 const ALL_CACHES = new Set([APP_CACHE, ASSET_CACHE, FONT_CACHE]);
 

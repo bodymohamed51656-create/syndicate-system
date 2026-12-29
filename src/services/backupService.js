@@ -1,10 +1,35 @@
 import { get, ref, set, update } from "firebase/database";
 import { db } from "../config/firebase";
 import { BACKUP_COLLECTIONS, validateBackupObject } from "../utils/backupValidation";
+import { buildSyndicateExcelSheets } from "../utils/excelReportBuilder";
 
 export { BACKUP_COLLECTIONS };
 
 const ALLOWED_COLLECTION_SET = new Set(BACKUP_COLLECTIONS);
+
+function triggerBlobDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+const EXCEL_REPORT_COLLECTIONS = [
+  "engineers",
+  "requests",
+  "treasurySlots",
+  "certificates",
+  "complaints",
+  "news",
+  "offers",
+  "opportunities",
+  "systemAuditLog",
+  "aiLogs",
+];
 
 export async function exportBackupJson() {
   const skippedCollections = [];
@@ -82,17 +107,57 @@ export async function exportBackupJson() {
   const dateTag = new Date().toISOString().slice(0, 10);
   const filename = `beheira-syndicate-backup-${dateTag}.json`;
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  triggerBlobDownload(blob, filename);
 
   return { filename, totalRecords, counts, skippedCollections };
+}
+
+/**
+ * Exports a formatted multi-sheet Arabic RTL Excel (.xlsx) workbook for reporting,
+ * follow-up, and printing, lazily loading write-excel-file on demand.
+ */
+export async function exportReportExcel() {
+  const skippedCollections = [];
+  const data = {};
+
+  await Promise.all(
+    EXCEL_REPORT_COLLECTIONS.map(async (name) => {
+      try {
+        const snap = await get(ref(db, name));
+        data[name] = snap.exists() ? snap.val() : {};
+      } catch (err) {
+        console.warn(`exportReportExcel skipped "${name}":`, err?.message || err);
+        skippedCollections.push(name);
+        data[name] = {};
+      }
+    })
+  );
+
+  if (skippedCollections.length === EXCEL_REPORT_COLLECTIONS.length) {
+    throw new Error(
+      "تعذر قراءة بيانات قاعدة البيانات لتصدير ملف Excel (تحقق من صلاحيات الحساب)."
+    );
+  }
+
+  const exportedAtIso = new Date().toISOString();
+  const { sheets, totalRecords } = buildSyndicateExcelSheets(data, exportedAtIso);
+
+  const { default: writeExcelFile } = await import("write-excel-file/universal-single-thread");
+  const blob = await writeExcelFile(sheets, {
+    fontFamily: "Calibri",
+    fontSize: 11,
+  }).toBlob();
+
+  const dateTag = exportedAtIso.slice(0, 10);
+  const filename = `beheira-syndicate-report-${dateTag}.xlsx`;
+  triggerBlobDownload(blob, filename);
+
+  return {
+    filename,
+    totalRecords,
+    sheetsCount: sheets.length,
+    skippedCollections,
+  };
 }
 
 /**

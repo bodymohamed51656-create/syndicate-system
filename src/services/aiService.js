@@ -1,4 +1,4 @@
-import { get, push, ref, set } from "firebase/database";
+import { equalTo, get, orderByChild, push, query, ref, set } from "firebase/database";
 import { auth, db } from "../config/firebase";
 import { todayCairoIso } from "../utils/date";
 
@@ -32,11 +32,11 @@ export async function fetchServicesContext() {
     const [servicesSnap, newsSnap, offersSnap, jobsSnap, committeesSnap, librarySnap] =
       await Promise.all([
         get(ref(db, "services")).catch(() => null),
-        get(ref(db, "news")).catch(() => null),
-        get(ref(db, "offers")).catch(() => null),
-        get(ref(db, "opportunities")).catch(() => null),
+        get(query(ref(db, "news"), orderByChild("status"), equalTo("published"))).catch(() => null),
+        get(query(ref(db, "offers"), orderByChild("status"), equalTo("active"))).catch(() => null),
+        get(query(ref(db, "opportunities"), orderByChild("status"), equalTo("published"))).catch(() => null),
         get(ref(db, "committees")).catch(() => null),
-        get(ref(db, "libraryItems")).catch(() => null),
+        get(query(ref(db, "libraryItems"), orderByChild("status"), equalTo("published"))).catch(() => null),
       ]);
 
     const sections = [];

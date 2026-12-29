@@ -1,8 +1,6 @@
-import { GoogleGenAI } from "@google/genai";
 import { verifyFirebaseRequest } from "./_auth.js";
+import { generateGeminiContent, getGeminiApiKey } from "./_gemini.js";
 import { checkRateLimit, detectSensitivePii } from "./_security.js";
-
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
 const SYSTEM_INSTRUCTION = `
 أنت "نقيبي الذكي"، المساعد الهندسي والنقابي الذكي الرسمي لبوابة نقابة المهندسين بالبحيرة.
@@ -60,8 +58,7 @@ export default async function handler(req, res) {
     });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+  if (!getGeminiApiKey()) {
     return res.status(500).json({ error: "GEMINI_API_KEY غير مضبوط على السيرفر." });
   }
 
@@ -83,8 +80,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: piiCheck.reason });
     }
 
-    const ai = new GoogleGenAI({ apiKey });
-
     const history = sanitizeHistory(body.history);
     const userPrompt = servicesContext
       ? `<SYNDICATE_CONTEXT>\n${servicesContext}\n</SYNDICATE_CONTEXT>\n\nسؤال المهندس:\n${message}`
@@ -95,21 +90,17 @@ export default async function handler(req, res) {
       { role: "user", parts: [{ text: userPrompt }] },
     ];
 
-    const response = await ai.models.generateContent({
-      model: MODEL,
+    const { text: reply, model } = await generateGeminiContent({
       contents,
-      config: {
-        systemInstruction: SYSTEM_INSTRUCTION,
-        maxOutputTokens: 1200,
-      },
+      systemInstruction: SYSTEM_INSTRUCTION,
+      maxOutputTokens: 1200,
     });
 
-    const reply = response.text?.trim();
     if (!reply) {
       return res.status(502).json({ error: "لم يصل رد من نموذج الذكاء الاصطناعي." });
     }
 
-    return res.status(200).json({ reply, model: MODEL });
+    return res.status(200).json({ reply, model });
   } catch (err) {
     console.error("api/chat error:", err);
     return res.status(500).json({ error: "تعذر معالجة الاستفسار حالياً. حاول مرة أخرى." });

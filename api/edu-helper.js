@@ -1,8 +1,6 @@
-import { GoogleGenAI } from "@google/genai";
 import { verifyFirebaseRequest } from "./_auth.js";
+import { generateGeminiContent, getGeminiApiKey } from "./_gemini.js";
 import { checkRateLimit, detectSensitivePii } from "./_security.js";
-
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
 const SYSTEM_INSTRUCTION = `
 أنت مساعد تعليمي ذكي ضمن بوابة الخدمات التعليمية لأبناء المهندسين بنقابة المهندسين بالبحيرة.
@@ -33,8 +31,7 @@ export default async function handler(req, res) {
     });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+  if (!getGeminiApiKey()) {
     return res.status(500).json({ error: "GEMINI_API_KEY غير مضبوط على السيرفر." });
   }
 
@@ -59,8 +56,6 @@ export default async function handler(req, res) {
       }
     }
 
-    const ai = new GoogleGenAI({ apiKey });
-
     if (mode === "quiz") {
       const prompt = `
 المرحلة: ${stage} | الصف: ${grade} | المادة: ${subject}
@@ -82,17 +77,13 @@ ${lessonContent}
   ]
 }`.trim();
 
-      const response = await ai.models.generateContent({
-        model: MODEL,
+      const { text: rawText, model } = await generateGeminiContent({
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        config: {
-          systemInstruction: SYSTEM_INSTRUCTION,
-          responseMimeType: "application/json",
-          maxOutputTokens: 1600,
-        },
+        systemInstruction: SYSTEM_INSTRUCTION,
+        responseMimeType: "application/json",
+        maxOutputTokens: 1600,
       });
 
-      const rawText = response.text?.trim() || "";
       let quiz;
       try {
         quiz = JSON.parse(rawText);
@@ -104,7 +95,7 @@ ${lessonContent}
         return res.status(502).json({ error: "لم يصل اختبار مكتمل من النموذج." });
       }
 
-      return res.status(200).json({ quiz: { questions: quiz.questions.slice(0, 5) }, model: MODEL });
+      return res.status(200).json({ quiz: { questions: quiz.questions.slice(0, 5) }, model });
     }
 
     const explainPrompt = `
@@ -117,21 +108,17 @@ ${lessonContent}
 ${question ? `سؤال الطالب حول الدرس:\n${question}` : "قدّم شرحاً مبسطاً ومنظماً لنقاط هذا الدرس مع مثال عملي واحد سهل الفهم."}
 `.trim();
 
-    const response = await ai.models.generateContent({
-      model: MODEL,
+    const { text: reply, model } = await generateGeminiContent({
       contents: [{ role: "user", parts: [{ text: explainPrompt }] }],
-      config: {
-        systemInstruction: SYSTEM_INSTRUCTION,
-        maxOutputTokens: 1000,
-      },
+      systemInstruction: SYSTEM_INSTRUCTION,
+      maxOutputTokens: 1000,
     });
 
-    const reply = response.text?.trim();
     if (!reply) {
       return res.status(502).json({ error: "لم يصل شرح من النموذج. حاول مرة أخرى." });
     }
 
-    return res.status(200).json({ reply, model: MODEL });
+    return res.status(200).json({ reply, model });
   } catch (err) {
     console.error("api/edu-helper error:", err);
     return res.status(500).json({ error: "تعذر تشغيل المساعد التعليمي حالياً." });

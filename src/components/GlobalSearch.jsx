@@ -1,22 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { get, ref } from "firebase/database";
 import ModalDialog from "./ui/ModalDialog";
 import IconTooltip from "./ui/IconTooltip";
 import { useAuth } from "../context/AuthContext";
-import { db } from "../config/firebase";
+import { fetchGlobalSearchCollections } from "../services/searchService";
+import { normalizeArabic } from "../utils/arabicText";
 import { todayCairoIso } from "../utils/date";
 import { canManageAdminSection } from "../utils/roles";
-
-function normalizeArabic(text = "") {
-  return String(text)
-    .toLowerCase()
-    .replace(/[\u064B-\u065F\u0670]/g, "")
-    .replace(/[أإآ]/g, "ا")
-    .replace(/ة/g, "ه")
-    .replace(/ى/g, "ي")
-    .trim();
-}
 
 const ENGINEER_SHORTCUTS = [
   { id: "page-home", group: "صفحات البوابة", icon: "grid_view", title: "الرئيسية — بوابة المهندس", subtitle: "الملخص السريع وحالة الاشتراك", to: "/engineer" },
@@ -39,6 +29,7 @@ const ADMIN_SHORTCUTS = [
   { id: "adm-offers", group: "صفحات الإدارة", icon: "local_offer", title: "العروض والوظائف", subtitle: "إدارة الخصومات وفرص العمل والتدريب", to: "/admin/offers", section: "offers" },
   { id: "adm-hub", group: "صفحات الإدارة", icon: "hub", title: "اللجان والمحتوى المعرفي", subtitle: "اللجان والمكتبة والتعليم والرواتب", to: "/admin/hub", section: "committees" },
   { id: "adm-radar", group: "صفحات الإدارة", icon: "bar_chart", title: "الرادار والتقارير", subtitle: "تحليلات الذكاء الاصطناعي ومؤشرات الأداء", to: "/admin/radar", section: "radar" },
+  { id: "adm-staff", group: "صفحات الإدارة", icon: "admin_panel_settings", title: "الموظفون والصلاحيات", subtitle: "تعيين المراجعين ومحرري اللجان ومديري النظام", to: "/admin/staff", section: "staff" },
 ];
 
 function resolveSearchTarget(isAdmin, adminRole, engineerPath, adminPath, adminSection) {
@@ -204,24 +195,9 @@ export default function GlobalSearch() {
   useEffect(() => {
     if (!open || loaded) return undefined;
     let mounted = true;
-    const collections = [
-      "services",
-      "committees",
-      "news",
-      "offers",
-      "opportunities",
-      "libraryItems",
-      "educationItems",
-    ];
-    Promise.all(
-      collections.map((key) =>
-        get(ref(db, key))
-          .then((snap) => [key, snap.exists() ? snap.val() : {}])
-          .catch(() => [key, {}])
-      )
-    ).then((entries) => {
+    fetchGlobalSearchCollections().then((collectionsData) => {
       if (!mounted) return;
-      setRawData(Object.fromEntries(entries));
+      setRawData(collectionsData);
       setLoaded(true);
     });
     return () => {

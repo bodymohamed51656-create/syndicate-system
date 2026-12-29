@@ -42,6 +42,23 @@ export default {
 
         outline: "#747686",
         "outline-variant": "#C4C5D7",
+        "border-subtle": "#DCDDF0",
+        "ink-secondary": "#3B3E4D",
+        "ink-muted": "#5A5D70",
+        "primary-soft": "#DCE3FF",
+
+        "success-surface": "#F3FCF8",
+        "success-tint": "#EAFBF3",
+        "success-border": "#B4E8D0",
+        "success-ink": "#005238",
+
+        "warning-surface": "#FFF9F0",
+        "warning-border": "#F2CFA0",
+        "warning-ink": "#8A4B08",
+
+        "danger-surface": "#FFF2F3",
+        "danger-border": "#F5C2C7",
+        "danger-ink": "#9F1239",
 
         "inverse-surface": "#2E3039",
         "inverse-on-surface": "#F0F0FB",

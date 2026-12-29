@@ -1,28 +1,27 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, CheckCircle2, Info, X, XCircle } from "lucide-react";
 
 const ToastContext = createContext(null);
 
 const TOAST_STYLES = {
   success: {
-    wrap: "border-[#B4E8D0] bg-[#F3FCF8] text-[#003825]",
-    iconWrap: "bg-[#DFF7EC] text-[#006C4A]",
-    Icon: CheckCircle2,
+    wrap: "border-success-border bg-success-surface text-on-secondary-container",
+    iconWrap: "bg-success-tint text-secondary",
+    icon: "check_circle",
   },
   info: {
-    wrap: "border-[#C4CEFF] bg-[#F5F7FF] text-[#002682]",
-    iconWrap: "bg-[#E5EAFF] text-[#0037B0]",
-    Icon: Info,
+    wrap: "border-primary/25 bg-primary-tint/70 text-on-primary-tint",
+    iconWrap: "bg-primary-tint text-primary",
+    icon: "info",
   },
   warning: {
-    wrap: "border-[#F2CFA0] bg-[#FFF9F0] text-[#78350F]",
-    iconWrap: "bg-[#FCE8C8] text-[#9A5309]",
-    Icon: AlertTriangle,
+    wrap: "border-warning-border bg-warning-surface text-warning-ink",
+    iconWrap: "bg-tertiary-container text-tertiary",
+    icon: "warning",
   },
   error: {
-    wrap: "border-[#F5C2C7] bg-[#FFF2F3] text-[#881337]",
-    iconWrap: "bg-[#FFE1E4] text-[#BA1A1A]",
-    Icon: XCircle,
+    wrap: "border-danger-border bg-danger-surface text-danger-ink",
+    iconWrap: "bg-error-container text-error",
+    icon: "cancel",
   },
 };
 
@@ -40,28 +39,25 @@ export function ToastProvider({ children }) {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
-  const showToast = useCallback(
-    (message, type = "info", duration = 3400) => {
-      const text = String(message || "").trim();
-      if (!text) return null;
+  const showToast = useCallback((message, type = "info", duration = 3400) => {
+    const text = String(message || "").trim();
+    if (!text) return null;
 
-      counterRef.current += 1;
-      const id = `toast-${counterRef.current}`;
+    counterRef.current += 1;
+    const id = `toast-${counterRef.current}`;
 
-      setToasts((prev) => [...prev.slice(-3), { id, message: text, type }]);
+    setToasts((prev) => [...prev.slice(-3), { id, message: text, type }]);
 
-      if (duration > 0) {
-        const timer = window.setTimeout(() => {
-          timersRef.current.delete(id);
-          setToasts((prev) => prev.filter((item) => item.id !== id));
-        }, duration);
-        timersRef.current.set(id, timer);
-      }
+    if (duration > 0) {
+      const timer = window.setTimeout(() => {
+        timersRef.current.delete(id);
+        setToasts((prev) => prev.filter((item) => item.id !== id));
+      }, duration);
+      timersRef.current.set(id, timer);
+    }
 
-      return id;
-    },
-    []
-  );
+    return id;
+  }, []);
 
   useEffect(() => {
     const map = timersRef.current;
@@ -95,17 +91,18 @@ export function ToastProvider({ children }) {
         >
           {toasts.map((item) => {
             const style = TOAST_STYLES[item.type] || TOAST_STYLES.info;
-            const IconComponent = style.Icon;
             return (
               <div
                 key={item.id}
                 role={item.type === "error" ? "alert" : "status"}
-                className={`toast-enter pointer-events-auto flex items-start gap-3 rounded-xl border px-3.5 py-3 font-['IBM_Plex_Sans_Arabic',sans-serif] shadow-[0_12px_28px_-10px_rgba(0,38,130,0.2)] ${style.wrap}`}
+                className={`toast-enter pointer-events-auto flex items-start gap-3 rounded-xl border px-3.5 py-3 font-body shadow-[0_12px_28px_-10px_rgba(0,38,130,0.2)] ${style.wrap}`}
               >
                 <span
                   className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${style.iconWrap}`}
                 >
-                  <IconComponent className="h-4 w-4" strokeWidth={2.1} aria-hidden="true" />
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    {style.icon}
+                  </span>
                 </span>
                 <p className="min-w-0 flex-1 pt-0.5 text-[13.5px] font-semibold leading-relaxed">
                   {item.message}
@@ -116,7 +113,9 @@ export function ToastProvider({ children }) {
                   aria-label="إغلاق التنبيه"
                   className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md opacity-70 transition-opacity hover:bg-black/5 hover:opacity-100"
                 >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    close
+                  </span>
                 </button>
               </div>
             );

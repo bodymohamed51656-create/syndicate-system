@@ -22,7 +22,7 @@ export default function VerifyLookup() {
 
   return (
     <div className="bg-blueprint-subtle flex min-h-screen items-center justify-center bg-surface px-4 py-8 font-body text-on-surface sm:py-gutter-xl">
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[#DCDDF0] bg-white shadow-sm">
+      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-border-subtle bg-white shadow-sm">
         <div className="h-1.5 bg-gradient-to-l from-primary via-primary-container to-secondary" />
         <div className="p-5 sm:p-gutter-xl">
           <div className="flex items-center justify-center gap-3">

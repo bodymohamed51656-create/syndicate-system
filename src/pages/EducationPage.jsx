@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, GraduationCap, Search, Sparkles } from "lucide-react";
 import AppShell from "../components/AppShell";
 import EmptyStateVisual from "../components/ui/EmptyStateVisual";
 import FeedbackBanner from "../components/ui/FeedbackBanner";
@@ -177,18 +176,20 @@ export default function EducationPage() {
         />
 
         {/* Cascading Filters */}
-        <div className="grid gap-3 rounded-2xl border border-[#DCDDF0] bg-white p-3.5 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)] md:grid-cols-12">
+        <div className="grid gap-3 rounded-2xl border border-border-subtle bg-white p-3.5 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)] md:grid-cols-12">
           <div className="relative md:col-span-4">
-            <Search
-              className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5A5D70]"
+            <span
+              className="material-symbols-outlined pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[18px] text-ink-muted"
               aria-hidden="true"
-            />
+            >
+              search
+            </span>
             <input
               type="text"
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
               placeholder="ابحث بعنوان الدرس أو المادة..."
-              className="w-full rounded-xl border border-[#DCDDF0] bg-[#FAF8FF] py-2.5 pl-3.5 pr-10 text-sm text-[#1A1B23] outline-none transition-colors focus:border-[#0037B0] focus:bg-white focus:ring-2 focus:ring-[#EFEFFF]"
+              className="w-full rounded-xl border border-border-subtle bg-surface py-2.5 pl-3.5 pr-10 text-sm text-on-surface outline-none transition-colors focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary-tint"
             />
           </div>
 
@@ -201,7 +202,7 @@ export default function EducationPage() {
                 setGradeFilter("all");
                 setSubjectFilter("all");
               }}
-              className="w-full rounded-xl border border-[#DCDDF0] bg-[#FAF8FF] px-3 py-2.5 text-xs font-semibold text-[#1A1B23] outline-none focus:border-[#0037B0] focus:bg-white"
+              className="w-full rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-xs font-semibold text-on-surface outline-none focus:border-primary focus:bg-white"
             >
               <option value="all">جميع المراحل</option>
               {EDU_STAGES.map((st) => (
@@ -220,7 +221,7 @@ export default function EducationPage() {
                 setGradeFilter(e.target.value);
                 setSubjectFilter("all");
               }}
-              className="w-full rounded-xl border border-[#DCDDF0] bg-[#FAF8FF] px-3 py-2.5 text-xs font-semibold text-[#1A1B23] outline-none focus:border-[#0037B0] focus:bg-white"
+              className="w-full rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-xs font-semibold text-on-surface outline-none focus:border-primary focus:bg-white"
             >
               {grades.map((g) => (
                 <option key={g} value={g}>
@@ -235,7 +236,7 @@ export default function EducationPage() {
               aria-label="المادة الدراسية"
               value={subjectFilter}
               onChange={(e) => setSubjectFilter(e.target.value)}
-              className="w-full rounded-xl border border-[#DCDDF0] bg-[#FAF8FF] px-3 py-2.5 text-xs font-semibold text-[#1A1B23] outline-none focus:border-[#0037B0] focus:bg-white"
+              className="w-full rounded-xl border border-border-subtle bg-surface px-3 py-2.5 text-xs font-semibold text-on-surface outline-none focus:border-primary focus:bg-white"
             >
               {subjects.map((sub) => (
                 <option key={sub} value={sub}>
@@ -250,7 +251,7 @@ export default function EducationPage() {
           <CardsSkeletonGrid count={6} columns={3} />
         ) : filtered.length === 0 ? (
           <EmptyStateVisual
-            icon={GraduationCap}
+            icon="school"
             title="لا توجد مواد تعليمية مطابقة للتصفية الحالية"
             description="جرّب تغيير المرحلة أو الصف الدراسي لاستعراض باقي المراجعات والاختبارات التدريبية."
           />
@@ -259,45 +260,49 @@ export default function EducationPage() {
             {filtered.map((item) => (
               <article
                 key={item.id}
-                className="flex h-full flex-col justify-between gap-4 rounded-2xl border border-[#DCDDF0] bg-white p-5 shadow-[0_2px_12px_-6px_rgba(0,38,130,0.06)] transition-colors hover:border-[#0037B0]/50 sm:p-6"
+                className="flex h-full flex-col justify-between gap-4 rounded-2xl border border-border-subtle bg-white p-5 shadow-[0_2px_12px_-6px_rgba(0,38,130,0.06)] transition-colors hover:border-primary/50 sm:p-6"
               >
                 <div className="flex flex-col gap-2.5">
                   <div className="flex items-start justify-between gap-2.5">
-                    <h2 className="font-['Cairo',sans-serif] text-[17px] font-bold leading-snug text-[#1A1B23]">
+                    <h2 className="font-headline text-[17px] font-bold leading-snug text-on-surface">
                       {item.title}
                     </h2>
-                    <span className="shrink-0 rounded-full bg-[#EFEFFF] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#002682]">
+                    <span className="shrink-0 rounded-full bg-primary-tint px-2.5 py-0.5 text-[11.5px] font-semibold text-on-primary-tint">
                       {item.subject}
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#006C4A]">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-secondary">
                     <span>
                       {item.stage} • {item.grade}
                     </span>
-                    <span className="rounded-md bg-[#F3F2FE] px-2 py-0.5 text-[11px] text-[#434655]">
+                    <span className="rounded-md bg-surface-container-low px-2 py-0.5 text-[11px] text-on-surface-variant">
                       {item.resourceType || "مراجعة"}
                     </span>
                   </div>
 
-                  <p className="text-sm leading-relaxed text-[#3B3E4D]">{item.summary}</p>
+                  <p className="text-sm leading-relaxed text-ink-secondary">{item.summary}</p>
                 </div>
 
-                <div className="flex flex-wrap gap-2 border-t border-[#EFEFFF] pt-3.5">
+                <div className="flex flex-wrap gap-2 border-t border-primary-tint pt-3.5">
                   <button
                     type="button"
                     onClick={() => openLesson(item, "content")}
-                    className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#DCDDF0] bg-[#FAF8FF] px-3 text-xs font-semibold text-[#1A1B23] transition-colors hover:border-[#0037B0] hover:text-[#0037B0]"
+                    className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-border-subtle bg-surface px-3 text-xs font-semibold text-on-surface transition-colors hover:border-primary hover:text-primary"
                   >
-                    <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                      menu_book
+                    </span>
                     <span>قراءة الملخص</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => openLesson(item, "quiz")}
-                    className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0037B0] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
+                    className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-xs font-semibold text-on-primary transition-colors hover:bg-primary-container"
                   >
-                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                      auto_awesome
+                    </span>
                     <span>اختبار ذكي</span>
                   </button>
                 </div>

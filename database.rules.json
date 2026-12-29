@@ -28,16 +28,16 @@
       ".read": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin')",
       ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin')",
       "$key": {
-        ".read": "auth != null",
-        ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || (data.exists() && data.val() === auth.uid && !newData.exists()) || root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin')"
+        ".read": "auth != null && (data.val() === auth.uid || root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin')",
+        ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || (data.exists() && data.val() === auth.uid && (!newData.exists() || newData.val() === auth.uid)) || root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin')"
       }
     },
     "uniquePhones": {
       ".read": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin')",
       ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin')",
       "$key": {
-        ".read": "auth != null",
-        ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || (data.exists() && data.val() === auth.uid && !newData.exists()) || root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin')"
+        ".read": "auth != null && (data.val() === auth.uid || root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin')",
+        ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || (data.exists() && data.val() === auth.uid && (!newData.exists() || newData.val() === auth.uid)) || root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin')"
       }
     },
     "requests": {
@@ -84,13 +84,19 @@
     },
     "news": {
       ".indexOn": ["status", "committeeId"],
-      ".read": "auth != null",
-      ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor')"
+      ".read": "auth != null && ((root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor') || (query.orderByChild === 'status' && query.equalTo === 'published'))",
+      ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor')",
+      "$newsId": {
+        ".read": "auth != null && ((root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor') || data.child('status').val() === 'published')"
+      }
     },
     "offers": {
       ".indexOn": ["status", "category"],
-      ".read": "auth != null",
-      ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor')"
+      ".read": "auth != null && ((root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor') || (query.orderByChild === 'status' && query.equalTo === 'active'))",
+      ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor')",
+      "$offerId": {
+        ".read": "auth != null && ((root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor') || data.child('status').val() === 'active')"
+      }
     },
     "medicalNetwork": {
       ".read": "auth != null",
@@ -98,8 +104,11 @@
     },
     "opportunities": {
       ".indexOn": ["status", "type"],
-      ".read": "auth != null",
-      ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor')"
+      ".read": "auth != null && ((root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor') || (query.orderByChild === 'status' && query.equalTo === 'published'))",
+      ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor')",
+      "$oppId": {
+        ".read": "auth != null && ((root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor') || data.child('status').val() === 'published')"
+      }
     },
     "complaints": {
       ".indexOn": ["engineerId", "status"],
@@ -135,7 +144,7 @@
     },
     "systemAuditLog": {
       ".indexOn": ["entity", "at", "actorUid"],
-      ".read": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor')",
+      ".read": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer')",
       ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin')",
       "$logId": {
         ".write": "auth != null && ((root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin') || (!data.exists() && (root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor')))"
@@ -147,13 +156,19 @@
     },
     "libraryItems": {
       ".indexOn": ["status", "division"],
-      ".read": "auth != null",
-      ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor')"
+      ".read": "auth != null && ((root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor') || (query.orderByChild === 'status' && query.equalTo === 'published'))",
+      ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor')",
+      "$itemId": {
+        ".read": "auth != null && ((root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor') || data.child('status').val() === 'published')"
+      }
     },
     "educationItems": {
       ".indexOn": ["stage", "grade", "status"],
-      ".read": "auth != null",
-      ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor')"
+      ".read": "auth != null && ((root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor') || (query.orderByChild === 'status' && query.equalTo === 'published'))",
+      ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor')",
+      "$itemId": {
+        ".read": "auth != null && ((root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor') || data.child('status').val() === 'published')"
+      }
     },
     "salaryGuide": {
       ".read": "auth != null",

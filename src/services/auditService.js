@@ -11,6 +11,7 @@ export const AUDIT_ENTITY_LABELS = {
   notification: "الإشعارات",
   member: "الأعضاء",
   certificate: "الشهادات",
+  staff: "الموظفون والصلاحيات",
   backup: "النسخ الاحتياطي",
   committee: "اللجان",
   library: "المكتبة",

@@ -11,13 +11,14 @@ import {
   signOut,
   updateProfile,
 } from "firebase/auth";
-import { get, onValue, ref, remove, runTransaction, set } from "firebase/database";
+import { get, onValue, ref, remove, set } from "firebase/database";
 import { auth, db } from "../config/firebase";
 import {
   clearUserOfflineCaches,
   readOfflineCache,
   writeOfflineCache,
 } from "../utils/offlineCache";
+import { ACCESS_REVOKED_MESSAGE, resolveAccountAccess } from "../utils/roles";
 import { normalizeEgyptPhone, normalizeSyndicateIdKey } from "../utils/validation";
 
 const AuthContext = createContext(null);
@@ -48,12 +49,12 @@ export function mapAuthError(codeOrErr) {
       return "تعذر الاتصال بالإنترنت. تحقق من الشبكة وحاول مرة أخرى.";
     case "auth/operation-not-allowed":
       return "تسجيل الحسابات أو الدخول بالبريد الإلكتروني غير مفعّل في Firebase Console بعد.";
+    case "auth/access-revoked":
+      return ACCESS_REVOKED_MESSAGE;
     default:
       return (typeof codeOrErr === "object" && codeOrErr?.message) || "حدث خطأ غير متوقع أثناء المصادقة. حاول مرة أخرى.";
   }
 }
-
-const VALID_ADMIN_ROLES = new Set(["super_admin", "reviewer", "committee_editor"]);
 
 function makeAuthError(code, message) {
   const err = new Error(message);
@@ -65,18 +66,14 @@ async function claimUniqueKey(nodeName, key, uid) {
   if (!key || !uid) return { ok: false, reason: "invalid" };
   const keyRef = ref(db, `${nodeName}/${key}`);
   try {
-    const tx = await runTransaction(keyRef, (current) => {
-      if (current === null || current === uid) return uid;
-      return undefined;
-    });
-    if (!tx.committed) {
-      return { ok: false, reason: "taken" };
-    }
+    // Write-only claim: RTDB security rules reject with PERMISSION_DENIED if the key
+    // already belongs to another uid, eliminating any need for cross-user .read access.
+    await set(keyRef, uid);
     return { ok: true };
   } catch (err) {
     const msg = String(err?.message || err?.code || "").toLowerCase();
     if (msg.includes("permission_denied") || msg.includes("permission denied")) {
-      return { ok: false, reason: "permission_denied" };
+      return { ok: false, reason: "taken" };
     }
     throw err;
   }
@@ -96,43 +93,26 @@ function ensureEngineerUniqueIndexes(uid, engProfile) {
 
 async function resolveUserRoleAndProfile(firebaseUser) {
   const adminSnap = await get(ref(db, `admins/${firebaseUser.uid}`));
-  if (adminSnap.exists()) {
-    const adminVal = adminSnap.val();
-    const isLegacyBool = adminVal === true;
-    const isRoleObj =
-      adminVal &&
-      typeof adminVal === "object" &&
-      typeof adminVal.role === "string" &&
-      VALID_ADMIN_ROLES.has(adminVal.role);
-
-    if (isLegacyBool || isRoleObj) {
-      const adminRole = isLegacyBool ? "super_admin" : adminVal.role;
-      const allowedCommittees = isLegacyBool
-        ? null
-        : adminVal.committees && typeof adminVal.committees === "object"
-        ? Object.keys(adminVal.committees).filter((k) => Boolean(adminVal.committees[k]))
-        : [];
-
-      return {
-        role: "admin",
-        adminRole,
-        allowedCommittees,
-        profile: {
-          id: firebaseUser.uid,
-          fullName: (isRoleObj && adminVal.fullName) || firebaseUser.displayName || "مسؤول النقابة",
-          email: firebaseUser.email,
-        },
-      };
-    }
+  const adminVal = adminSnap.exists() ? adminSnap.val() : null;
+  const adminAccess = resolveAccountAccess({
+    uid: firebaseUser.uid,
+    email: firebaseUser.email,
+    displayName: firebaseUser.displayName,
+    adminVal,
+    engineerVal: null,
+  });
+  if (adminAccess.role === "admin") {
+    return adminAccess;
   }
 
   const engSnap = await get(ref(db, `engineers/${firebaseUser.uid}`));
-  return {
-    role: "engineer",
-    adminRole: null,
-    allowedCommittees: null,
-    profile: engSnap.exists() ? engSnap.val() : null,
-  };
+  return resolveAccountAccess({
+    uid: firebaseUser.uid,
+    email: firebaseUser.email,
+    displayName: firebaseUser.displayName,
+    adminVal: null,
+    engineerVal: engSnap.exists() ? engSnap.val() : null,
+  });
 }
 
 export function AuthProvider({ children }) {
@@ -199,6 +179,17 @@ export function AuthProvider({ children }) {
         }
 
         const resolved = await resolveUserRoleAndProfile(firebaseUser);
+        if (!resolved.role) {
+          clearProfileListener();
+          clearUserOfflineCaches(firebaseUser.uid);
+          setUser(firebaseUser);
+          setRole(null);
+          setAdminRole(null);
+          setAllowedCommittees(null);
+          setProfile(null);
+          setAuthError(resolved.accessDeniedReason || ACCESS_REVOKED_MESSAGE);
+          return resolved;
+        }
         setUser(firebaseUser);
         setRole(resolved.role);
         setAdminRole(resolved.adminRole);
@@ -289,6 +280,15 @@ export function AuthProvider({ children }) {
       const resolved = await loadRoleForUser(cred.user);
       if (!resolved) {
         throw new Error("تعذر التحقق من صلاحيات الحساب حالياً. حاول مرة أخرى.");
+      }
+      if (!resolved.role) {
+        await signOut(auth).catch(() => {});
+        setUser(null);
+        setAuthError("");
+        throw makeAuthError(
+          "auth/access-revoked",
+          resolved.accessDeniedReason || ACCESS_REVOKED_MESSAGE
+        );
       }
       return resolved;
     } finally {

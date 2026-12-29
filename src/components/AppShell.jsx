@@ -1,10 +1,11 @@
-import { Suspense, createContext, useContext, useEffect, useMemo, useState } from "react";
+import { Suspense, createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { prefetchRoute } from "../routes/routeLoaders";
 import { subscribeMyRequests } from "../services/requestsService";
 import { canManageAdminSection } from "../utils/roles";
+import { lockBackgroundScroll } from "../utils/scrollLock";
 import NotificationsBell from "./NotificationsBell";
 import GlobalSearch from "./GlobalSearch";
 import InstallAppButton from "./pwa/InstallAppButton";
@@ -52,6 +53,7 @@ const ADMIN_NAV = [
   { to: "/admin/offers", label: "العروض والوظائف", icon: "local_offer", section: "offers" },
   { to: "/admin/hub", label: "اللجان والمحتوى المعرفي", icon: "hub", section: "committees" },
   { to: "/admin/radar", label: "الرادار والتقارير", icon: "bar_chart", section: "radar" },
+  { to: "/admin/staff", label: "الموظفون والصلاحيات", icon: "admin_panel_settings", section: "staff" },
 ];
 
 const ACTIVE_REQUEST_STATUSES = new Set(["pending_review", "needs_info", "awaiting_payment"]);
@@ -83,6 +85,7 @@ function ShellFrame({
     : [];
   const [activeRequestCount, setActiveRequestCount] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const drawerNavRef = useRef(null);
 
   useEffect(() => {
     if (isAdmin || !user?.uid) {
@@ -103,15 +106,19 @@ function ShellFrame({
 
   useEffect(() => {
     if (!mobileMenuOpen) return undefined;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlockScroll = lockBackgroundScroll(drawerNavRef.current);
     const handleKeyDown = (e) => {
       if (e.key === "Escape") setMobileMenuOpen(false);
     };
+    const handleResize = () => {
+      if (window.innerWidth >= 1024) setMobileMenuOpen(false);
+    };
     window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", handleResize);
     return () => {
-      document.body.style.overflow = prevOverflow;
+      unlockScroll();
       window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", handleResize);
     };
   }, [mobileMenuOpen]);
 
@@ -179,14 +186,14 @@ function ShellFrame({
         <div
           onClick={() => setMobileMenuOpen(false)}
           aria-hidden="true"
-          className="no-print fixed inset-0 z-30 bg-on-surface/45 backdrop-blur-[2px] lg:hidden"
+          className="no-print fixed inset-0 z-30 touch-none bg-on-surface/45 backdrop-blur-[2px] lg:hidden"
         />
       )}
 
       {/* Persistent Sidebar (Desktop + Smooth Mobile Drawer) */}
       <aside
         className={`no-print w-[min(86vw,312px)] shrink-0 flex-col border-l border-outline-variant/80 bg-surface-container-lowest lg:w-72 ${
-          mobileMenuOpen ? "drawer-enter-rtl fixed inset-y-0 right-0 z-40 flex h-full shadow-2xl" : "hidden"
+          mobileMenuOpen ? "drawer-enter-rtl fixed inset-y-0 right-0 z-40 flex h-[100dvh] shadow-2xl" : "hidden"
         } lg:sticky lg:top-0 lg:flex lg:h-screen lg:shadow-none`}
       >
         {/* Brand Header */}
@@ -216,7 +223,11 @@ function ShellFrame({
         </div>
 
         {/* Navigation Links */}
-        <nav className="flex-1 overflow-y-auto overscroll-contain p-gutter-md" aria-label="القائمة الجانبية">
+        <nav
+          ref={drawerNavRef}
+          className="flex-1 overflow-y-auto overscroll-contain p-gutter-md"
+          aria-label="القائمة الجانبية"
+        >
           {isAdmin ? (
             <div className="flex flex-col gap-gutter-xs">{visibleAdminNav.map(renderNavLink)}</div>
           ) : (
@@ -338,7 +349,7 @@ function ShellFrame({
                   </NavLink>
                 </IconTooltip>
               )}
-              <span className={isAdmin ? "inline-flex" : "hidden sm:inline-flex"}>
+              <span className="hidden sm:inline-flex">
                 <IconTooltip label="تسجيل الخروج" align="left">
                   <button
                     type="button"

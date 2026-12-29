@@ -13,29 +13,7 @@ import {
   adminDecideRequest,
   subscribeAllRequests,
 } from "../services/requestsService";
-
-const AI_REC_META = {
-  pass: {
-    label: "فحص مبدئي: مقبول ظاهرياً",
-    cls: "border-secondary/30 bg-secondary-container/70 text-on-secondary-container",
-    icon: "verified",
-  },
-  reupload: {
-    label: "فحص مبدئي: يُنصح بإعادة الرفع",
-    cls: "border-tertiary/30 bg-tertiary-container text-on-tertiary-container",
-    icon: "warning",
-  },
-  manual_review: {
-    label: "فحص مبدئي: يتطلب مراجعة دقيقة",
-    cls: "border-primary/25 bg-primary-tint text-on-primary-tint",
-    icon: "fact_check",
-  },
-  reject: {
-    label: "فحص مبدئي: مرفوض — عدم تطابق الاسم",
-    cls: "border-error/45 bg-error-container text-on-error-container",
-    icon: "cancel",
-  },
-};
+import { AI_REC_META } from "../utils/serviceVisuals";
 
 export default function AdminRequests() {
   const { user, profile } = useAuth();
@@ -594,7 +572,7 @@ export default function AdminRequests() {
                         <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                           {aiRecMeta.icon}
                         </span>
-                        {aiRecMeta.label}
+                        {aiRecMeta.adminLabel || aiRecMeta.label}
                       </span>
                       <span className="rounded-full bg-surface-container-lowest/75 px-2.5 py-0.5 font-label text-label-sm text-on-surface">
                         مساعد استرشادي — القرار بشري

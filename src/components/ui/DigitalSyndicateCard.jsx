@@ -1,16 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
-import {
-  BadgeCheck,
-  Check,
-  Clock,
-  Copy,
-  ExternalLink,
-  QrCode,
-  RotateCw,
-  ShieldCheck,
-} from "lucide-react";
 import BrandLogo from "./BrandLogo";
 import { useToast } from "../../context/ToastContext";
 
@@ -50,7 +40,7 @@ export default function DigitalSyndicateCard({
         {/* FRONT FACE — Official Royal-Blue Digital Card */}
         <div
           aria-hidden={flipped}
-          className="flip-card-face relative flex min-h-[300px] w-full flex-col justify-between overflow-hidden rounded-2xl border border-[#002682]/30 bg-gradient-to-bl from-[#002682] via-[#0037B0] to-[#1D4ED8] p-5 text-white shadow-[0_14px_30px_-14px_rgba(0,38,130,0.45)]"
+          className="flip-card-face relative flex min-h-[300px] w-full flex-col justify-between overflow-hidden rounded-2xl border border-on-primary-tint/30 bg-gradient-to-bl from-on-primary-tint via-primary to-primary-container p-5 text-on-primary shadow-[0_14px_30px_-14px_rgba(0,38,130,0.45)]"
         >
           {/* Subtle Architectural Grid Overlay */}
           <div
@@ -70,10 +60,10 @@ export default function DigitalSyndicateCard({
                 <BrandLogo className="h-8 w-8" />
               </div>
               <div className="min-w-0">
-                <p className="truncate font-['Cairo',sans-serif] text-[13.5px] font-bold leading-tight text-white">
+                <p className="truncate font-headline text-[13.5px] font-bold leading-tight text-on-primary">
                   نقابة المهندسين بالبحيرة
                 </p>
-                <p className="truncate font-['IBM_Plex_Sans_Arabic',sans-serif] text-[11px] text-[#DCE3FF]">
+                <p className="truncate font-body text-[11px] text-primary-soft">
                   بطاقة العضوية الرقمية
                 </p>
               </div>
@@ -81,28 +71,30 @@ export default function DigitalSyndicateCard({
 
             <span
               className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                isActive ? "bg-[#82F5C1] text-[#003825]" : "bg-[#FDE68A] text-[#6B3A00]"
+                isActive
+                  ? "bg-secondary-container text-on-secondary-container"
+                  : "bg-tertiary-container text-on-tertiary-container"
               }`}
             >
-              {isActive ? (
-                <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                {isActive ? "verified" : "schedule"}
+              </span>
               <span>{isActive ? "اشتراك ساري" : "بحاجة للتجديد"}</span>
             </span>
           </div>
 
           {/* Center: Engineer Name + Division */}
           <div className="relative my-4 flex flex-col gap-1">
-            <h4 className="truncate font-['Cairo',sans-serif] text-xl font-bold leading-snug text-white">
+            <h4 className="truncate font-headline text-xl font-bold leading-snug text-on-primary">
               {fullName}
             </h4>
-            <p className="truncate font-['IBM_Plex_Sans_Arabic',sans-serif] text-[13px] text-[#DCE3FF]">
+            <p className="truncate font-body text-[13px] text-primary-soft">
               {profile?.division || "شعبة هندسية"} — فرع {profile?.branch || "دمنهور"}
             </p>
-            <div className="mt-1 flex items-center gap-1.5 text-[11.5px] font-medium text-[#82F5C1]">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <div className="mt-1 flex items-center gap-1.5 text-[11.5px] font-medium text-secondary-container">
+              <span className="material-symbols-outlined shrink-0 text-[15px]" aria-hidden="true">
+                verified_user
+              </span>
               <span>{isVerified ? "عضوية موثّقة إلكترونياً" : "قيد التوثيق النقابي"}</span>
             </div>
           </div>
@@ -111,28 +103,28 @@ export default function DigitalSyndicateCard({
           <div className="relative flex flex-col gap-3 border-t border-white/15 pt-3">
             <div className="grid grid-cols-3 gap-2">
               <div>
-                <span className="block text-[10.5px] text-[#CAD3FF]">رقم القيد</span>
+                <span className="block text-[10.5px] text-on-primary-container">رقم القيد</span>
                 <span
                   dir="ltr"
-                  className="tabular-nums block text-right font-['JetBrains_Mono',monospace] text-[13px] font-semibold text-white"
+                  className="tabular-nums block text-right font-mono text-[13px] font-semibold text-on-primary"
                 >
                   {profile?.syndicateId || "—"}
                 </span>
               </div>
               <div>
-                <span className="block text-[10.5px] text-[#CAD3FF]">التخرج</span>
+                <span className="block text-[10.5px] text-on-primary-container">التخرج</span>
                 <span
                   dir="ltr"
-                  className="tabular-nums block text-right font-['JetBrains_Mono',monospace] text-[13px] font-semibold text-white"
+                  className="tabular-nums block text-right font-mono text-[13px] font-semibold text-on-primary"
                 >
                   {profile?.gradYear ? String(profile.gradYear) : "—"}
                 </span>
               </div>
               <div>
-                <span className="block text-[10.5px] text-[#CAD3FF]">صالح حتى</span>
+                <span className="block text-[10.5px] text-on-primary-container">صالح حتى</span>
                 <span
                   dir="ltr"
-                  className="tabular-nums block text-right font-['JetBrains_Mono',monospace] text-[12.5px] font-semibold text-white"
+                  className="tabular-nums block text-right font-mono text-[12.5px] font-semibold text-on-primary"
                 >
                   {expiryText}
                 </span>
@@ -143,11 +135,15 @@ export default function DigitalSyndicateCard({
               type="button"
               tabIndex={flipped ? -1 : 0}
               onClick={() => setFlipped(true)}
-              className="no-print inline-flex min-h-[38px] w-full items-center justify-center gap-2 rounded-xl bg-white/15 px-3 py-2 font-['IBM_Plex_Sans_Arabic',sans-serif] text-xs font-semibold text-white transition-colors hover:bg-white/25"
+              className="no-print inline-flex min-h-[38px] w-full items-center justify-center gap-2 rounded-xl bg-white/15 px-3 py-2 font-body text-xs font-semibold text-on-primary transition-colors hover:bg-white/25"
             >
-              <QrCode className="h-4 w-4 text-[#82F5C1]" aria-hidden="true" />
+              <span className="material-symbols-outlined text-[18px] text-secondary-container" aria-hidden="true">
+                qr_code_2
+              </span>
               <span>اقلب البطاقة لعرض رمز التحقق QR</span>
-              <RotateCw className="h-3.5 w-3.5 opacity-80" aria-hidden="true" />
+              <span className="material-symbols-outlined text-[15px] opacity-80" aria-hidden="true">
+                sync
+              </span>
             </button>
           </div>
         </div>
@@ -155,13 +151,15 @@ export default function DigitalSyndicateCard({
         {/* BACK FACE — Live QR Verification & Copy Controls */}
         <div
           aria-hidden={!flipped}
-          className="flip-card-face flip-card-back absolute inset-0 flex min-h-[300px] w-full flex-col justify-between overflow-hidden rounded-2xl border border-[#DCDDF0] bg-white p-5 text-[#1A1B23] shadow-[0_12px_28px_-14px_rgba(0,38,130,0.18)]"
+          className="flip-card-face flip-card-back absolute inset-0 flex min-h-[300px] w-full flex-col justify-between overflow-hidden rounded-2xl border border-border-subtle bg-surface-container-lowest p-5 text-on-surface shadow-[0_12px_28px_-14px_rgba(0,38,130,0.18)]"
         >
           {/* Back Header */}
-          <div className="flex items-center justify-between gap-2 border-b border-[#EFEFFF] pb-2.5">
+          <div className="flex items-center justify-between gap-2 border-b border-primary-tint pb-2.5">
             <div className="flex items-center gap-2">
-              <QrCode className="h-4 w-4 text-[#0037B0]" aria-hidden="true" />
-              <span className="font-['Cairo',sans-serif] text-sm font-bold text-[#002682]">
+              <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">
+                qr_code_2
+              </span>
+              <span className="font-headline text-sm font-bold text-on-primary-tint">
                 التحقق الفوري بالرمز الرقمي
               </span>
             </div>
@@ -169,9 +167,11 @@ export default function DigitalSyndicateCard({
               type="button"
               tabIndex={flipped ? 0 : -1}
               onClick={() => setFlipped(false)}
-              className="no-print inline-flex items-center gap-1 rounded-lg bg-[#F3F2FE] px-2.5 py-1 text-[11.5px] font-semibold text-[#002682] transition-colors hover:bg-[#E4E7FF]"
+              className="no-print inline-flex items-center gap-1 rounded-lg bg-surface-container-low px-2.5 py-1 text-[11.5px] font-semibold text-on-primary-tint transition-colors hover:bg-primary-tint"
             >
-              <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                sync
+              </span>
               <span>الوجه الأمامي</span>
             </button>
           </div>
@@ -179,7 +179,7 @@ export default function DigitalSyndicateCard({
           {/* Center QR or Pending State */}
           {cardCertCode ? (
             <div className="my-2 flex flex-col items-center gap-2.5 text-center">
-              <div className="rounded-xl border border-[#DCDDF0] bg-white p-2.5">
+              <div className="rounded-xl border border-border-subtle bg-surface-container-lowest p-2.5">
                 <QRCodeSVG
                   value={verifyQrUrl}
                   size={132}
@@ -190,18 +190,20 @@ export default function DigitalSyndicateCard({
               </div>
               <span
                 dir="ltr"
-                className="tabular-nums rounded-lg border border-[#E4E5F4] bg-[#FAF8FF] px-3 py-1 font-['JetBrains_Mono',monospace] text-xs font-semibold text-[#002682]"
+                className="tabular-nums rounded-lg border border-border-subtle bg-surface px-3 py-1 font-mono text-xs font-semibold text-on-primary-tint"
               >
                 {cardCertCode}
               </span>
             </div>
           ) : (
-            <div className="my-2 flex flex-col items-center justify-center gap-2 rounded-xl bg-[#FAF8FF] px-4 py-5 text-center">
-              <QrCode className="h-8 w-8 text-[#0037B0]/60" aria-hidden="true" />
-              <p className="font-['Cairo',sans-serif] text-sm font-bold text-[#1A1B23]">
+            <div className="my-2 flex flex-col items-center justify-center gap-2 rounded-xl bg-surface px-4 py-5 text-center">
+              <span className="material-symbols-outlined text-[32px] text-primary/60" aria-hidden="true">
+                qr_code_2
+              </span>
+              <p className="font-headline text-sm font-bold text-on-surface">
                 الرمز الرقمي قيد التفعيل
               </p>
-              <p className="text-xs leading-relaxed text-[#3B3E4D]">
+              <p className="text-xs leading-relaxed text-ink-secondary">
                 يصدر رمز QR الدائم فور تجديد الاشتراك السنوي أو اعتماد أول وثيقة نقابية.
               </p>
             </div>
@@ -214,28 +216,26 @@ export default function DigitalSyndicateCard({
                 type="button"
                 tabIndex={flipped ? 0 : -1}
                 onClick={handleCopy}
-                className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#DCDDF0] bg-[#FAF8FF] px-3 py-1.5 text-xs font-semibold text-[#1A1B23] transition-colors hover:border-[#0037B0] hover:text-[#0037B0]"
+                className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-border-subtle bg-surface px-3 py-1.5 text-xs font-semibold text-on-surface transition-colors hover:border-primary hover:text-primary"
               >
-                {copied ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-[#006C4A]" aria-hidden="true" />
-                    <span>تم النسخ</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>نسخ الكود</span>
-                  </>
-                )}
+                <span
+                  className={`material-symbols-outlined text-[16px] ${copied ? "text-secondary" : ""}`}
+                  aria-hidden="true"
+                >
+                  {copied ? "check" : "content_copy"}
+                </span>
+                <span>{copied ? "تم النسخ" : "نسخ الكود"}</span>
               </button>
               <Link
                 to={verifyPath}
                 tabIndex={flipped ? 0 : -1}
                 onClick={onNavigateVerify}
-                className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0037B0] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
+                className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary transition-colors hover:bg-primary-container"
               >
                 <span>صفحة التحقق</span>
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  open_in_new
+                </span>
               </Link>
             </div>
           ) : (
@@ -243,7 +243,7 @@ export default function DigitalSyndicateCard({
               to="/engineer/new?service=srv_renew"
               tabIndex={flipped ? 0 : -1}
               onClick={onNavigateVerify}
-              className="no-print inline-flex min-h-[38px] w-full items-center justify-center rounded-xl bg-[#0037B0] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
+              className="no-print inline-flex min-h-[38px] w-full items-center justify-center rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary transition-colors hover:bg-primary-container"
             >
               تجديد الاشتراك السنوي
             </Link>

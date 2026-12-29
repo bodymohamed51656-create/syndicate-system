@@ -1,8 +1,6 @@
-import { GoogleGenAI } from "@google/genai";
 import { verifyAdminRequest } from "./_auth.js";
+import { generateGeminiContent, getGeminiApiKey } from "./_gemini.js";
 import { checkRateLimit } from "./_security.js";
-
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
 const SYSTEM_INSTRUCTION = `
 أنت مراجع محتوى مساعد للجنة التحول الرقمي بنقابة المهندسين بالبحيرة.
@@ -41,8 +39,7 @@ export default async function handler(req, res) {
     });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+  if (!getGeminiApiKey()) {
     return res.status(500).json({ error: "GEMINI_API_KEY غير مضبوط على السيرفر." });
   }
 
@@ -77,18 +74,12 @@ ${existingTitles.length ? existingTitles.map((t) => `- ${t}`).join("\n") : "لا
 قيّم الوضوح (من 1 إلى 10) واحتمالية التكرار وأعد JSON فقط باللغة العربية.
 `.trim();
 
-    const ai = new GoogleGenAI({ apiKey });
-    const response = await ai.models.generateContent({
-      model: MODEL,
+    const { text: rawText, model } = await generateGeminiContent({
       contents: [{ role: "user", parts: [{ text: prompt }] }],
-      config: {
-        systemInstruction: SYSTEM_INSTRUCTION,
-        responseMimeType: "application/json",
-        maxOutputTokens: 900,
-      },
+      systemInstruction: SYSTEM_INSTRUCTION,
+      responseMimeType: "application/json",
+      maxOutputTokens: 900,
     });
-
-    const rawText = response.text?.trim() || "";
     let review;
     try {
       review = JSON.parse(rawText);
@@ -107,7 +98,7 @@ ${existingTitles.length ? existingTitles.map((t) => `- ${t}`).join("\n") : "لا
       summary: String(review?.summary || "").trim(),
     };
 
-    return res.status(200).json({ review: normalized, model: MODEL });
+    return res.status(200).json({ review: normalized, model });
   } catch (err) {
     console.error("api/review-content error:", err);
     return res.status(500).json({ error: "تعذر مراجعة المحتوى حالياً." });

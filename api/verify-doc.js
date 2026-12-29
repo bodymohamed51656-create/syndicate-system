@@ -1,9 +1,8 @@
-import { GoogleGenAI } from "@google/genai";
 import { verifyFirebaseRequest } from "./_auth.js";
+import { generateGeminiContent, getGeminiApiKey } from "./_gemini.js";
 import { compareArabicNames, stripNameHonorifics } from "./_nameMatch.js";
 import { checkRateLimit, validateImageMagicBytes } from "./_security.js";
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_BASE64_LENGTH = 4_000_000; // ~3 MB للصورة قبل الترميز (تحت حد 4.5 MB في Vercel)
 
@@ -51,8 +50,7 @@ export default async function handler(req, res) {
     });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+  if (!getGeminiApiKey()) {
     return res.status(500).json({ error: "GEMINI_API_KEY غير مضبوط على السيرفر." });
   }
 
@@ -95,22 +93,15 @@ export default async function handler(req, res) {
 قيّم الوضوح والإضاءة والقص ومطابقة نوع المستند، واستخرج الاسم المطبوع على المستند (إن وجد) في extractedName، وقارنه بدقة مع الاسم المسجل على المنصة. إذا كان الاسم في المستند يخص شخصاً مختلفاً فارفض المستند (nameMatch: "mismatch", recommendation: "reject"). أعد JSON فقط باللغة العربية للقيم النصية.`
       : `افحص هذه الصورة باعتبارها: "${safeDocType}". قيّم الوضوح، الإضاءة، القص، وهل تطابق نوع المستند المطلوب، ثم أعد JSON فقط باللغة العربية للقيم النصية.`;
 
-    const ai = new GoogleGenAI({ apiKey });
-
-    const response = await ai.models.generateContent({
-      model: MODEL,
+    const { text: rawText, model } = await generateGeminiContent({
       contents: [
         { inlineData: { mimeType, data: cleanBase64 } },
         { text: promptText },
       ],
-      config: {
-        systemInstruction: SYSTEM_INSTRUCTION,
-        responseMimeType: "application/json",
-        maxOutputTokens: 900,
-      },
+      systemInstruction: SYSTEM_INSTRUCTION,
+      responseMimeType: "application/json",
+      maxOutputTokens: 900,
     });
-
-    const rawText = response.text?.trim() || "";
     let result;
     try {
       result = JSON.parse(rawText);
@@ -172,7 +163,7 @@ export default async function handler(req, res) {
       issues: rawIssues,
     };
 
-    return res.status(200).json({ result, model: MODEL });
+    return res.status(200).json({ result, model });
   } catch (err) {
     console.error("api/verify-doc error:", err);
     return res.status(500).json({ error: "تعذر فحص المستند حالياً. حاول مرة أخرى." });

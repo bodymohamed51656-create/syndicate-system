@@ -1,0 +1,53 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const rulesDoc = JSON.parse(
+  readFileSync(new URL("../database.rules.json", import.meta.url), "utf8")
+);
+const rules = rulesDoc.rules;
+
+describe("database.rules.json security invariants", () => {
+  it("prevents cross-user reads on uniqueSyndicateIds and uniquePhones", () => {
+    for (const node of ["uniqueSyndicateIds", "uniquePhones"]) {
+      const keyRule = rules[node]?.$key;
+      expect(keyRule).toBeTruthy();
+      expect(keyRule[".read"]).not.toBe("auth != null");
+      expect(keyRule[".read"]).toContain("data.val() === auth.uid");
+      expect(keyRule[".write"]).toContain("!data.exists() && newData.val() === auth.uid");
+      expect(keyRule[".write"]).toContain("data.val() === auth.uid");
+    }
+  });
+
+  it("blocks non-admin access to unpublished drafts across all content collections", () => {
+    const expectations = [
+      ["news", "published", "$newsId"],
+      ["offers", "active", "$offerId"],
+      ["opportunities", "published", "$oppId"],
+      ["libraryItems", "published", "$itemId"],
+      ["educationItems", "published", "$itemId"],
+    ];
+
+    for (const [collection, publicStatus, childKey] of expectations) {
+      const node = rules[collection];
+      expect(node).toBeTruthy();
+      expect(node[".indexOn"]).toContain("status");
+      expect(node[".read"]).not.toBe("auth != null");
+      expect(node[".read"]).toContain(
+        `query.orderByChild === 'status' && query.equalTo === '${publicStatus}'`
+      );
+      expect(node[childKey]?.[".read"]).toContain(
+        `data.child('status').val() === '${publicStatus}'`
+      );
+    }
+  });
+
+  it("restricts systemAuditLog reads to super_admin and reviewer while allowing append-only writes by editors", () => {
+    const audit = rules.systemAuditLog;
+    expect(audit).toBeTruthy();
+    expect(audit[".read"]).toContain("super_admin");
+    expect(audit[".read"]).toContain("reviewer");
+    expect(audit[".read"]).not.toContain("committee_editor");
+    expect(audit.$logId?.[".write"]).toContain("!data.exists()");
+    expect(audit.$logId?.[".write"]).toContain("committee_editor");
+  });
+});

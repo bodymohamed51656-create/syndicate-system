@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
-import { Award } from "lucide-react";
 import AppShell from "../components/AppShell";
 import DigitalSyndicateCard from "../components/ui/DigitalSyndicateCard";
 import EmptyStateVisual from "../components/ui/EmptyStateVisual";
@@ -25,7 +24,7 @@ function getSubscriptionStatus(profile) {
     return {
       isActive: true,
       label: "اشتراك ساري",
-      badgeCls: "bg-[#82F5C1] text-[#003825]",
+      badgeCls: "bg-secondary-container text-on-secondary-container",
       expiryText:
         profile?.subscriptionExpiry && profile.subscriptionExpiry !== "—"
           ? profile.subscriptionExpiry
@@ -188,13 +187,13 @@ export default function EngineerProfile() {
         />
 
         {/* Executive Member Ribbon */}
-        <section className="rounded-xl bg-gradient-to-l from-[#002682] via-[#0037B0] to-[#1D4ED8] p-gutter-lg text-white sm:p-gutter-xl">
+        <section className="rounded-xl bg-gradient-to-l from-on-primary-tint via-primary to-primary-container p-gutter-lg text-white sm:p-gutter-xl">
           <div className="flex flex-col justify-between gap-gutter-md md:flex-row md:items-center">
             <div className="flex flex-col gap-2">
               <h2 className="font-headline text-headline-sm font-bold text-white sm:text-headline-md">
                 {fullName}
               </h2>
-              <p className="font-body text-body-md text-[#DCE3FF]">
+              <p className="font-body text-body-md text-primary-soft">
                 {profile?.division || "شعبة هندسية"} — فرع {profile?.branch || "دمنهور"} • رقم القيد{" "}
                 <span dir="ltr" className="font-mono font-semibold text-white">
                   {profile?.syndicateId || "—"}
@@ -232,7 +231,7 @@ export default function EngineerProfile() {
                       receiptNumber: sub.isActive ? "اشتراك ساري" : "اشتراك مستحق",
                     })
                   }
-                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2 font-label text-label-lg font-semibold text-[#002682] transition-colors hover:bg-[#EFEFFF] md:min-h-[42px] md:flex-initial md:rounded-lg"
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2 font-label text-label-lg font-semibold text-on-primary-tint transition-colors hover:bg-primary-tint md:min-h-[42px] md:flex-initial md:rounded-lg"
                 >
                   <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                     qr_code_2
@@ -375,13 +374,13 @@ export default function EngineerProfile() {
               ) : issuedDocs.length === 0 ? (
                 <div className="mt-gutter-md">
                   <EmptyStateVisual
-                    icon={Award}
+                    icon="workspace_premium"
                     title="لا توجد شهادات أو وثائق صادرة بعد"
                     description="بمجرد اعتماد أي طلب شهادة قيد أو إفادة أو تجديد كارنيه، ستظهر هنا تلقائياً مع رمز التحقق الرقمي QR."
                     action={
                       <Link
                         to="/engineer/new"
-                        className="no-print inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#0037B0] px-5 py-2 font-label text-label-lg text-white transition-colors hover:bg-[#1D4ED8]"
+                        className="no-print inline-flex min-h-[40px] items-center justify-center rounded-xl bg-primary px-5 py-2 font-label text-label-lg text-on-primary transition-colors hover:bg-primary-container"
                       >
                         تقديم طلب جديد
                       </Link>

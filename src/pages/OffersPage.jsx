@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Calendar, MapPin, Phone, Search, Stethoscope, Tag } from "lucide-react";
 import AppShell from "../components/AppShell";
 import EmptyStateVisual from "../components/ui/EmptyStateVisual";
 import { CardsSkeletonGrid } from "../components/ui/SkeletonLoaders";
@@ -101,19 +100,21 @@ export default function OffersPage() {
       title="العروض والخصومات"
       subtitle="دليل الشبكة الطبية والشركات والخدمات المتعاقدة مع النقابة"
     >
-      <div className="flex flex-col gap-5 font-['IBM_Plex_Sans_Arabic',sans-serif] text-[#1A1B23]">
-        <div className="flex flex-col gap-3 rounded-2xl border border-[#DCDDF0] bg-white p-3.5 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)]">
+      <div className="flex flex-col gap-5 font-body text-on-surface">
+        <div className="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-white p-3.5 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)]">
           <div className="relative">
-            <Search
-              className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5A5D70]"
+            <span
+              className="material-symbols-outlined pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[18px] text-ink-muted"
               aria-hidden="true"
-            />
+            >
+              search
+            </span>
             <input
               type="text"
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
               placeholder="ابحث باسم المستشفى، المعمل، الشركة، أو المدينة..."
-              className="w-full rounded-xl border border-[#DCDDF0] bg-[#FAF8FF] py-2.5 pl-3.5 pr-10 text-sm text-[#1A1B23] outline-none transition-colors focus:border-[#0037B0] focus:bg-white focus:ring-2 focus:ring-[#EFEFFF]"
+              className="w-full rounded-xl border border-border-subtle bg-surface py-2.5 pl-3.5 pr-10 text-sm text-on-surface outline-none transition-colors focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary-tint"
             />
           </div>
 
@@ -125,8 +126,8 @@ export default function OffersPage() {
                 onClick={() => setSelectedCategory(cat)}
                 className={`min-h-[36px] shrink-0 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   selectedCategory === cat
-                    ? "bg-[#0037B0] text-white shadow-sm"
-                    : "bg-[#F3F2FE] text-[#3B3E4D] hover:bg-[#E4E7FF] hover:text-[#002682]"
+                    ? "bg-primary text-on-primary shadow-sm"
+                    : "bg-surface-container-low text-ink-secondary hover:bg-primary-tint hover:text-on-primary-tint"
                 }`}
               >
                 {cat === "all" ? `الكل (${allItems.length})` : cat}
@@ -139,7 +140,7 @@ export default function OffersPage() {
           <CardsSkeletonGrid count={6} columns={3} />
         ) : filtered.length === 0 ? (
           <EmptyStateVisual
-            icon={Tag}
+            icon="local_offer"
             title="لا توجد عروض مطابقة حالياً"
             description="جرّب تغيير كلمة البحث أو اختيار تصنيف آخر لاستعراض باقي الجهات المتعاقدة."
           />
@@ -148,58 +149,63 @@ export default function OffersPage() {
             {filtered.map((item) => (
               <article
                 key={item.id}
-                className="flex h-full flex-col justify-between gap-4 rounded-2xl border border-[#DCDDF0] bg-white p-5 shadow-[0_2px_12px_-6px_rgba(0,38,130,0.06)] transition-colors hover:border-[#0037B0]/50 sm:p-6"
+                className="flex h-full flex-col justify-between gap-4 rounded-2xl border border-border-subtle bg-white p-5 shadow-[0_2px_12px_-6px_rgba(0,38,130,0.06)] transition-colors hover:border-primary/50 sm:p-6"
               >
                 <div className="flex flex-col gap-2.5">
                   <div className="flex items-start justify-between gap-3">
-                    <h2 className="font-['Cairo',sans-serif] text-[17px] font-bold leading-snug text-[#1A1B23]">
+                    <h2 className="font-headline text-[17px] font-bold leading-snug text-on-surface">
                       {item.providerName}
                     </h2>
-                    <span className="tabular-nums shrink-0 rounded-full border border-[#B4E8D0] bg-[#EAFBF3] px-3 py-0.5 text-xs font-bold text-[#005238]">
+                    <span className="tabular-nums shrink-0 rounded-full border border-success-border bg-success-tint px-3 py-0.5 text-xs font-bold text-success-ink">
                       {item.discountText}
                     </span>
                   </div>
 
-                  <span className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-[#F3F2FE] px-2.5 py-1 text-[11.5px] font-semibold text-[#002682]">
-                    {item.isLegacyMedical ? (
-                      <Stethoscope className="h-3.5 w-3.5 text-[#0037B0]" aria-hidden="true" />
-                    ) : (
-                      <Tag className="h-3.5 w-3.5 text-[#0037B0]" aria-hidden="true" />
-                    )}
+                  <span className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-surface-container-low px-2.5 py-1 text-[11.5px] font-semibold text-on-primary-tint">
+                    <span
+                      className="material-symbols-outlined text-[15px] text-primary"
+                      aria-hidden="true"
+                    >
+                      {item.isLegacyMedical ? "medical_services" : "local_offer"}
+                    </span>
                     <span>{item.category}</span>
                   </span>
 
-                  <p className="text-sm leading-relaxed text-[#3B3E4D]">{item.offerTitle}</p>
+                  <p className="text-sm leading-relaxed text-ink-secondary">{item.offerTitle}</p>
 
                   {item.terms && (
-                    <p className="rounded-xl bg-[#FAF8FF] px-3.5 py-2.5 text-xs leading-relaxed text-[#3B3E4D]">
-                      <span className="font-['Cairo',sans-serif] font-bold text-[#1A1B23]">
-                        الشروط:{" "}
-                      </span>
+                    <p className="rounded-xl bg-surface px-3.5 py-2.5 text-xs leading-relaxed text-ink-secondary">
+                      <span className="font-headline font-bold text-on-surface">الشروط: </span>
                       {item.terms}
                     </p>
                   )}
                 </div>
 
-                <div className="flex flex-col gap-1.5 border-t border-[#EFEFFF] pt-3 text-xs text-[#434655]">
+                <div className="flex flex-col gap-1.5 border-t border-primary-tint pt-3 text-xs text-on-surface-variant">
                   {item.contact && (
                     <p className="flex items-start gap-1.5">
-                      {item.isLegacyMedical ? (
-                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0037B0]" aria-hidden="true" />
-                      ) : (
-                        <Phone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0037B0]" aria-hidden="true" />
-                      )}
+                      <span
+                        className="material-symbols-outlined mt-0.5 shrink-0 text-[15px] text-primary"
+                        aria-hidden="true"
+                      >
+                        {item.isLegacyMedical ? "location_on" : "call"}
+                      </span>
                       <span>{item.contact}</span>
                     </p>
                   )}
                   {(item.validFrom || item.expiresAt) && (
-                    <p className="flex items-center gap-1.5 text-[#434655]">
-                      <Calendar className="h-3.5 w-3.5 shrink-0 text-[#5A5D70]" aria-hidden="true" />
+                    <p className="flex items-center gap-1.5 text-on-surface-variant">
+                      <span
+                        className="material-symbols-outlined shrink-0 text-[15px] text-ink-muted"
+                        aria-hidden="true"
+                      >
+                        calendar_today
+                      </span>
                       <span className="inline-flex flex-wrap items-center gap-1">
                         {item.validFrom && (
                           <>
                             <span>من</span>
-                            <span dir="ltr" className="tabular-nums font-['JetBrains_Mono',monospace] text-[11.5px]">
+                            <span dir="ltr" className="tabular-nums font-mono text-[11.5px]">
                               {item.validFrom}
                             </span>
                           </>
@@ -207,7 +213,7 @@ export default function OffersPage() {
                         {item.expiresAt ? (
                           <>
                             <span>حتى</span>
-                            <span dir="ltr" className="tabular-nums font-['JetBrains_Mono',monospace] text-[11.5px]">
+                            <span dir="ltr" className="tabular-nums font-mono text-[11.5px]">
                               {item.expiresAt}
                             </span>
                           </>

@@ -1,16 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import {
-  AlertCircle,
-  ArrowRight,
-  CheckCircle2,
-  ChevronDown,
-  Eye,
-  EyeOff,
-  Loader2,
-  QrCode,
-  ShieldCheck,
-} from "lucide-react";
 import { mapAuthError, useAuth } from "../context/AuthContext";
 import BrandLogo from "../components/ui/BrandLogo";
 import { normalizeEgyptPhone, normalizeSyndicateIdKey } from "../utils/validation";
@@ -59,9 +48,6 @@ const INITIAL_REGISTER_STATE = {
 
 const INPUT_CLASS =
   "min-h-[44px] w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 text-body-md text-on-surface placeholder:text-outline outline-none transition-colors duration-state-change focus:border-primary focus:ring-2 focus:ring-primary/20";
-
-const SELECT_CLASS =
-  "min-h-[44px] w-full appearance-none rounded-lg border border-outline-variant bg-surface py-2.5 pl-10 pr-3.5 text-body-md text-on-surface outline-none transition-colors duration-state-change focus:border-primary focus:ring-2 focus:ring-primary/20";
 
 function resolvePostLoginPath(role, location) {
   const fromLoc = location.state?.from;
@@ -265,7 +251,9 @@ export default function Login() {
             to="/"
             className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-label-lg text-primary transition-colors duration-state-change ease-state-change hover:bg-primary-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:px-4"
           >
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              arrow_forward
+            </span>
             <span className="sm:hidden">الرئيسية</span>
             <span className="hidden sm:inline">العودة إلى الرئيسية</span>
           </Link>
@@ -342,7 +330,9 @@ export default function Login() {
                   role="alert"
                   className="flex items-start gap-2 rounded bg-error-container p-3.5 text-on-error-container"
                 >
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="material-symbols-outlined mt-0.5 shrink-0 text-[18px]" aria-hidden="true">
+                    error
+                  </span>
                   <span className="text-label-md leading-relaxed">{errorMessage}</span>
                 </div>
               )}
@@ -353,7 +343,9 @@ export default function Login() {
                   role="status"
                   className="flex items-start gap-2 rounded bg-secondary-container p-3.5 text-on-secondary-container"
                 >
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="material-symbols-outlined mt-0.5 shrink-0 text-[18px]" aria-hidden="true">
+                    check_circle
+                  </span>
                   <span className="text-label-md leading-relaxed">{statusMessage}</span>
                 </div>
               )}
@@ -415,11 +407,9 @@ export default function Login() {
                         onClick={() => setShowLoginPassword((v) => !v)}
                         className="absolute left-2 rounded p-1 text-on-surface-variant transition-colors hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       >
-                        {showLoginPassword ? (
-                          <EyeOff className="h-5 w-5" aria-hidden="true" />
-                        ) : (
-                          <Eye className="h-5 w-5" aria-hidden="true" />
-                        )}
+                        <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                          {showLoginPassword ? "visibility_off" : "visibility"}
+                        </span>
                       </button>
                     </div>
                   </div>
@@ -441,7 +431,11 @@ export default function Login() {
                     disabled={submitting}
                     className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded bg-primary px-6 py-2.5 text-label-lg text-on-primary transition-colors duration-state-change ease-state-change hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
                   >
-                    {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    {submitting && (
+                      <span className="material-symbols-outlined animate-spin text-[18px]" aria-hidden="true">
+                        progress_activity
+                      </span>
+                    )}
                     <span>{submitting ? "جارٍ التحقق..." : "تسجيل الدخول إلى البوابة"}</span>
                   </button>
                 </form>
@@ -523,50 +517,38 @@ export default function Login() {
                         <label htmlFor="reg-division" className="text-label-lg text-on-surface">
                           الشعبة الهندسية
                         </label>
-                        <div className="relative flex items-center">
-                          <select
-                            id="reg-division"
-                            required
-                            value={regForm.division}
-                            onChange={updateRegField("division")}
-                            className={SELECT_CLASS}
-                          >
-                            {ENGINEERING_DIVISIONS.map((div) => (
-                              <option key={div} value={div}>
-                                {div}
-                              </option>
-                            ))}
-                          </select>
-                          <ChevronDown
-                            className="pointer-events-none absolute left-3 h-4 w-4 text-on-surface-variant"
-                            aria-hidden="true"
-                          />
-                        </div>
+                        <select
+                          id="reg-division"
+                          required
+                          value={regForm.division}
+                          onChange={updateRegField("division")}
+                          className={INPUT_CLASS}
+                        >
+                          {ENGINEERING_DIVISIONS.map((div) => (
+                            <option key={div} value={div}>
+                              {div}
+                            </option>
+                          ))}
+                        </select>
                       </div>
 
                       <div className="flex flex-col gap-1.5">
                         <label htmlFor="reg-branch" className="text-label-lg text-on-surface">
                           المركز / الفرع بالبحيرة
                         </label>
-                        <div className="relative flex items-center">
-                          <select
-                            id="reg-branch"
-                            required
-                            value={regForm.branch}
-                            onChange={updateRegField("branch")}
-                            className={SELECT_CLASS}
-                          >
-                            {BEHEIRA_BRANCHES.map((branch) => (
-                              <option key={branch} value={branch}>
-                                {branch}
-                              </option>
-                            ))}
-                          </select>
-                          <ChevronDown
-                            className="pointer-events-none absolute left-3 h-4 w-4 text-on-surface-variant"
-                            aria-hidden="true"
-                          />
-                        </div>
+                        <select
+                          id="reg-branch"
+                          required
+                          value={regForm.branch}
+                          onChange={updateRegField("branch")}
+                          className={INPUT_CLASS}
+                        >
+                          {BEHEIRA_BRANCHES.map((branch) => (
+                            <option key={branch} value={branch}>
+                              {branch}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                     </div>
                   </div>
@@ -641,11 +623,9 @@ export default function Login() {
                             onClick={() => setShowRegPassword((v) => !v)}
                             className="absolute left-2 rounded p-1 text-on-surface-variant transition-colors hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                           >
-                            {showRegPassword ? (
-                              <EyeOff className="h-5 w-5" aria-hidden="true" />
-                            ) : (
-                              <Eye className="h-5 w-5" aria-hidden="true" />
-                            )}
+                            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                              {showRegPassword ? "visibility_off" : "visibility"}
+                            </span>
                           </button>
                         </div>
                       </div>
@@ -657,7 +637,11 @@ export default function Login() {
                     disabled={submitting}
                     className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded bg-primary px-6 py-2.5 text-label-lg text-on-primary transition-colors duration-state-change ease-state-change hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
                   >
-                    {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    {submitting && (
+                      <span className="material-symbols-outlined animate-spin text-[18px]" aria-hidden="true">
+                        progress_activity
+                      </span>
+                    )}
                     <span>{submitting ? "جارٍ إنشاء الحساب..." : "إنشاء حساب العضو"}</span>
                   </button>
                 </form>
@@ -666,7 +650,9 @@ export default function Login() {
 
             {/* Security Trust Note */}
             <div className="flex items-center justify-center gap-2 border-t border-outline-variant pt-4 text-center">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-secondary" aria-hidden="true" />
+              <span className="material-symbols-outlined shrink-0 text-[18px] text-secondary" aria-hidden="true">
+                verified_user
+              </span>
               <span className="text-label-md text-on-surface-variant">
                 اتصال مشفر وحماية كاملة لبيانات المهندسين — لا يمكن تعديل حالة الاشتراك إلا باعتماد الإدارة
               </span>
@@ -679,7 +665,9 @@ export default function Login() {
               to="/verify"
               className="inline-flex items-center gap-1.5 text-label-md text-on-surface-variant transition-colors hover:text-primary"
             >
-              <QrCode className="h-4 w-4" aria-hidden="true" />
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                qr_code_2
+              </span>
               <span>التحقق العام من صحة شهادة أو كارنيه</span>
             </Link>
           </div>

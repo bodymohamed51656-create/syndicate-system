@@ -11,8 +11,10 @@ import {
   subscribeServices,
 } from "../services/requestsService";
 import { subscribeMyTreasurySlots } from "../services/treasuryService";
+import { normalizeArabic } from "../utils/arabicText";
 import { todayCairoIso } from "../utils/date";
 import { readOfflineCache, writeOfflineCache } from "../utils/offlineCache";
+import { getServiceIcon } from "../utils/serviceVisuals";
 
 const ACTIVE_STATUSES = new Set(["pending_review", "needs_info", "awaiting_payment"]);
 
@@ -48,43 +50,11 @@ const QUICK_DESTINATIONS = [
   },
 ];
 
-function normalizeArabic(text = "") {
-  return String(text)
-    .toLowerCase()
-    .replace(/[\u064B-\u065F\u0670]/g, "")
-    .replace(/[أإآ]/g, "ا")
-    .replace(/ة/g, "ه")
-    .replace(/ى/g, "ي")
-    .trim();
-}
-
 function getServiceVisuals(srv) {
-  const text = `${srv?.id || ""} ${srv?.category || ""} ${srv?.title || ""}`.toLowerCase();
-  const iconWrap = "bg-primary-tint text-on-primary-tint";
-
-  if (/كارنيه|كارنية|card|بدل فاقد/.test(text)) {
-    return { icon: "badge", iconWrap };
-  }
-  if (/طب|روشت|صح|health|medical/.test(text)) {
-    return { icon: "medical_services", iconWrap };
-  }
-  if (/اشتراك|تجديد|مالي|رسوم|سداد|renew|sub/.test(text)) {
-    return { icon: "autorenew", iconWrap };
-  }
-  if (/شهاد[ةه]|قيد|cert/.test(text)) {
-    return { icon: "workspace_premium", iconWrap };
-  }
-  if (/إفاد[ةه]|افاد[ةه]|خطاب|وثيق/.test(text)) {
-    return { icon: "description", iconWrap };
-  }
-  if (/فني|ورش|تصريح|معاين|tech|workshop/.test(text)) {
-    return { icon: "build", iconWrap };
-  }
-  if (/تحديث|بيانات|ملف|عضوي|update|profile/.test(text)) {
-    return { icon: "manage_accounts", iconWrap };
-  }
-
-  return { icon: "assignment", iconWrap };
+  return {
+    icon: getServiceIcon(srv),
+    iconWrap: "bg-primary-tint text-on-primary-tint",
+  };
 }
 
 function getSubscriptionMeta(profile) {

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { onValue, ref } from "firebase/database";
 import {
   Bar,
   BarChart,
@@ -14,7 +13,7 @@ import {
   YAxis,
 } from "recharts";
 import AppShell from "../components/AppShell";
-import { db } from "../config/firebase";
+import { subscribeAdminRadarData } from "../services/dashboardService";
 import { todayCairoIso, toMillis } from "../utils/date";
 
 const STATUS_LABELS = {
@@ -63,60 +62,13 @@ export default function AdminRadar() {
       if (loaded >= 4) setLoading(false);
     };
 
-    const u1 = onValue(
-      ref(db, "requests"),
-      (s) => {
-        setRequests(
-          s.exists()
-            ? Object.entries(s.val() || {})
-                .filter(([, v]) => v && typeof v === "object")
-                .map(([id, v]) => ({ id, ...v }))
-            : []
-        );
-        tick();
-      },
-      () => tick()
-    );
-
-    const u2 = onValue(
-      ref(db, "aiLogs"),
-      (s) => {
-        setAiLogs(
-          s.exists()
-            ? Object.entries(s.val() || {})
-                .filter(([, v]) => v && typeof v === "object")
-                .map(([id, v]) => ({ id, ...v }))
-            : []
-        );
-        tick();
-      },
-      () => tick()
-    );
-
-    const u3 = onValue(
-      ref(db, "complaints"),
-      (s) => {
-        setComplaintsCount(s.exists() ? Object.keys(s.val() || {}).length : 0);
-        tick();
-      },
-      () => tick()
-    );
-
-    const u4 = onValue(
-      ref(db, "engineers"),
-      (s) => {
-        setEngineersCount(s.exists() ? Object.keys(s.val() || {}).length : 0);
-        tick();
-      },
-      () => tick()
-    );
-
-    return () => {
-      u1();
-      u2();
-      u3();
-      u4();
-    };
+    return subscribeAdminRadarData({
+      onRequests: setRequests,
+      onAiLogs: setAiLogs,
+      onComplaintsCount: setComplaintsCount,
+      onEngineersCount: setEngineersCount,
+      onStreamReady: tick,
+    });
   }, []);
 
   const submittedRequests = useMemo(

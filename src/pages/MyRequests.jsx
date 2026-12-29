@@ -1,29 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import {
-  Award,
-  BadgeCheck,
-  Calendar,
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Copy,
-  CreditCard,
-  ExternalLink,
-  FileCheck2,
-  FileEdit,
-  FilePlus2,
-  FileText,
-  History,
-  Info,
-  Loader2,
-  QrCode,
-  RefreshCw,
-  Stethoscope,
-  Ticket,
-  Trash2,
-  UserCog,
-} from "lucide-react";
 import AppShell from "../components/AppShell";
 import RequestStepper from "../components/RequestStepper";
 import EmptyStateVisual from "../components/ui/EmptyStateVisual";
@@ -43,28 +19,18 @@ import {
   subscribeMyTreasurySlots,
 } from "../services/treasuryService";
 import { todayCairoIso } from "../utils/date";
+import { getServiceIcon } from "../utils/serviceVisuals";
 
 const todayIso = todayCairoIso;
 
 const STATUS_PILL_STYLES = {
-  draft: "border-[#DCDDF0] bg-[#F3F2FE] text-[#3B3E4D]",
-  pending_review: "border-[#C4CEFF] bg-[#EFEFFF] text-[#002682]",
-  needs_info: "border-[#F2CFA0] bg-[#FFF7EB] text-[#8A4B08]",
-  awaiting_payment: "border-[#C4CEFF] bg-[#EFEFFF] text-[#0037B0]",
-  issued: "border-[#B4E8D0] bg-[#EAFBF3] text-[#005238]",
-  rejected: "border-[#F5C2C7] bg-[#FFF1F2] text-[#9F1239]",
+  draft: "border-border-subtle bg-surface-container-low text-ink-secondary",
+  pending_review: "border-primary-soft bg-primary-tint text-on-primary-tint",
+  needs_info: "border-warning-border bg-warning-surface text-warning-ink",
+  awaiting_payment: "border-primary-soft bg-primary-tint text-primary",
+  issued: "border-success-border bg-success-tint text-success-ink",
+  rejected: "border-danger-border bg-danger-surface text-danger-ink",
 };
-
-function getServiceIcon(req) {
-  const text = `${req?.serviceId || ""} ${req?.serviceCategory || ""} ${req?.serviceTitle || ""}`.toLowerCase();
-  if (/كارنيه|كارنية|card|بدل فاقد/.test(text)) return CreditCard;
-  if (/طب|روشت|صح|health|medical/.test(text)) return Stethoscope;
-  if (/اشتراك|تجديد|مالي|رسوم|renew|sub/.test(text)) return RefreshCw;
-  if (/شهاد[ةه]|قيد|cert/.test(text)) return Award;
-  if (/تحديث|بيانات|ملف|عضوي|update|profile/.test(text)) return UserCog;
-  if (/إفاد[ةه]|افاد[ةه]|خطاب/.test(text)) return FileCheck2;
-  return FileText;
-}
 
 export default function MyRequests() {
   const { user, profile } = useAuth();
@@ -225,14 +191,16 @@ export default function MyRequests() {
       headerAction={
         <Link
           to="/engineer/new"
-          className="hidden min-h-[40px] items-center gap-2 rounded-lg bg-[#0037B0] px-4 py-2 font-['IBM_Plex_Sans_Arabic',sans-serif] text-sm font-semibold text-white transition-colors hover:bg-[#1D4ED8] sm:inline-flex"
+          className="hidden min-h-[40px] items-center gap-2 rounded-lg bg-primary px-4 py-2 font-body text-sm font-semibold text-on-primary transition-colors hover:bg-primary-container sm:inline-flex"
         >
-          <FilePlus2 className="h-4 w-4" aria-hidden="true" />
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            note_add
+          </span>
           <span>طلب جديد</span>
         </Link>
       }
     >
-      <div className="flex flex-col gap-5 font-['IBM_Plex_Sans_Arabic',sans-serif] text-[#1A1B23]">
+      <div className="flex flex-col gap-5 font-body text-on-surface">
         <FeedbackBanner
           type={feedback.type || "info"}
           message={feedback.text}
@@ -243,7 +211,7 @@ export default function MyRequests() {
         <div
           role="tablist"
           aria-label="تصفية الطلبات"
-          className="scrollbar-none flex flex-nowrap items-center gap-2 overflow-x-auto rounded-2xl border border-[#DCDDF0] bg-white p-2 shadow-[0_2px_10px_-4px_rgba(0,38,130,0.05)] sm:flex-wrap sm:p-2.5"
+          className="scrollbar-none flex flex-nowrap items-center gap-2 overflow-x-auto rounded-2xl border border-border-subtle bg-white p-2 shadow-[0_2px_10px_-4px_rgba(0,38,130,0.05)] sm:flex-wrap sm:p-2.5"
         >
           {[
             { value: "all", label: "الكل", count: counts.all },
@@ -261,14 +229,14 @@ export default function MyRequests() {
                 onClick={() => setFilter(item.value)}
                 className={`inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-xl px-3.5 py-1.5 text-sm font-semibold transition-colors ${
                   active
-                    ? "bg-[#0037B0] text-white shadow-sm"
-                    : "text-[#3B3E4D] hover:bg-[#F3F2FE] hover:text-[#002682]"
+                    ? "bg-primary text-on-primary shadow-sm"
+                    : "text-ink-secondary hover:bg-surface-container-low hover:text-on-primary-tint"
                 }`}
               >
                 <span>{item.label}</span>
                 <span
                   className={`tabular-nums rounded-full px-2 py-0.5 text-xs font-bold ${
-                    active ? "bg-white/20 text-white" : "bg-[#EFEFFF] text-[#002682]"
+                    active ? "bg-white/20 text-white" : "bg-primary-tint text-on-primary-tint"
                   }`}
                 >
                   {item.count}
@@ -283,15 +251,17 @@ export default function MyRequests() {
           <RequestCardsSkeleton count={3} />
         ) : filtered.length === 0 ? (
           <EmptyStateVisual
-            icon={FileText}
+            icon="description"
             title="لا توجد طلبات في هذا التصنيف"
             description="يمكنك بدء طلب خدمة نقابية جديدة ومتابعة جميع مراحل تنفيذه من هنا."
             action={
               <Link
                 to="/engineer/new"
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#0037B0] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-container"
               >
-                <FilePlus2 className="h-4 w-4" aria-hidden="true" />
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  note_add
+                </span>
                 <span>تقديم طلب جديد</span>
               </Link>
             }
@@ -303,7 +273,7 @@ export default function MyRequests() {
               const pillCls = STATUS_PILL_STYLES[req.status] || STATUS_PILL_STYLES.pending_review;
               const isFree = Number(req.fee || 0) <= 0;
               const activeSlot = isFree ? null : slotByRequestId[req.id];
-              const ServiceIcon = getServiceIcon(req);
+              const serviceIcon = getServiceIcon(req);
               const updatedDate = (req.updatedAt || req.createdAt || "").slice(0, 10) || "—";
               const refCode = req.referenceCode || req.id.slice(-6).toUpperCase();
               const auditCount = req.auditLog?.length || 0;
@@ -312,32 +282,34 @@ export default function MyRequests() {
               return (
                 <article
                   key={req.id}
-                  className="rounded-2xl border border-[#DCDDF0] bg-white p-4 shadow-[0_2px_12px_-6px_rgba(0,38,130,0.06)] transition-colors hover:border-[#C4C5D7] sm:p-6"
+                  className="rounded-2xl border border-border-subtle bg-white p-4 shadow-[0_2px_12px_-6px_rgba(0,38,130,0.06)] transition-colors hover:border-outline-variant sm:p-6"
                 >
                   {/* Balanced Card Header */}
                   <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                     <div className="flex items-start gap-3.5">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFEFFF] text-[#002682]">
-                        <ServiceIcon className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-tint text-on-primary-tint">
+                        <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+                          {serviceIcon}
+                        </span>
                       </div>
                       <div className="flex min-w-0 flex-col gap-1">
-                        <h2 className="font-['Cairo',sans-serif] text-[18px] font-bold leading-snug text-[#1A1B23] sm:text-[19px]">
+                        <h2 className="font-headline text-[18px] font-bold leading-snug text-on-surface sm:text-[19px]">
                           {req.serviceTitle}
                         </h2>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#3B3E4D]">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-secondary">
                           <span
                             className={`font-semibold ${
-                              isFree ? "text-[#006C4A]" : "tabular-nums text-[#1A1B23]"
+                              isFree ? "text-secondary" : "tabular-nums text-on-surface"
                             }`}
                           >
                             {isFree ? "خدمة مجانية (بدون خزينة)" : `الرسوم: ${req.fee} جنيه`}
                           </span>
-                          <span aria-hidden="true" className="text-[#C4C5D7]">
+                          <span aria-hidden="true" className="text-outline-variant">
                             •
                           </span>
                           <span className="inline-flex items-center gap-1">
                             <span>آخر تحديث:</span>
-                            <span dir="ltr" className="tabular-nums font-medium text-[#1A1B23]">
+                            <span dir="ltr" className="tabular-nums font-medium text-on-surface">
                               {updatedDate}
                             </span>
                           </span>
@@ -345,11 +317,11 @@ export default function MyRequests() {
                       </div>
                     </div>
 
-                    {/* Reference Code & Status Pill (aligned cleanly on left in RTL) */}
+                    {/* Reference Code & Status Pill */}
                     <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
                       <span
                         dir="ltr"
-                        className="tabular-nums rounded-lg border border-[#E4E5F4] bg-[#FAF8FF] px-2.5 py-1 font-['JetBrains_Mono',monospace] text-xs font-medium text-[#3B3E4D]"
+                        className="tabular-nums rounded-lg border border-border-subtle bg-surface px-2.5 py-1 font-mono text-xs font-medium text-ink-secondary"
                       >
                         {refCode}
                       </span>
@@ -357,14 +329,16 @@ export default function MyRequests() {
                         className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold ${pillCls}`}
                       >
                         {req.status === "issued" && (
-                          <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                            verified
+                          </span>
                         )}
                         <span>{st.label}</span>
                       </span>
                     </div>
                   </div>
 
-                  {/* Redesigned Continuous Stepper */}
+                  {/* Continuous Stepper */}
                   <div className="mt-5">
                     <RequestStepper status={req.status} isFree={isFree} />
                   </div>
@@ -374,15 +348,20 @@ export default function MyRequests() {
                     <div
                       className={`mt-4 flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm leading-[1.8] ${
                         req.status === "rejected"
-                          ? "border-[#F5C2C7] bg-[#FFF1F2] text-[#881337]"
+                          ? "border-danger-border bg-danger-surface text-danger-ink"
                           : req.status === "needs_info"
-                          ? "border-[#F2CFA0] bg-[#FFF7EB] text-[#78350F]"
-                          : "border-[#D4DCFF] bg-[#F3F5FF] text-[#1E2A5E]"
+                          ? "border-warning-border bg-warning-surface text-warning-ink"
+                          : "border-primary-soft bg-surface-container-low text-on-primary-tint"
                       }`}
                     >
-                      <Info className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span
+                        className="material-symbols-outlined mt-0.5 shrink-0 text-[18px]"
+                        aria-hidden="true"
+                      >
+                        info
+                      </span>
                       <div>
-                        <span className="font-['Cairo',sans-serif] font-bold">ملاحظة النقابة: </span>
+                        <span className="font-headline font-bold">ملاحظة النقابة: </span>
                         <span>{req.adminNote}</span>
                       </div>
                     </div>
@@ -390,22 +369,24 @@ export default function MyRequests() {
 
                   {/* Booked Treasury Slot Card */}
                   {activeSlot && req.status !== "issued" && (
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C8D3FF] bg-[#F3F5FF] px-4 py-3.5">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary-soft bg-surface-container-low px-4 py-3.5">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#E4EAFF] text-[#0037B0]">
-                          <Ticket className="h-5 w-5" aria-hidden="true" />
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-tint text-primary">
+                          <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+                            confirmation_number
+                          </span>
                         </div>
                         <div className="flex flex-col gap-0.5">
-                          <p className="font-['Cairo',sans-serif] text-sm font-bold text-[#002682]">
+                          <p className="font-headline text-sm font-bold text-on-primary-tint">
                             موعد الخزينة محجوز — كود الدور:{" "}
                             <span
                               dir="ltr"
-                              className="inline-block rounded bg-white px-2 py-0.5 font-['JetBrains_Mono',monospace] text-xs font-semibold text-[#0037B0]"
+                              className="inline-block rounded bg-white px-2 py-0.5 font-mono text-xs font-semibold text-primary"
                             >
                               {activeSlot.ticketCode}
                             </span>
                           </p>
-                          <p className="text-xs text-[#3B3E4D]">
+                          <p className="text-xs text-ink-secondary">
                             <span dir="ltr" className="tabular-nums font-medium">
                               {activeSlot.date}
                             </span>{" "}
@@ -413,29 +394,31 @@ export default function MyRequests() {
                           </p>
                         </div>
                       </div>
-                      <span className="rounded-full border border-[#C8D3FF] bg-white px-3 py-1 text-xs font-semibold text-[#0037B0]">
+                      <span className="rounded-full border border-primary-soft bg-white px-3 py-1 text-xs font-semibold text-primary">
                         {activeSlot.status === "paid" ? "تم السداد" : "بانتظار الحضور"}
                       </span>
                     </div>
                   )}
 
-                  {/* Issued Certificate Bar (Calm, Brand-Aligned) */}
+                  {/* Issued Certificate Bar */}
                   {req.status === "issued" && req.certCode && (
-                    <div className="mt-4 flex flex-col justify-between gap-3.5 rounded-xl border border-[#C2EBDA] bg-[#F3FCF8] px-4 py-3.5 sm:flex-row sm:items-center">
+                    <div className="mt-4 flex flex-col justify-between gap-3.5 rounded-xl border border-success-border bg-success-surface px-4 py-3.5 sm:flex-row sm:items-center">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#DFF7EC] text-[#006C4A]">
-                          <QrCode className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-success-tint text-secondary">
+                          <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+                            qr_code_2
+                          </span>
                         </div>
                         <div className="flex min-w-0 flex-col gap-1">
-                          <p className="font-['Cairo',sans-serif] text-[14.5px] font-bold text-[#003825]">
+                          <p className="font-headline text-[14.5px] font-bold text-on-secondary-container">
                             صدرت الوثيقة الموثّقة برمز QR
                           </p>
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#2B4C3F]">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-success-ink">
                             <span className="inline-flex items-center gap-1.5">
                               <span>كود التحقق:</span>
                               <span
                                 dir="ltr"
-                                className="tabular-nums rounded-md border border-[#B8E5D1] bg-white px-2 py-0.5 font-['JetBrains_Mono',monospace] text-[12px] font-semibold text-[#003825]"
+                                className="tabular-nums rounded-md border border-success-border bg-white px-2 py-0.5 font-mono text-[12px] font-semibold text-on-secondary-container"
                               >
                                 {req.certCode}
                               </span>
@@ -445,7 +428,7 @@ export default function MyRequests() {
                                 <span>الإيصال:</span>
                                 <span
                                   dir="ltr"
-                                  className="tabular-nums rounded-md border border-[#B8E5D1] bg-white px-2 py-0.5 font-['JetBrains_Mono',monospace] text-[12px] font-medium text-[#1A1B23]"
+                                  className="tabular-nums rounded-md border border-success-border bg-white px-2 py-0.5 font-mono text-[12px] font-medium text-on-surface"
                                 >
                                   {req.receiptNumber}
                                 </span>
@@ -460,41 +443,43 @@ export default function MyRequests() {
                           type="button"
                           onClick={() => handleCopyCode(req.certCode)}
                           title="نسخ كود التحقق"
-                          className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#B8E5D1] bg-white px-3 py-1.5 text-xs font-semibold text-[#004D35] transition-colors hover:bg-[#EAFBF3] sm:min-h-[38px] sm:flex-initial sm:rounded-lg"
+                          className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-success-border bg-white px-3 py-1.5 text-xs font-semibold text-success-ink transition-colors hover:bg-success-tint sm:min-h-[38px] sm:flex-initial sm:rounded-lg"
                         >
-                          {copiedCode === req.certCode ? (
-                            <>
-                              <Check className="h-3.5 w-3.5 text-[#006C4A]" aria-hidden="true" />
-                              <span>تم النسخ</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>نسخ الكود</span>
-                            </>
-                          )}
+                          <span
+                            className={`material-symbols-outlined text-[16px] ${
+                              copiedCode === req.certCode ? "text-secondary" : ""
+                            }`}
+                            aria-hidden="true"
+                          >
+                            {copiedCode === req.certCode ? "check" : "content_copy"}
+                          </span>
+                          <span>{copiedCode === req.certCode ? "تم النسخ" : "نسخ الكود"}</span>
                         </button>
                         <Link
                           to={`/verify/${encodeURIComponent(req.certCode)}`}
-                          className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0037B0] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8] sm:min-h-[38px] sm:flex-initial sm:rounded-lg"
+                          className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-1.5 text-xs font-semibold text-on-primary transition-colors hover:bg-primary-container sm:min-h-[38px] sm:flex-initial sm:rounded-lg"
                         >
                           <span>فتح الشهادة والتحقق</span>
-                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                            open_in_new
+                          </span>
                         </Link>
                       </div>
                     </div>
                   )}
 
                   {/* Footer Actions & Expandable Audit Log */}
-                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#EFEFFF] pt-3.5">
+                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-primary-tint pt-3.5">
                     {req.status === "draft" && (
                       <>
                         <button
                           type="button"
                           onClick={() => navigate(`/engineer/new?draft=${req.id}`)}
-                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#0037B0] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-primary px-4 py-1.5 text-xs font-semibold text-on-primary transition-colors hover:bg-primary-container"
                         >
-                          <FileEdit className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                            edit_document
+                          </span>
                           <span>استكمال المسودة</span>
                         </button>
                         {confirmDeleteId === req.id ? (
@@ -502,14 +487,14 @@ export default function MyRequests() {
                             <button
                               type="button"
                               onClick={() => handleDeleteDraft(req.id)}
-                              className="inline-flex min-h-[38px] items-center rounded-lg bg-error px-3.5 py-1.5 text-xs font-semibold text-white"
+                              className="inline-flex min-h-[38px] items-center rounded-lg bg-error px-3.5 py-1.5 text-xs font-semibold text-on-error"
                             >
                               تأكيد الحذف
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="inline-flex min-h-[38px] items-center rounded-lg border border-[#DCDDF0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#3B3E4D] hover:bg-[#FAF8FF]"
+                              className="inline-flex min-h-[38px] items-center rounded-lg border border-border-subtle bg-white px-3.5 py-1.5 text-xs font-semibold text-ink-secondary hover:bg-surface"
                             >
                               إلغاء
                             </button>
@@ -518,9 +503,11 @@ export default function MyRequests() {
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(req.id)}
-                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#F5C2C7] bg-[#FFF1F2] px-3.5 py-1.5 text-xs font-semibold text-[#9F1239] transition-colors hover:bg-[#FFE4E6]"
+                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-danger-border bg-danger-surface px-3.5 py-1.5 text-xs font-semibold text-danger-ink transition-colors hover:bg-error-container"
                           >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                              delete
+                            </span>
                             <span>حذف المسودة</span>
                           </button>
                         )}
@@ -533,7 +520,9 @@ export default function MyRequests() {
                         onClick={() => navigate(`/engineer/new?edit=${req.id}`)}
                         className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-tertiary px-4 py-1.5 text-xs font-semibold text-on-tertiary transition-opacity hover:opacity-95"
                       >
-                        <FileEdit className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                          edit_document
+                        </span>
                         <span>تعديل وإعادة الإرسال</span>
                       </button>
                     )}
@@ -545,9 +534,11 @@ export default function MyRequests() {
                           setBookingReq(req);
                           setBookingForm({ date: todayIso(), timeSlot: TREASURY_PERIODS[0] });
                         }}
-                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#0037B0] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-primary px-4 py-1.5 text-xs font-semibold text-on-primary transition-colors hover:bg-primary-container"
                       >
-                        <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                          calendar_today
+                        </span>
                         <span>حجز موعد الخزينة واستلام رقم دور</span>
                       </button>
                     )}
@@ -556,35 +547,39 @@ export default function MyRequests() {
                       type="button"
                       disabled={auditCount === 0}
                       onClick={() => setExpandedAuditId(isAuditOpen ? null : req.id)}
-                      className="mr-auto inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#434655] transition-colors hover:bg-[#F3F2FE] hover:text-[#002682] disabled:cursor-default disabled:hover:bg-transparent"
+                      className="mr-auto inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-primary-tint disabled:cursor-default disabled:hover:bg-transparent"
                     >
-                      <History className="h-3.5 w-3.5 text-[#0037B0]" aria-hidden="true" />
+                      <span
+                        className="material-symbols-outlined text-[16px] text-primary"
+                        aria-hidden="true"
+                      >
+                        history
+                      </span>
                       <span className="tabular-nums">سجل الإجراءات ({auditCount})</span>
-                      {auditCount > 0 &&
-                        (isAuditOpen ? (
-                          <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-                        ) : (
-                          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                        ))}
+                      {auditCount > 0 && (
+                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                          {isAuditOpen ? "expand_less" : "expand_more"}
+                        </span>
+                      )}
                     </button>
                   </div>
 
                   {/* Expanded Audit Timeline */}
                   {isAuditOpen && auditCount > 0 && (
-                    <ol className="mt-3 flex flex-col gap-2 rounded-xl border border-[#E4E5F4] bg-[#FAF8FF] p-3.5 text-xs">
+                    <ol className="mt-3 flex flex-col gap-2 rounded-xl border border-border-subtle bg-surface p-3.5 text-xs">
                       {req.auditLog.map((entry, idx) => (
                         <li
                           key={`${entry.at || idx}-${idx}`}
-                          className="flex flex-col justify-between gap-1 border-b border-[#EFEFFF] pb-2 last:border-b-0 last:pb-0 sm:flex-row sm:items-center"
+                          className="flex flex-col justify-between gap-1 border-b border-primary-tint pb-2 last:border-b-0 last:pb-0 sm:flex-row sm:items-center"
                         >
                           <div className="flex flex-col gap-0.5">
-                            <span className="font-semibold text-[#1A1B23]">{entry.action}</span>
-                            {entry.note && <span className="text-[#3B3E4D]">{entry.note}</span>}
+                            <span className="font-semibold text-on-surface">{entry.action}</span>
+                            {entry.note && <span className="text-ink-secondary">{entry.note}</span>}
                           </div>
-                          <div className="flex shrink-0 items-center gap-2 text-[#5A5D70]">
+                          <div className="flex shrink-0 items-center gap-2 text-ink-muted">
                             <span>{entry.by || "النظام"}</span>
                             <span aria-hidden="true">•</span>
-                            <span dir="ltr" className="tabular-nums font-['JetBrains_Mono',monospace] text-[11px]">
+                            <span dir="ltr" className="tabular-nums font-mono text-[11px]">
                               {(entry.at || "").slice(0, 16).replace("T", " ")}
                             </span>
                           </div>
@@ -609,17 +604,17 @@ export default function MyRequests() {
       >
         {bookingReq && (
           <form onSubmit={handleBookSlot} className="flex flex-col gap-gutter-md font-body">
-            <div className="rounded-xl border border-[#DCDDF0] bg-[#FAF8FF] p-4">
-              <p className="text-xs font-semibold text-[#3B3E4D]">
+            <div className="rounded-xl border border-border-subtle bg-surface p-4">
+              <p className="text-xs font-semibold text-ink-secondary">
                 قيمة الرسوم المقررة عند السداد:
               </p>
-              <p className="tabular-nums mt-1 font-['Cairo',sans-serif] text-2xl font-bold text-[#0037B0]">
+              <p className="tabular-nums mt-1 font-headline text-2xl font-bold text-primary">
                 {bookingReq.fee} جنيه
               </p>
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="book-date" className="text-sm font-semibold text-[#1A1B23]">
+              <label htmlFor="book-date" className="text-sm font-semibold text-on-surface">
                 التاريخ المناسب
               </label>
               <input
@@ -629,19 +624,19 @@ export default function MyRequests() {
                 min={todayIso()}
                 value={bookingForm.date}
                 onChange={(e) => setBookingForm((f) => ({ ...f, date: e.target.value }))}
-                className="tabular-nums w-full rounded-lg border border-[#C4C5D7] bg-white px-3.5 py-2.5 text-sm text-[#1A1B23] outline-none focus:border-[#0037B0] focus:ring-2 focus:ring-[#EFEFFF]"
+                className="tabular-nums w-full rounded-lg border border-outline-variant bg-white px-3.5 py-2.5 text-sm text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary-tint"
               />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="book-slot" className="text-sm font-semibold text-[#1A1B23]">
+              <label htmlFor="book-slot" className="text-sm font-semibold text-on-surface">
                 الفترة الزمنية
               </label>
               <select
                 id="book-slot"
                 value={bookingForm.timeSlot}
                 onChange={(e) => setBookingForm((f) => ({ ...f, timeSlot: e.target.value }))}
-                className="w-full rounded-lg border border-[#C4C5D7] bg-white px-3.5 py-2.5 text-sm text-[#1A1B23] outline-none focus:border-[#0037B0] focus:ring-2 focus:ring-[#EFEFFF]"
+                className="w-full rounded-lg border border-outline-variant bg-white px-3.5 py-2.5 text-sm text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary-tint"
               >
                 {TREASURY_PERIODS.map((p) => (
                   <option key={p} value={p}>
@@ -654,13 +649,16 @@ export default function MyRequests() {
             <button
               type="submit"
               disabled={bookingBusy}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#0037B0] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1D4ED8] disabled:opacity-60"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-container disabled:opacity-60"
             >
-              {bookingBusy ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Ticket className="h-4 w-4" aria-hidden="true" />
-              )}
+              <span
+                className={`material-symbols-outlined text-[18px] ${
+                  bookingBusy ? "animate-spin" : ""
+                }`}
+                aria-hidden="true"
+              >
+                {bookingBusy ? "progress_activity" : "confirmation_number"}
+              </span>
               <span>تأكيد الحجز وإصدار كود الدور</span>
             </button>
           </form>

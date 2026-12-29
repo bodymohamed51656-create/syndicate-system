@@ -14,7 +14,7 @@ export function CardsSkeletonGrid({ count = 6, columns = 3 }) {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="flex flex-col justify-between gap-4 rounded-2xl border border-[#DCDDF0] bg-white p-5 sm:p-6"
+          className="flex flex-col justify-between gap-4 rounded-2xl border border-border-subtle bg-surface-container-lowest p-5 sm:p-6"
         >
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
@@ -27,7 +27,7 @@ export function CardsSkeletonGrid({ count = 6, columns = 3 }) {
               <div className="skeleton-shimmer h-4 w-5/6 rounded-md" />
             </div>
           </div>
-          <div className="flex items-center justify-between border-t border-[#EFEFFF] pt-3.5">
+          <div className="flex items-center justify-between border-t border-primary-tint pt-3.5">
             <div className="skeleton-shimmer h-4 w-24 rounded-md" />
             <div className="skeleton-shimmer h-8 w-24 rounded-lg" />
           </div>
@@ -48,7 +48,7 @@ export function RequestCardsSkeleton({ count = 3 }) {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="rounded-2xl border border-[#DCDDF0] bg-white p-5 sm:p-6"
+          className="rounded-2xl border border-border-subtle bg-surface-container-lowest p-5 sm:p-6"
         >
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
             <div className="flex items-start gap-3.5">
@@ -73,7 +73,7 @@ export function RequestCardsSkeleton({ count = 3 }) {
             ))}
           </div>
 
-          <div className="mt-4 flex items-center justify-between border-t border-[#EFEFFF] pt-3.5">
+          <div className="mt-4 flex items-center justify-between border-t border-primary-tint pt-3.5">
             <div className="skeleton-shimmer h-8 w-36 rounded-lg" />
             <div className="skeleton-shimmer h-6 w-28 rounded-md" />
           </div>

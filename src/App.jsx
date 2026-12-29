@@ -37,6 +37,7 @@ const AdminNotifications = lazy(ROUTE_LOADERS["/admin/notifications"]);
 const AdminOffersAndJobs = lazy(ROUTE_LOADERS["/admin/offers"]);
 const AdminContentHub = lazy(ROUTE_LOADERS["/admin/hub"]);
 const AdminRadar = lazy(ROUTE_LOADERS["/admin/radar"]);
+const AdminStaff = lazy(ROUTE_LOADERS["/admin/staff"]);
 
 function ScrollToTopOnRoute() {
   const { pathname, hash } = useLocation();
@@ -286,6 +287,14 @@ export default function App() {
                   element={
                     <RequireAdminSection section="radar">
                       <AdminRadar />
+                    </RequireAdminSection>
+                  }
+                />
+                <Route
+                  path="/admin/staff"
+                  element={
+                    <RequireAdminSection section="staff">
+                      <AdminStaff />
                     </RequireAdminSection>
                   }
                 />

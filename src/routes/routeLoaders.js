@@ -25,6 +25,7 @@ export const ROUTE_LOADERS = {
   "/admin/offers": () => import("../pages/AdminOffersAndJobs"),
   "/admin/hub": () => import("../pages/AdminContentHub"),
   "/admin/radar": () => import("../pages/AdminRadar"),
+  "/admin/staff": () => import("../pages/AdminStaff"),
 };
 
 const prefetched = new Set();
