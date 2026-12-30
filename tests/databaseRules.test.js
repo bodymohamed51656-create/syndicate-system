@@ -50,4 +50,21 @@ describe("database.rules.json security invariants", () => {
     expect(audit.$logId?.[".write"]).toContain("!data.exists()");
     expect(audit.$logId?.[".write"]).toContain("committee_editor");
   });
+
+  it("isolates eventRegistrations and serviceRatings per engineer and enforces valid bounds", () => {
+    const regs = rules.eventRegistrations;
+    expect(regs).toBeTruthy();
+    expect(regs[".indexOn"]).toContain("engineerId");
+    expect(regs[".read"]).toContain("query.orderByChild === 'engineerId' && query.equalTo === auth.uid");
+    expect(regs.$regId?.[".read"]).toContain("data.child('engineerId').val() === auth.uid");
+    expect(regs.$regId?.[".write"]).toContain("status').val() === 'published'");
+
+    const ratings = rules.serviceRatings;
+    expect(ratings).toBeTruthy();
+    expect(ratings[".indexOn"]).toContain("engineerId");
+    expect(ratings[".read"]).toContain("query.orderByChild === 'engineerId' && query.equalTo === auth.uid");
+    expect(ratings.$reqId?.[".write"]).toContain("status').val() === 'issued'");
+    expect(ratings.$reqId?.[".write"]).toContain("newData.child('rating').val() >= 1");
+    expect(ratings.$reqId?.[".write"]).toContain("newData.child('rating').val() <= 5");
+  });
 });

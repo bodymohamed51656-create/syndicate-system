@@ -647,16 +647,6 @@ export default function Login() {
                 </form>
               )}
             </div>
-
-            {/* Security Trust Note */}
-            <div className="flex items-center justify-center gap-2 border-t border-outline-variant pt-4 text-center">
-              <span className="material-symbols-outlined shrink-0 text-[18px] text-secondary" aria-hidden="true">
-                verified_user
-              </span>
-              <span className="text-label-md text-on-surface-variant">
-                اتصال مشفر وحماية كاملة لبيانات المهندسين — لا يمكن تعديل حالة الاشتراك إلا باعتماد الإدارة
-              </span>
-            </div>
           </section>
 
           {/* Subtle Public Verification Link */}

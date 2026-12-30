@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { AccessibilityProvider } from "./context/AccessibilityContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { PwaProvider } from "./context/PwaContext";
 import { ToastProvider } from "./context/ToastContext";
@@ -162,9 +163,10 @@ function RequireAdminSection({ section, children }) {
 
 export default function App() {
   return (
-    <PwaProvider>
-      <ToastProvider>
-        <AuthProvider>
+    <AccessibilityProvider>
+      <PwaProvider>
+        <ToastProvider>
+          <AuthProvider>
           <BrowserRouter>
           <ScrollToTopOnRoute />
           <ErrorBoundary>
@@ -309,5 +311,6 @@ export default function App() {
     </AuthProvider>
     </ToastProvider>
     </PwaProvider>
+    </AccessibilityProvider>
   );
 }

@@ -6,13 +6,17 @@ export function getServiceIcon(item) {
     item?.serviceTitle || item?.title || ""
   }`.toLowerCase();
 
-  if (/كارنيه|كارنية|card|بدل فاقد/.test(text)) return "badge";
-  if (/طب|روشت|صح|health|medical/.test(text)) return "medical_services";
-  if (/اشتراك|تجديد|مالي|رسوم|سداد|renew|sub/.test(text)) return "autorenew";
+  if (/إشراف|اشراف|لوحات|eng_approval|معماري/.test(text)) return "architecture";
+  if (/تكريم|منحة|تفوق|أبناء|children_award/.test(text)) return "emoji_events";
+  if (/رحل|مصايف|حفلات|trips/.test(text)) return "luggage";
+  if (/قاع|نادي|club_hall/.test(text)) return "stadium";
+  if (/إسكان|اسكان|سكن|عقار|housing/.test(text)) return "home_work";
+  if (/دور|تدريب|مسابق|training/.test(text)) return "school";
+  if (/طب|روشت|تحويل|صح|health|medical/.test(text)) return "medical_services";
   if (/شهاد[ةه]|قيد|cert/.test(text)) return "workspace_premium";
-  if (/إفاد[ةه]|افاد[ةه]|خطاب|وثيق/.test(text)) return "description";
-  if (/فني|ورش|تصريح|معاين|tech|workshop/.test(text)) return "build";
+  if (/إفاد[ةه]|افاد[ةه]|خطاب|وثيق|to_whom/.test(text)) return "description";
   if (/تحديث|بيانات|ملف|عضوي|update|profile/.test(text)) return "manage_accounts";
+  if (/فني|ورش|تصريح|معاين|tech|workshop/.test(text)) return "build";
   return "assignment";
 }
 

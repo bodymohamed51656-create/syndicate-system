@@ -32,23 +32,18 @@ export default function AiReviewCard({ review, onDismiss }) {
             <strong className="tabular-nums">{review.clarityScore}/10</strong>
           </span>
         </span>
-        <div className="flex items-center gap-1.5">
-          <span className="rounded-full bg-surface-container-lowest/80 px-2 py-0.5 font-label text-[10px] text-on-surface">
-            مراجعة مساعدة — الاعتماد بشري
-          </span>
-          {onDismiss && (
-            <button
-              type="button"
-              onClick={onDismiss}
-              aria-label="إخفاء تقرير المراجعة"
-              className="rounded p-0.5 hover:bg-on-surface/10"
-            >
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                close
-              </span>
-            </button>
-          )}
-        </div>
+        {onDismiss && (
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label="إخفاء تقرير المراجعة"
+            className="rounded p-0.5 hover:bg-on-surface/10"
+          >
+            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+              close
+            </span>
+          </button>
+        )}
       </div>
 
       {review.summary && <p className="mt-1.5 leading-relaxed">{review.summary}</p>}

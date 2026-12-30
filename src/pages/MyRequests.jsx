@@ -2,12 +2,17 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import AppShell from "../components/AppShell";
 import RequestStepper from "../components/RequestStepper";
+import RequestRatingBar from "../components/requests/RequestRatingBar";
 import EmptyStateVisual from "../components/ui/EmptyStateVisual";
 import FeedbackBanner from "../components/ui/FeedbackBanner";
 import ModalDialog from "../components/ui/ModalDialog";
 import { RequestCardsSkeleton } from "../components/ui/SkeletonLoaders";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import {
+  submitServiceRating,
+  subscribeMyServiceRatings,
+} from "../services/ratingsService";
 import {
   REQUEST_STATUS_META,
   deleteDraftRequest,
@@ -40,6 +45,7 @@ export default function MyRequests() {
 
   const [requests, setRequests] = useState([]);
   const [slots, setSlots] = useState([]);
+  const [ratingsMap, setRatingsMap] = useState({});
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
   const [expandedAuditId, setExpandedAuditId] = useState(null);
@@ -91,11 +97,32 @@ export default function MyRequests() {
       }
     );
 
+    const u3 = subscribeMyServiceRatings(
+      user.uid,
+      setRatingsMap,
+      () => setRatingsMap({})
+    );
+
     return () => {
       u1();
       u2();
+      u3();
     };
   }, [user?.uid]);
+
+  const handleSubmitRating = async ({ request, rating, comment }) => {
+    try {
+      await submitServiceRating({
+        request,
+        engineerId: user.uid,
+        rating,
+        comment,
+      });
+      toast.success("شكراً لتقييمك! تم تسجيل رأيك بنجاح.");
+    } catch (err) {
+      toast.error(err?.message || "تعذر حفظ التقييم حالياً.");
+    }
+  };
 
   const slotByRequestId = useMemo(() => {
     const map = {};
@@ -302,7 +329,7 @@ export default function MyRequests() {
                               isFree ? "text-secondary" : "tabular-nums text-on-surface"
                             }`}
                           >
-                            {isFree ? "خدمة مجانية (بدون خزينة)" : `الرسوم: ${req.fee} جنيه`}
+                            {isFree ? "مجانية" : `الرسوم: ${req.fee} جنيه`}
                           </span>
                           <span aria-hidden="true" className="text-outline-variant">
                             •
@@ -466,6 +493,15 @@ export default function MyRequests() {
                         </Link>
                       </div>
                     </div>
+                  )}
+
+                  {/* Service Satisfaction Rating for Issued Requests */}
+                  {req.status === "issued" && (
+                    <RequestRatingBar
+                      request={req}
+                      existingRating={ratingsMap[req.id] || null}
+                      onSubmit={handleSubmitRating}
+                    />
                   )}
 
                   {/* Footer Actions & Expandable Audit Log */}

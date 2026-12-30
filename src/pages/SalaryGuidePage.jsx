@@ -12,7 +12,6 @@ import {
 import AppShell from "../components/AppShell";
 import CountUpNumber from "../components/ui/CountUpNumber";
 import EmptyStateVisual from "../components/ui/EmptyStateVisual";
-import FeedbackBanner from "../components/ui/FeedbackBanner";
 import { CardsSkeletonGrid } from "../components/ui/SkeletonLoaders";
 import { computeSalaryStats, subscribeSalaryGuide } from "../services/salaryGuideService";
 
@@ -72,19 +71,12 @@ export default function SalaryGuidePage() {
     [filtered]
   );
 
-  const sampleMeta = filtered[0] || entries[0] || null;
-
   return (
     <AppShell
-      title="دليل الرواتب المهنية الاسترشادي"
-      subtitle="مؤشرات استرشادية شفافة تميّز بين المتوسط والوسيط والنطاق التقريبي وحجم العينة"
+      title="دليل الرواتب المهنية"
+      subtitle="متوسط ووسيط ونطاق الرواتب الهندسية حسب التخصص والخبرة والمنطقة"
     >
       <div className="flex flex-col gap-gutter-md font-body text-on-surface">
-        <FeedbackBanner
-          type="warning"
-          message="تنبيه شفافية إحصائية: جميع الأرقام المعروضة حالياً هي تقديرات استرشادية تجريبية لأغراض النموذج الأولي بالمسابقة، وليست أرقاماً رسمية نهائية أو عقود أجور ملزمة."
-        />
-
         {/* Filters */}
         <div className="grid gap-3 rounded-2xl border border-border-subtle bg-white p-4 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)] sm:grid-cols-3">
           <div>
@@ -298,34 +290,6 @@ export default function SalaryGuidePage() {
               </div>
             </section>
           </>
-        )}
-
-        {/* Mandatory Statistical Disclosure Card (RFP Art. 5.6) */}
-        {sampleMeta && (
-          <section className="rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6">
-            <h2 className="mb-3 flex items-center gap-2 font-headline text-base font-bold text-on-surface">
-              <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">
-                bar_chart
-              </span>
-              <span>الإفصاح الإحصائي ومصدر البيانات</span>
-            </h2>
-            <dl className="grid gap-gutter-sm font-body text-body-md sm:grid-cols-2">
-              <div>
-                <dt className="font-label text-label-md text-on-surface-variant">المصدر</dt>
-                <dd className="mt-0.5 text-on-surface">{sampleMeta.dataSource}</dd>
-              </div>
-              <div>
-                <dt className="font-label text-label-md text-on-surface-variant">تاريخ الجمع</dt>
-                <dd dir="ltr" className="tabular-nums mt-0.5 text-right font-mono text-on-surface">
-                  {sampleMeta.collectedAt}
-                </dd>
-              </div>
-              <div className="sm:col-span-2">
-                <dt className="font-label text-label-md text-on-surface-variant">منهجية التحليل</dt>
-                <dd className="mt-0.5 leading-relaxed text-on-surface">{sampleMeta.methodology}</dd>
-              </div>
-            </dl>
-          </section>
         )}
       </div>
     </AppShell>

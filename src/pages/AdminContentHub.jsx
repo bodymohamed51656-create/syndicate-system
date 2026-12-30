@@ -78,7 +78,7 @@ const EMPTY_SALARY = {
   minSalary: "",
   maxSalary: "",
   sampleSize: "",
-  dataSource: "بيانات استرشادية تجريبية مجهولة الهوية — عرض أولي للمسابقة",
+  dataSource: "بيانات استرشادية لسوق العمل الهندسي — نقابة المهندسين بالبحيرة",
   collectedAt: "2026-12",
   methodology: "",
 };

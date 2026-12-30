@@ -14,6 +14,7 @@ import {
 } from "recharts";
 import AppShell from "../components/AppShell";
 import { subscribeAdminRadarData } from "../services/dashboardService";
+import { computeRatingsSummary } from "../services/ratingsService";
 import { todayCairoIso, toMillis } from "../utils/date";
 
 const STATUS_LABELS = {
@@ -51,6 +52,7 @@ function downloadCsv(filename, rows) {
 export default function AdminRadar() {
   const [requests, setRequests] = useState([]);
   const [aiLogs, setAiLogs] = useState([]);
+  const [ratings, setRatings] = useState([]);
   const [complaintsCount, setComplaintsCount] = useState(0);
   const [engineersCount, setEngineersCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -59,7 +61,7 @@ export default function AdminRadar() {
     let loaded = 0;
     const tick = () => {
       loaded += 1;
-      if (loaded >= 4) setLoading(false);
+      if (loaded >= 5) setLoading(false);
     };
 
     return subscribeAdminRadarData({
@@ -67,9 +69,12 @@ export default function AdminRadar() {
       onAiLogs: setAiLogs,
       onComplaintsCount: setComplaintsCount,
       onEngineersCount: setEngineersCount,
+      onRatings: setRatings,
       onStreamReady: tick,
     });
   }, []);
+
+  const ratingsSummary = useMemo(() => computeRatingsSummary(ratings), [ratings]);
 
   const submittedRequests = useMemo(
     () => requests.filter((r) => r.status !== "draft"),
@@ -171,6 +176,14 @@ export default function AdminRadar() {
       ["متوسط زمن المعالجة (ساعة)", kpis.avgHours],
       ["إجمالي الشكاوى والمقترحات", complaintsCount],
       ["إجمالي تفاعلات الذكاء الاصطناعي", kpis.aiCount],
+      [
+        "مؤشر رضا المهندسين (من 5)",
+        ratingsSummary.totalCount > 0 ? ratingsSummary.averageScore : "—",
+      ],
+      ["عدد تقييمات الخدمات", ratingsSummary.totalCount],
+      [],
+      ["رضا المهندسين حسب الخدمة", "متوسط التقييم (من 5)", "عدد التقييمات"],
+      ...ratingsSummary.byService.map((s) => [s.serviceTitle, s.average, s.count]),
       [],
       ["أكثر الخدمات طلباً", "العدد"],
       ...serviceChartData.map((d) => [d.name, d.العدد]),
@@ -178,7 +191,7 @@ export default function AdminRadar() {
       ["توزيع الطلبات حسب الشعبة", "العدد"],
       ...divisionChartData.map((d) => [d.name, d.الطلبات]),
       [],
-      ["أكثر الاستفسارات تكراراً (مجهولة الهوية)", "الوحدة", "التكرار"],
+      ["أكثر الاستفسارات تكراراً", "الوحدة", "التكرار"],
       ...topQuestions.map((q) => [q.question, q.module, q.count]),
     ];
     downloadCsv(`syndicate-radar-${todayCairoIso()}.csv`, rows);
@@ -187,7 +200,7 @@ export default function AdminRadar() {
   return (
     <AppShell
       title="الرادار التحليلي والتقارير"
-      subtitle="تحليل استخدام الخدمات ومؤشرات الذكاء الاصطناعي (مجهولة الهوية) مع قابلية الطباعة والتصدير"
+      subtitle="تحليل استخدام الخدمات ومؤشرات الذكاء الاصطناعي مع قابلية الطباعة والتصدير"
       headerAction={
         <div className="no-print flex items-center gap-1.5 sm:gap-gutter-xs">
           <button
@@ -222,12 +235,12 @@ export default function AdminRadar() {
             تقرير الرادار التحليلي — نقابة المهندسين بالبحيرة
           </h2>
           <p className="font-label text-label-md text-on-surface-variant">
-            تاريخ التقرير: {todayCairoIso()} • جميع المؤشرات مجهولة الهوية
+            تاريخ التقرير: {todayCairoIso()}
           </p>
         </div>
 
         {/* KPI Row */}
-        <section className="grid grid-cols-2 gap-gutter-md xl:grid-cols-4">
+        <section className="grid grid-cols-2 gap-gutter-md lg:grid-cols-3 xl:grid-cols-5">
           <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm">
             <p className="font-label text-label-md text-on-surface-variant">الطلبات المرسلة</p>
             <p className="tabular-nums mt-1 font-headline text-headline-lg text-primary">
@@ -262,6 +275,26 @@ export default function AdminRadar() {
             </p>
             <p className="mt-1 font-label text-[11px] text-on-surface-variant">
               {complaintsCount} شكوى ومقترح مسجل
+            </p>
+          </div>
+          <div className="col-span-2 rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm lg:col-span-1">
+            <p className="font-label text-label-md text-on-surface-variant">مؤشر رضا المهندسين</p>
+            <p className="tabular-nums mt-1 flex items-center gap-1 font-headline text-headline-lg text-primary">
+              <span>{ratingsSummary.totalCount > 0 ? `${ratingsSummary.averageScore} / 5` : "—"}</span>
+              {ratingsSummary.totalCount > 0 && (
+                <span
+                  className="material-symbols-outlined text-[22px] text-amber-500"
+                  style={{ fontVariationSettings: "'FILL' 1" }}
+                  aria-hidden="true"
+                >
+                  star
+                </span>
+              )}
+            </p>
+            <p className="mt-1 font-label text-[11px] text-on-surface-variant">
+              {ratingsSummary.totalCount > 0
+                ? `بناءً على ${ratingsSummary.totalCount} تقييم للخدمات`
+                : "بانتظار أول تقييم من المهندسين"}
             </p>
           </div>
         </section>
@@ -374,6 +407,77 @@ export default function AdminRadar() {
               </section>
             </div>
 
+            {/* Service Satisfaction Breakdown */}
+            <section className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-sm">
+              <div className="mb-gutter-md flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-headline text-title-lg text-on-surface">
+                    تقييم رضا المهندسين حسب الخدمة
+                  </h2>
+                  <p className="font-body text-body-md text-on-surface-variant">
+                    متوسط تقييمات الأعضاء بعد استلام وثائقهم المعتمدة.
+                  </p>
+                </div>
+                {ratingsSummary.totalCount > 0 && (
+                  <span className="tabular-nums inline-flex items-center gap-1 rounded-full bg-primary-tint px-3 py-1 font-label text-label-md font-bold text-on-primary-tint">
+                    <span
+                      className="material-symbols-outlined text-[16px] text-amber-500"
+                      style={{ fontVariationSettings: "'FILL' 1" }}
+                      aria-hidden="true"
+                    >
+                      star
+                    </span>
+                    <span>
+                      {ratingsSummary.averageScore} / 5 ({ratingsSummary.totalCount})
+                    </span>
+                  </span>
+                )}
+              </div>
+
+              {ratingsSummary.byService.length === 0 ? (
+                <p className="rounded-lg border border-outline-variant bg-surface-container-low p-gutter-md text-center font-label text-label-md text-on-surface-variant">
+                  لا توجد تقييمات مسجلة بعد — تظهر هنا تلقائياً بمجرد تقييم المهندسين لطلباتهم الصادرة.
+                </p>
+              ) : (
+                <div className="grid gap-gutter-md md:grid-cols-2">
+                  {ratingsSummary.byService.map((item) => {
+                    const pct = Math.min(100, Math.round((item.average / 5) * 100));
+                    return (
+                      <div
+                        key={item.serviceTitle}
+                        className="flex flex-col gap-1.5 rounded-lg border border-outline-variant/70 bg-surface p-3.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate font-title text-label-lg text-on-surface">
+                            {item.serviceTitle}
+                          </span>
+                          <span className="tabular-nums inline-flex shrink-0 items-center gap-1 font-label text-label-md font-bold text-primary">
+                            <span
+                              className="material-symbols-outlined text-[16px] text-amber-500"
+                              style={{ fontVariationSettings: "'FILL' 1" }}
+                              aria-hidden="true"
+                            >
+                              star
+                            </span>
+                            <span>{item.average}</span>
+                            <span className="font-normal text-on-surface-variant">
+                              ({item.count})
+                            </span>
+                          </span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-surface-container">
+                          <div
+                            className="h-full rounded-full bg-primary transition-all"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
             {/* Top Anonymized AI Queries */}
             <section className="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-outline-variant p-gutter-lg">
@@ -382,12 +486,9 @@ export default function AdminRadar() {
                     أبرز استفسارات المهندسين في الذكاء الاصطناعي
                   </h2>
                   <p className="font-body text-body-md text-on-surface-variant">
-                    تحليل مجهول الهوية يساعد النقابة على اكتشاف الأسئلة المتكررة وتحسين الخدمات.
+                    تحليل يساعد النقابة على اكتشاف الأسئلة المتكررة وتحسين الخدمات.
                   </p>
                 </div>
-                <span className="rounded-full bg-secondary-container px-gutter-md py-1 font-label text-label-sm text-on-secondary-container">
-                  مجهول الهوية بالكامل
-                </span>
               </div>
               {topQuestions.length === 0 ? (
                 <p className="p-gutter-lg text-center text-on-surface-variant">

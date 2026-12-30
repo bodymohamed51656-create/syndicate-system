@@ -55,6 +55,13 @@ export async function saveNewsItem(data, existingId = null) {
     committeeId: String(data.committeeId || "").trim(),
     committeeName: String(data.committeeName || "").trim(),
   };
+  const parsedCapacity = Number(data.capacity);
+  const eventFields = {
+    registrationEnabled: Boolean(data.registrationEnabled),
+    capacity: Number.isFinite(parsedCapacity) && parsedCapacity > 0 ? Math.floor(parsedCapacity) : 0,
+    eventDate: String(data.eventDate || "").trim(),
+    eventLocation: String(data.eventLocation || "").trim(),
+  };
 
   if (existingId) {
     await update(ref(db, `news/${existingId}`), {
@@ -64,6 +71,7 @@ export async function saveNewsItem(data, existingId = null) {
       content: data.content.trim(),
       expiresAt: data.expiresAt || "",
       ...committeeFields,
+      ...eventFields,
       updatedAt: now,
     });
     return existingId;
@@ -78,6 +86,7 @@ export async function saveNewsItem(data, existingId = null) {
     status: "draft",
     expiresAt: data.expiresAt || "",
     ...committeeFields,
+    ...eventFields,
     createdBy: data.createdBy || "مسؤول النقابة",
     createdAt: now,
     publishedAt: "",

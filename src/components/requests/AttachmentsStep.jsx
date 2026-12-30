@@ -26,15 +26,19 @@ export default function AttachmentsStep({
 }) {
   return (
     <div className="flex flex-col gap-gutter-lg">
-      {/* Selected Service Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-gutter-sm rounded-md border border-outline-variant bg-primary-tint px-gutter-md py-gutter-sm">
-        <div className="flex flex-col gap-gutter-xs">
-          <span className="font-label text-label-md text-on-primary-tint">الخدمة المختارة</span>
+      {/* Selected Service Banner (with full service description in Step 2) */}
+      <div className="flex flex-wrap items-start justify-between gap-gutter-sm rounded-lg border border-outline-variant bg-primary-tint px-gutter-md py-gutter-md">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="font-title text-title-md text-on-surface">
             {selectedService.title}
           </span>
+          {selectedService.description && (
+            <p className="font-body text-body-md leading-relaxed text-on-surface-variant">
+              {selectedService.description}
+            </p>
+          )}
         </div>
-        <span className="tabular-nums rounded border border-outline-variant bg-surface-container-lowest px-gutter-md py-gutter-xs font-label text-label-lg text-primary">
+        <span className="tabular-nums shrink-0 rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-md py-gutter-xs font-label text-label-lg font-bold text-primary">
           {Number(selectedService.fee || 0) > 0 ? `${selectedService.fee} جنيه` : "مجانية"}
         </span>
       </div>
@@ -151,11 +155,6 @@ export default function AttachmentsStep({
                           <p className="truncate font-mono text-mono-md text-on-surface-variant">
                             {fileMeta.name}{" "}
                             <span className="tabular-nums">({fileMeta.sizeKb} KB)</span>
-                            {fileMeta.storageType === "rtdb_compressed" && (
-                              <span className="mr-2 rounded bg-surface-container px-1.5 py-0.5 font-label text-[10px] text-secondary">
-                                مضغوطة للمعاينة
-                              </span>
-                            )}
                           </p>
                         ) : (
                           <p
@@ -167,7 +166,7 @@ export default function AttachmentsStep({
                           >
                             {isMissingError
                               ? "لم يتم إرفاق ملف لهذا المستند — اختر صورة أو PDF."
-                              : "اختر صورة واضحة أو ملف PDF (تُضغط الصور تلقائياً قبل الحفظ)."}
+                              : "اختر صورة واضحة أو ملف PDF."}
                           </p>
                         )}
                       </div>
@@ -301,11 +300,11 @@ export default function AttachmentsStep({
                               تعذر قراءة الاسم
                             </span>
                           )}
-                          <span className="rounded-full bg-surface-container-lowest/80 px-2 py-0.5 font-label text-[10px] text-on-surface">
-                            {aiResult.nameMatch === "mismatch"
-                              ? "مطلوب تغيير المستند"
-                              : "فحص استرشادي — الاعتماد النهائي للموظف"}
-                          </span>
+                          {aiResult.nameMatch === "mismatch" && (
+                            <span className="rounded-full bg-surface-container-lowest/80 px-2 py-0.5 font-label text-[10px] text-on-surface">
+                              مطلوب تغيير المستند
+                            </span>
+                          )}
                         </div>
                       </div>
                       {aiResult.extractedName && aiResult.nameMatch !== "not_applicable" && (
@@ -347,7 +346,7 @@ export default function AttachmentsStep({
       {/* Optional Extra Attachments */}
       <div className="flex flex-col gap-gutter-sm">
         <label className="font-title text-title-md text-on-surface">
-          مستندات داعمة إضافية (اختياري — بحد أقصى 5 ملفات)
+          مرفقات إضافية (اختياري)
         </label>
         <label className="flex cursor-pointer flex-col items-center justify-center gap-gutter-xs rounded-lg border border-dashed border-outline bg-surface-container-low px-gutter-md py-gutter-lg text-center transition-colors duration-state-change hover:border-primary hover:bg-primary-tint/40">
           <span
@@ -367,19 +366,6 @@ export default function AttachmentsStep({
             className="sr-only"
           />
         </label>
-
-        <p className="flex items-start gap-gutter-xs font-body text-body-md text-on-surface-variant">
-          <span
-            className="material-symbols-outlined mt-0.5 shrink-0 text-title-md text-secondary"
-            aria-hidden="true"
-          >
-            shield
-          </span>
-          <span>
-            للتوافق مع خطة Firebase Spark المجانية تُضغط الصور تلقائياً داخل المتصفح وتُحفظ في مسار
-            منفصل للمعاينة السريعة عند المراجعة. استخدم مستندات تجريبية فقط أثناء فترة المسابقة.
-          </span>
-        </p>
 
         {extraAttachments.length > 0 && (
           <ul className="flex flex-col gap-gutter-xs">

@@ -204,7 +204,7 @@ export default function DigitalSyndicateCard({
                 الرمز الرقمي قيد التفعيل
               </p>
               <p className="text-xs leading-relaxed text-ink-secondary">
-                يصدر رمز QR الدائم فور تجديد الاشتراك السنوي أو اعتماد أول وثيقة نقابية.
+                يصدر رمز QR الدائم فور اعتماد أول وثيقة نقابية.
               </p>
             </div>
           )}
@@ -240,12 +240,12 @@ export default function DigitalSyndicateCard({
             </div>
           ) : (
             <Link
-              to="/engineer/new?service=srv_renew"
+              to="/engineer/new"
               tabIndex={flipped ? 0 : -1}
               onClick={onNavigateVerify}
               className="no-print inline-flex min-h-[38px] w-full items-center justify-center rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary transition-colors hover:bg-primary-container"
             >
-              تجديد الاشتراك السنوي
+              تقديم طلب خدمة
             </Link>
           )}
         </div>

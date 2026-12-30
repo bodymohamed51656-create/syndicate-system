@@ -5,6 +5,7 @@ import DigitalSyndicateCard from "../components/ui/DigitalSyndicateCard";
 import ModalDialog from "../components/ui/ModalDialog";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { OFFICIAL_SERVICE_CATEGORIES } from "../data/seedData";
 import {
   REQUEST_STATUS_META,
   subscribeMyRequests,
@@ -92,7 +93,7 @@ function getRequestStepSummary(status, isFree = false) {
         step: 2,
         total,
         note: isFree
-          ? "قيد مراجعة وموافقة الإدارة (بدون خزينة)"
+          ? "قيد مراجعة وموافقة الإدارة"
           : "قيد المراجعة الفنية والإدارية",
         dotCls: "bg-primary",
       };
@@ -137,7 +138,7 @@ export default function EngineerHome() {
     () => readOfflineCache("services_catalog", []).length === 0
   );
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedCategory, setSelectedCategory] = useState("");
   const [qrModalOpen, setQrModalOpen] = useState(false);
 
   useEffect(() => {
@@ -235,25 +236,32 @@ export default function EngineerHome() {
   const subMeta = useMemo(() => getSubscriptionMeta(profile), [profile]);
 
   const categories = useMemo(() => {
-    const unique = new Set();
+    const present = new Set();
     services.forEach((srv) => {
-      if (srv.category) unique.add(srv.category);
+      if (srv.category) present.add(srv.category);
     });
-    return ["all", ...Array.from(unique)];
+    const ordered = OFFICIAL_SERVICE_CATEGORIES.filter((cat) => present.has(cat));
+    present.forEach((cat) => {
+      if (!ordered.includes(cat)) ordered.push(cat);
+    });
+    return ordered;
   }, [services]);
+
+  const effectiveCategory =
+    selectedCategory && categories.includes(selectedCategory)
+      ? selectedCategory
+      : categories[0] || "";
 
   const filteredServices = useMemo(() => {
     const q = normalizeArabic(searchQuery);
-    return services.filter((srv) => {
-      const catOk = selectedCategory === "all" || srv.category === selectedCategory;
-      if (!catOk) return false;
-      if (!q) return true;
-      const haystack = normalizeArabic(
-        `${srv.title || ""} ${srv.description || ""} ${srv.category || ""}`
+    if (q) {
+      return services.filter((srv) =>
+        normalizeArabic(`${srv.title || ""} ${srv.category || ""}`).includes(q)
       );
-      return haystack.includes(q);
-    });
-  }, [services, searchQuery, selectedCategory]);
+    }
+    if (!effectiveCategory) return services;
+    return services.filter((srv) => srv.category === effectiveCategory);
+  }, [services, searchQuery, effectiveCategory]);
 
   const engineerName = profile?.fullName || user?.displayName || "مهندس";
   const isVerified = Boolean(profile?.verifiedBySyndicate) || subMeta.active;
@@ -390,11 +398,11 @@ export default function EngineerHome() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={handleSearchKeyDown}
-                placeholder="ماذا تريد إنجازه اليوم؟ (شهادة، تجديد، كارنيه...)"
+                placeholder="ماذا تريد إنجازه اليوم؟ (شهادة قيد، إشراف، رحلات، إسكان...)"
                 aria-label="ابحث عن خدمة نقابية"
                 className="min-h-[38px] w-full border-0 bg-transparent font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-0"
               />
-              {searchQuery ? (
+              {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
@@ -405,10 +413,6 @@ export default function EngineerHome() {
                     close
                   </span>
                 </button>
-              ) : (
-                <span className="tabular-nums hidden shrink-0 rounded bg-primary-tint px-2 py-0.5 font-label text-label-sm text-on-primary-tint sm:inline">
-                  {services.length} خدمات
-                </span>
               )}
             </div>
 
@@ -430,29 +434,29 @@ export default function EngineerHome() {
           </div>
 
           {/* Quick Category Filter Chips (Horizontal Swipe on Mobile) */}
-          {categories.length > 2 && (
+          {categories.length > 1 && (
             <div
               className="scrollbar-none flex flex-nowrap items-center gap-1.5 overflow-x-auto pt-1 sm:flex-wrap sm:gap-gutter-xs"
               role="group"
-              aria-label="تصفية الخدمات حسب التصنيف"
+              aria-label="أقسام الخدمات النقابية"
             >
-              <span className="ml-1 shrink-0 font-label text-label-sm text-on-surface-variant">
-                تصفية:
-              </span>
               {categories.map((cat) => {
-                const active = selectedCategory === cat;
+                const active = !searchQuery.trim() && effectiveCategory === cat;
                 return (
                   <button
                     key={cat}
                     type="button"
-                    onClick={() => setSelectedCategory(cat)}
+                    onClick={() => {
+                      setSearchQuery("");
+                      setSelectedCategory(cat);
+                    }}
                     className={
                       active
                         ? "shrink-0 rounded-full bg-primary px-3.5 py-1.5 font-label text-label-sm text-on-primary transition-colors duration-state-change"
                         : "shrink-0 rounded-full border border-outline-variant bg-surface px-3.5 py-1.5 font-label text-label-sm text-on-surface-variant transition-colors duration-state-change hover:border-primary hover:text-on-surface"
                     }
                   >
-                    {cat === "all" ? `الكل (${services.length})` : cat}
+                    {cat}
                   </button>
                 );
               })}
@@ -471,11 +475,11 @@ export default function EngineerHome() {
               <h2 className="font-headline text-title-lg text-on-surface">
                 دليل الخدمات الإلكترونية
               </h2>
-              <span className="font-label text-label-md text-on-surface-variant">
-                {loadingServices
-                  ? "جارٍ التحديث..."
-                  : `عرض ${filteredServices.length} من ${services.length} خدمة — مع فحص AI للمستندات`}
-              </span>
+              {loadingServices && (
+                <span className="font-label text-label-md text-on-surface-variant">
+                  جارٍ التحديث...
+                </span>
+              )}
             </header>
 
             {loadingServices ? (
@@ -513,11 +517,11 @@ export default function EngineerHome() {
                   type="button"
                   onClick={() => {
                     setSearchQuery("");
-                    setSelectedCategory("all");
+                    setSelectedCategory(categories[0] || "");
                   }}
                   className="rounded-md border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-xs font-label text-label-md text-primary hover:border-primary"
                 >
-                  عرض جميع الخدمات
+                  مسح البحث
                 </button>
               </div>
             ) : (
@@ -571,10 +575,11 @@ export default function EngineerHome() {
                                   >
                                     {srv.title}
                                   </Link>
-                                  <p className="line-clamp-1 font-body text-label-md text-on-surface-variant">
-                                    {docsCount > 0 ? `مستندات مطلوبة: ${docsCount} • ` : ""}
-                                    {srv.description}
-                                  </p>
+                                  {docsCount > 0 && (
+                                    <p className="font-label text-label-sm text-on-surface-variant">
+                                      {docsCount} مستند مطلوب
+                                    </p>
+                                  )}
                                 </div>
                               </div>
                             </td>

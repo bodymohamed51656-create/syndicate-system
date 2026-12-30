@@ -1,11 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import AppShell from "../components/AppShell";
 import AiReviewCard from "../components/ui/AiReviewCard";
 import FeedbackBanner from "../components/ui/FeedbackBanner";
+import ModalDialog from "../components/ui/ModalDialog";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { logAiInteraction, reviewContentWithAi } from "../services/aiService";
 import { recordSystemAuditSafe } from "../services/auditService";
 import { subscribeCommittees } from "../services/committeesService";
+import {
+  exportEventAttendeesExcel,
+  isEventRegistrable,
+  subscribeAllEventRegistrations,
+  toggleAttendeeCheckIn,
+} from "../services/eventRegistrationsService";
 import {
   deleteNewsItem,
   saveNewsItem,
@@ -15,6 +23,7 @@ import {
 import { todayCairoIso } from "../utils/date";
 
 const CATEGORIES = ["أخبار النقابة", "فعاليات ومؤتمرات", "رحلات", "مسابقات", "لجان", "إعلان إداري"];
+const EVENT_CATEGORIES = new Set(["فعاليات ومؤتمرات", "رحلات", "مسابقات"]);
 
 const STATUS_META = {
   draft: {
@@ -42,16 +51,25 @@ const EMPTY_FORM = {
   summary: "",
   content: "",
   expiresAt: "",
+  registrationEnabled: false,
+  capacity: "",
+  eventDate: "",
+  eventLocation: "",
 };
 
 const todayIso = todayCairoIso;
 
 export default function AdminNews() {
   const { user, profile } = useAuth();
+  const toast = useToast();
   const adminName = profile?.fullName || user?.displayName || user?.email || "مسؤول النقابة";
 
   const [items, setItems] = useState([]);
   const [committees, setCommittees] = useState([]);
+  const [registrations, setRegistrations] = useState([]);
+  const [rosterEvent, setRosterEvent] = useState(null);
+  const [exportingRoster, setExportingRoster] = useState(false);
+  const [togglingRegId, setTogglingRegId] = useState("");
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState(null);
@@ -76,11 +94,64 @@ export default function AdminNews() {
       (list) => setCommittees(list.filter((c) => c.active !== false)),
       () => setCommittees([])
     );
+    const unsubRegs = subscribeAllEventRegistrations(
+      setRegistrations,
+      () => setRegistrations([])
+    );
     return () => {
       unsub();
       unsubCommittees();
+      unsubRegs();
     };
   }, []);
+
+  const attendeesByEvent = useMemo(() => {
+    const map = new Map();
+    registrations.forEach((reg) => {
+      if (!reg.eventId) return;
+      const list = map.get(reg.eventId) || [];
+      list.push(reg);
+      map.set(reg.eventId, list);
+    });
+    return map;
+  }, [registrations]);
+
+  const activeRosterList = useMemo(
+    () => (rosterEvent ? attendeesByEvent.get(rosterEvent.id) || [] : []),
+    [rosterEvent, attendeesByEvent]
+  );
+
+  const checkedInCount = useMemo(
+    () => activeRosterList.filter((r) => r.status === "checked_in").length,
+    [activeRosterList]
+  );
+
+  const handleToggleCheckIn = async (reg) => {
+    if (!reg?.id || togglingRegId) return;
+    setTogglingRegId(reg.id);
+    try {
+      const nextCheckedIn = reg.status !== "checked_in";
+      await toggleAttendeeCheckIn({ regId: reg.id, checkedIn: nextCheckedIn, adminName });
+      toast.success(nextCheckedIn ? `تم تأكيد حضور ${reg.engineerName}` : "تم إلغاء تأكيد الحضور");
+    } catch (err) {
+      toast.error(err?.message || "تعذر تحديث حالة الحضور.");
+    } finally {
+      setTogglingRegId("");
+    }
+  };
+
+  const handleExportRosterExcel = async () => {
+    if (!rosterEvent || exportingRoster) return;
+    setExportingRoster(true);
+    try {
+      const result = await exportEventAttendeesExcel(rosterEvent, activeRosterList);
+      toast.success(`تم تصدير كشف الحضور (${result.count} مهندس)`);
+    } catch (err) {
+      toast.error(err?.message || "تعذر تصدير ملف Excel.");
+    } finally {
+      setExportingRoster(false);
+    }
+  };
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -168,6 +239,10 @@ export default function AdminNews() {
       summary: item.summary || "",
       content: item.content || "",
       expiresAt: item.expiresAt || "",
+      registrationEnabled: isEventRegistrable(item),
+      capacity: item.capacity ? String(item.capacity) : "",
+      eventDate: item.eventDate || "",
+      eventLocation: item.eventLocation || "",
     });
     setFeedback({ type: "", text: "" });
   };
@@ -285,7 +360,16 @@ export default function AdminNews() {
                   <select
                     id="news-cat"
                     value={form.category}
-                    onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
+                    onChange={(e) => {
+                      const nextCat = e.target.value;
+                      setForm((f) => ({
+                        ...f,
+                        category: nextCat,
+                        registrationEnabled: editingId
+                          ? f.registrationEnabled
+                          : EVENT_CATEGORIES.has(nextCat),
+                      }));
+                    }}
                     className={INPUT_CLS}
                   >
                     {CATEGORIES.map((cat) => (
@@ -366,6 +450,74 @@ export default function AdminNews() {
                 />
               </div>
 
+              {/* Event Registration & QR Ticket Settings */}
+              <div className="rounded-lg border border-outline-variant bg-surface-container-low/60 p-3">
+                <label className="flex cursor-pointer items-center gap-2 font-label text-label-md text-on-surface">
+                  <input
+                    type="checkbox"
+                    checked={form.registrationEnabled}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, registrationEnabled: e.target.checked }))
+                    }
+                    className="h-4 w-4 rounded border-outline-variant accent-primary"
+                  />
+                  <span>إتاحة تسجيل الحضور وإصدار تذكرة QR للمهندسين</span>
+                </label>
+
+                {form.registrationEnabled && (
+                  <div className="mt-3 grid grid-cols-1 gap-gutter-sm sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="news-event-date"
+                        className="mb-1 block font-label text-label-sm text-on-surface-variant"
+                      >
+                        تاريخ الفعالية
+                      </label>
+                      <input
+                        id="news-event-date"
+                        type="date"
+                        value={form.eventDate}
+                        onChange={(e) => setForm((f) => ({ ...f, eventDate: e.target.value }))}
+                        className={`${INPUT_CLS} tabular-nums`}
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="news-capacity"
+                        className="mb-1 block font-label text-label-sm text-on-surface-variant"
+                      >
+                        الحد الأقصى للمقاعد (اختياري)
+                      </label>
+                      <input
+                        id="news-capacity"
+                        type="number"
+                        min="0"
+                        value={form.capacity}
+                        onChange={(e) => setForm((f) => ({ ...f, capacity: e.target.value }))}
+                        placeholder="مثال: 50 (أو فارغ لمفتوح)"
+                        className={`${INPUT_CLS} tabular-nums`}
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label
+                        htmlFor="news-location"
+                        className="mb-1 block font-label text-label-sm text-on-surface-variant"
+                      >
+                        مكان الانعقاد (اختياري)
+                      </label>
+                      <input
+                        id="news-location"
+                        type="text"
+                        value={form.eventLocation}
+                        onChange={(e) => setForm((f) => ({ ...f, eventLocation: e.target.value }))}
+                        placeholder="مثال: قاعة المؤتمرات — مقر النقابة بدمنهور"
+                        className={INPUT_CLS}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <button
                 type="button"
                 disabled={reviewingAi}
@@ -425,6 +577,8 @@ export default function AdminNews() {
               {items.map((item) => {
                 const st = STATUS_META[item.status] || STATUS_META.draft;
                 const isExpired = Boolean(item.expiresAt && item.expiresAt < today);
+                const eventAttendees = attendeesByEvent.get(item.id) || [];
+                const showAttendeesBtn = isEventRegistrable(item) || eventAttendees.length > 0;
 
                 return (
                   <article
@@ -513,6 +667,22 @@ export default function AdminNews() {
                         </button>
                       )}
 
+                      {showAttendeesBtn && (
+                        <button
+                          type="button"
+                          onClick={() => setRosterEvent(item)}
+                          className="tabular-nums inline-flex min-h-8 items-center gap-1 rounded-md border border-primary/30 bg-primary-tint px-gutter-sm font-label text-label-md text-on-primary-tint transition-colors hover:bg-primary hover:text-on-primary"
+                        >
+                          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                            groups
+                          </span>
+                          <span>
+                            المسجلون ({eventAttendees.length}
+                            {Number(item.capacity || 0) > 0 ? ` / ${item.capacity}` : ""})
+                          </span>
+                        </button>
+                      )}
+
                       <button
                         type="button"
                         onClick={() => handleEdit(item)}
@@ -562,6 +732,121 @@ export default function AdminNews() {
           )}
         </section>
       </div>
+
+      {/* Event Attendees & Check-in Roster Modal */}
+      <ModalDialog
+        open={Boolean(rosterEvent)}
+        onClose={() => setRosterEvent(null)}
+        title={`كشف المسجلين — ${rosterEvent?.title || ""}`}
+        subtitle={
+          rosterEvent
+            ? `المسجلون: ${activeRosterList.length}${
+                Number(rosterEvent.capacity || 0) > 0 ? ` / ${rosterEvent.capacity}` : ""
+              } • تم تأكيد حضورهم: ${checkedInCount}`
+            : ""
+        }
+        size="lg"
+        footer={
+          <div className="flex w-full flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              disabled={exportingRoster || activeRosterList.length === 0}
+              onClick={handleExportRosterExcel}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-primary px-gutter-md font-label text-label-md text-on-primary hover:bg-primary-container disabled:opacity-50"
+            >
+              <span
+                className={`material-symbols-outlined text-title-md ${
+                  exportingRoster ? "animate-spin" : ""
+                }`}
+                aria-hidden="true"
+              >
+                {exportingRoster ? "progress_activity" : "table_view"}
+              </span>
+              <span>تصدير كشف الحضور (Excel)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setRosterEvent(null)}
+              className="inline-flex min-h-9 items-center rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-md font-label text-label-md text-on-surface hover:bg-surface-container-low"
+            >
+              إغلاق
+            </button>
+          </div>
+        }
+      >
+        {activeRosterList.length === 0 ? (
+          <p className="rounded-lg border border-outline-variant bg-surface-container-low p-gutter-lg text-center font-label text-label-md text-on-surface-variant">
+            لم يسجّل أي مهندس في هذه الفعالية حتى الآن.
+          </p>
+        ) : (
+          <div className="overflow-x-auto rounded-lg border border-outline-variant">
+            <table className="w-full min-w-[560px] border-collapse text-right font-body text-body-md">
+              <thead className="border-b border-outline-variant bg-surface-container-low font-label text-label-sm text-on-surface-variant">
+                <tr>
+                  <th className="px-3 py-2.5">المهندس</th>
+                  <th className="px-3 py-2.5">رقم القيد</th>
+                  <th className="px-3 py-2.5">كود التذكرة</th>
+                  <th className="px-3 py-2.5">الحالة</th>
+                  <th className="px-3 py-2.5 text-left">تأكيد الحضور</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-outline-variant/60">
+                {activeRosterList.map((reg) => {
+                  const isChecked = reg.status === "checked_in";
+                  const busy = togglingRegId === reg.id;
+                  return (
+                    <tr key={reg.id} className="hover:bg-surface-container-low/40">
+                      <td className="px-3 py-2.5">
+                        <p className="font-title text-label-lg text-on-surface">{reg.engineerName}</p>
+                        <p className="font-label text-label-sm text-on-surface-variant">
+                          {reg.division}
+                        </p>
+                      </td>
+                      <td dir="ltr" className="tabular-nums px-3 py-2.5 text-right font-mono text-xs">
+                        {reg.syndicateId}
+                      </td>
+                      <td
+                        dir="ltr"
+                        className="tabular-nums px-3 py-2.5 text-right font-mono text-xs font-semibold text-primary"
+                      >
+                        {reg.ticketCode}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-0.5 font-label text-[11px] font-semibold ${
+                            isChecked
+                              ? "bg-secondary-container text-on-secondary-container"
+                              : "bg-primary-tint text-on-primary-tint"
+                          }`}
+                        >
+                          {isChecked ? "حضر" : "مسجّل"}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5 text-left">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleToggleCheckIn(reg)}
+                          className={`inline-flex min-h-8 items-center gap-1 rounded-md px-2.5 font-label text-label-sm transition-colors disabled:opacity-60 ${
+                            isChecked
+                              ? "border border-outline-variant bg-surface text-on-surface-variant hover:bg-surface-container"
+                              : "bg-secondary text-on-secondary hover:opacity-95"
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                            {isChecked ? "undo" : "how_to_reg"}
+                          </span>
+                          <span>{isChecked ? "إلغاء التأكيد" : "تأكيد الحضور"}</span>
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </ModalDialog>
     </AppShell>
   );
 }

@@ -19,14 +19,18 @@ describe("arabicText helpers", () => {
 
 describe("serviceVisuals helpers", () => {
   it("resolves Material Symbols icon names by service semantics", () => {
-    expect(getServiceIcon({ title: "بدل فاقد / تجديد كارنيه" })).toBe("badge");
-    expect(getServiceIcon({ category: "رعاية صحية", title: "طلب موافقة طبية" })).toBe(
+    expect(getServiceIcon({ title: "شهادة إشراف هندسي / اعتماد لوحات" })).toBe("architecture");
+    expect(getServiceIcon({ title: "تكريم ومنحة تفوق أبناء المهندسين" })).toBe("emoji_events");
+    expect(getServiceIcon({ title: "حجز رحلات ومصايف وحفلات النقابة" })).toBe("luggage");
+    expect(getServiceIcon({ title: "حجز قاعات نادي المهندسين بالبحيرة" })).toBe("stadium");
+    expect(getServiceIcon({ title: "تسجيل رغبة في مشروعات الإسكان بالبحيرة" })).toBe("home_work");
+    expect(getServiceIcon({ title: "التسجيل في الدورات والمسابقات الهندسية" })).toBe("school");
+    expect(getServiceIcon({ category: "الرعاية الطبية والاجتماعية", title: "طلب موافقة تحويل طبي / روشتة" })).toBe(
       "medical_services"
     );
-    expect(getServiceIcon({ title: "تجديد الاشتراك السنوي" })).toBe("autorenew");
     expect(getServiceIcon({ title: "استخراج شهادة قيد" })).toBe("workspace_premium");
     expect(getServiceIcon({ title: "إفادة لمن يهمه الأمر" })).toBe("description");
-    expect(getServiceIcon({ title: "تحديث بيانات العضوية" })).toBe("manage_accounts");
+    expect(getServiceIcon({ title: "تحديث بيانات العضوية والتخصص والمهارات" })).toBe("manage_accounts");
     expect(getServiceIcon({ title: "خدمة أخرى غير مصنفة" })).toBe("assignment");
   });
 

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import AppShell from "../components/AppShell";
+import AccessibilityPanel from "../components/ui/AccessibilityPanel";
 import DigitalSyndicateCard from "../components/ui/DigitalSyndicateCard";
 import EmptyStateVisual from "../components/ui/EmptyStateVisual";
 import FeedbackBanner from "../components/ui/FeedbackBanner";
@@ -317,19 +318,6 @@ export default function EngineerProfile() {
                   </div>
                 </div>
               )}
-
-              <div className="mt-gutter-md flex items-start gap-2 rounded-lg bg-surface-container-low p-gutter-md text-body-sm text-on-surface-variant">
-                <span
-                  className="material-symbols-outlined mt-0.5 shrink-0 text-title-md text-secondary"
-                  aria-hidden="true"
-                >
-                  shield_lock
-                </span>
-                <p className="leading-relaxed">
-                  حفاظاً على سلامة السجل النقابي، لا تُعدَّل البيانات الرسمية مباشرة؛ يمكنك تقديم طلب
-                  «تحديث بيانات العضوية» (مجاني بدون خزينة) ليتم مراجعته واعتماده من الإدارة.
-                </p>
-              </div>
             </section>
 
             {/* Issued Certificates & Documents Archive */}
@@ -376,7 +364,7 @@ export default function EngineerProfile() {
                   <EmptyStateVisual
                     icon="workspace_premium"
                     title="لا توجد شهادات أو وثائق صادرة بعد"
-                    description="بمجرد اعتماد أي طلب شهادة قيد أو إفادة أو تجديد كارنيه، ستظهر هنا تلقائياً مع رمز التحقق الرقمي QR."
+                    description="بمجرد اعتماد أي طلب شهادة قيد أو إفادة أو شهادة إشراف أو حجز خدمة، ستظهر هنا تلقائياً مع رمز التحقق الرقمي QR."
                     action={
                       <Link
                         to="/engineer/new"
@@ -466,6 +454,9 @@ export default function EngineerProfile() {
                 expiryText={sub.expiryText}
               />
             </section>
+
+            {/* Accessibility & Display Preferences */}
+            <AccessibilityPanel />
 
             {/* Account Security & Actions */}
             <section className="no-print rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-lg">

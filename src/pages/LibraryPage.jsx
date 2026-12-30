@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import AppShell from "../components/AppShell";
 import EmptyStateVisual from "../components/ui/EmptyStateVisual";
-import FeedbackBanner from "../components/ui/FeedbackBanner";
 import { CardsSkeletonGrid } from "../components/ui/SkeletonLoaders";
 import {
   LIBRARY_TYPES,
@@ -54,14 +53,9 @@ export default function LibraryPage() {
   return (
     <AppShell
       title="المكتبة الهندسية الرقمية"
-      subtitle="الأكواد المصرية، المراجع، المواصفات الفنية، والأدلة المصنّفة وفق حقوق النشر والتراخيص"
+      subtitle="الأكواد المصرية، المراجع، والمواصفات والأدلة الهندسية"
     >
       <div className="flex flex-col gap-5 font-body text-on-surface">
-        <FeedbackBanner
-          type="info"
-          message="سياسة حقوق النشر والملكية الفكرية: تُتاح خاصية التنزيل فقط للمواد المفتوحة أو المرخّصة رسمياً لأعضاء النقابة. الأكواد المحمية تُعرض كبطاقات تعريفية مرجعية فقط دون استضافة غير مصرح بها."
-        />
-
         {/* Filters */}
         <div className="grid gap-3 rounded-2xl border border-border-subtle bg-white p-3.5 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)] md:grid-cols-12">
           <div className="relative md:col-span-6">

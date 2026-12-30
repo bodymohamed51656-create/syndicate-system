@@ -12,9 +12,12 @@ import {
   update,
 } from "firebase/database";
 import { db } from "../config/firebase";
+import { OFFICIAL_SERVICE_CATEGORIES } from "../data/seedData";
 import { deleteRequestAttachments } from "./attachmentsService";
 import { todayCairoIso } from "../utils/date";
 import { generateSecureDigits } from "../utils/validation";
+
+const DEPRECATED_SERVICE_IDS = new Set(["srv_renew", "srv_card"]);
 
 export const REQUEST_STATUS_META = {
   draft: { label: "مسودة", cls: "border-outline-variant bg-surface-container text-on-surface-variant" },
@@ -36,16 +39,30 @@ export function normalizeAuditLog(raw) {
 
 export function normalizeServices(rawVal) {
   if (!rawVal) return [];
-  return Object.entries(rawVal).map(([key, item]) => ({
-    ...item,
-    id: item.id || key,
-    fee: Number(item.fee || 0),
-    requiredDocs: Array.isArray(item.requiredDocs)
-      ? item.requiredDocs
-      : Array.isArray(item.documents)
-      ? item.documents
-      : [],
-  }));
+  const categoryOrder = new Map(
+    OFFICIAL_SERVICE_CATEGORIES.map((cat, idx) => [cat, idx])
+  );
+  return Object.entries(rawVal)
+    .filter(([key, item]) => {
+      if (!item || typeof item !== "object") return false;
+      const resolvedId = item.id || key;
+      return !DEPRECATED_SERVICE_IDS.has(resolvedId) && !DEPRECATED_SERVICE_IDS.has(key);
+    })
+    .map(([key, item]) => ({
+      ...item,
+      id: item.id || key,
+      fee: Number(item.fee || 0),
+      requiredDocs: Array.isArray(item.requiredDocs)
+        ? item.requiredDocs
+        : Array.isArray(item.documents)
+        ? item.documents
+        : [],
+    }))
+    .sort((a, b) => {
+      const catA = categoryOrder.has(a.category) ? categoryOrder.get(a.category) : 99;
+      const catB = categoryOrder.has(b.category) ? categoryOrder.get(b.category) : 99;
+      return catA - catB;
+    });
 }
 
 export function getMissingRequiredDocs(service, attachments = []) {

@@ -47,11 +47,11 @@ export async function saveSalaryEntry(data, existingId = null) {
     sampleSize: Math.max(1, Number(data.sampleSize || 1)),
     dataSource:
       String(data.dataSource || "").trim() ||
-      "بيانات استرشادية تجريبية لأغراض العرض الأولي بالمسابقة",
+      "بيانات استرشادية لسوق العمل الهندسي — نقابة المهندسين بالبحيرة",
     collectedAt: String(data.collectedAt || now.slice(0, 7)).trim(),
     methodology:
       String(data.methodology || "").trim() ||
-      "تجميع شرائح مجهولة الهوية مع التمييز بين المتوسط الحسابي والوسيط والنطاق التقريبي.",
+      "تجميع شرائح الرواتب الشهرية الصافية بالجنيه المصري مع التمييز بين المتوسط والوسيط والنطاق التقريبي.",
     isIllustrative: data.isIllustrative !== false,
     updatedAt: now,
   };

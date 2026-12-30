@@ -1,5 +1,13 @@
-import { get, ref, update } from "firebase/database";
+import { get, ref, set, update } from "firebase/database";
 import { db } from "../config/firebase";
+
+export const OFFICIAL_SERVICE_CATEGORIES = [
+  "مزاولة المهنة والشهادات",
+  "الرعاية الطبية والاجتماعية",
+  "الرحلات والنادي والترفيه",
+  "الإسكان والمشروعات",
+  "التدريب والمعاملات النقابية",
+];
 
 export const seedData = {
   meta: {
@@ -47,59 +55,95 @@ export const seedData = {
     "01209876543": "eng_002",
   },
   services: {
-    srv_renew: {
-      id: "srv_renew",
-      title: "تجديد الاشتراك السنوي",
-      category: "معاملات عامة",
-      fee: 350,
-      estimatedDays: 1,
-      requiredDocs: ["صورة كارنيه النقابة", "صورة بطاقة الرقم القومي"],
-      description: "تجديد العضوية السنوية وتحديث حالة الكارنيه الرقمي.",
-    },
     srv_cert: {
       id: "srv_cert",
       title: "استخراج شهادة قيد",
-      category: "مزاولة المهنة",
+      category: "مزاولة المهنة والشهادات",
       fee: 150,
       estimatedDays: 1,
       requiredDocs: ["صورة بطاقة الرقم القومي", "صورة كارنيه النقابة"],
-      description: "شهادة قيد رقمية موثقة برمز QR للتحقق الفوري.",
+      description: "شهادة قيد رسمية رقمية موثقة برمز QR للتحقق الفوري.",
     },
     srv_to_whom: {
       id: "srv_to_whom",
       title: "إفادة لمن يهمه الأمر",
-      category: "مزاولة المهنة",
+      category: "مزاولة المهنة والشهادات",
       fee: 100,
       estimatedDays: 1,
       requiredDocs: ["صورة كارنيه النقابة"],
-      description: "خطاب رسمي موجه للبنوك أو السفارات أو جهات العمل.",
+      description: "خطاب رسمي موثق موجه للبنوك أو السفارات أو جهات العمل.",
     },
-    srv_card: {
-      id: "srv_card",
-      title: "بدل فاقد / تجديد كارنيه",
-      category: "معاملات عامة",
-      fee: 200,
-      estimatedDays: 3,
-      requiredDocs: ["صورة شخصية حديثة", "صورة بطاقة الرقم القومي"],
-      description: "إعادة إصدار بطاقة العضوية النقابية.",
+    srv_eng_approval: {
+      id: "srv_eng_approval",
+      title: "شهادة إشراف هندسي / اعتماد لوحات",
+      category: "مزاولة المهنة والشهادات",
+      fee: 250,
+      estimatedDays: 2,
+      requiredDocs: ["صورة اللوحة أو التقرير الهندسي", "صورة كارنيه النقابة"],
+      description: "تقديم طلب إصدار شهادة إشراف هندسي أو اعتماد لوحات وتقارير فنية بمقر النقابة الفرعية بالبحيرة.",
     },
     srv_medical: {
       id: "srv_medical",
-      title: "طلب موافقة طبية / روشتة",
-      category: "رعاية صحية",
+      title: "طلب موافقة تحويل طبي / روشتة",
+      category: "الرعاية الطبية والاجتماعية",
       fee: 0,
       estimatedDays: 1,
       requiredDocs: ["صورة الروشتة أو التقرير الطبي", "صورة كارنيه العلاج"],
-      description: "مراجعة أولية ذكية للروشتات وطلب موافقة الشبكة الطبية.",
+      description: "تقديم الروشتة أو التقرير الطبي للحصول على موافقة تحويل للجهات المتعاقدة بالشبكة الطبية.",
+    },
+    srv_children_award: {
+      id: "srv_children_award",
+      title: "تكريم ومنحة تفوق أبناء المهندسين",
+      category: "الرعاية الطبية والاجتماعية",
+      fee: 0,
+      estimatedDays: 2,
+      requiredDocs: ["شهادة التفوق الدراسي", "صورة كارنيه النقابة"],
+      description: "التقديم في حفل التكريم السنوي ومنح التفوق الدراسي لأبناء المهندسين بجميع المراحل التعليمية.",
+    },
+    srv_trips: {
+      id: "srv_trips",
+      title: "حجز رحلات ومصايف وحفلات النقابة",
+      category: "الرحلات والنادي والترفيه",
+      fee: 300,
+      estimatedDays: 1,
+      requiredDocs: ["صورة كارنيه النقابة", "صورة بطاقة الرقم القومي"],
+      description: "حجز الرحلات العائلية والمصايف المدعومة وحفلات نقابة المهندسين الفرعية بالبحيرة.",
+    },
+    srv_club_hall: {
+      id: "srv_club_hall",
+      title: "حجز قاعات نادي المهندسين بالبحيرة",
+      category: "الرحلات والنادي والترفيه",
+      fee: 250,
+      estimatedDays: 1,
+      requiredDocs: ["صورة كارنيه النقابة", "صورة بطاقة الرقم القومي"],
+      description: "حجز قاعات المناسبات والاجتماعات والأنشطة الاجتماعية والرياضية بنادي المهندسين.",
+    },
+    srv_housing: {
+      id: "srv_housing",
+      title: "تسجيل رغبة في مشروعات الإسكان بالبحيرة",
+      category: "الإسكان والمشروعات",
+      fee: 0,
+      estimatedDays: 2,
+      requiredDocs: ["صورة كارنيه النقابة", "صورة بطاقة الرقم القومي"],
+      description: "تسجيل رغبة الحجز والاستعلام عن طروحات الوحدات السكنية والمشروعات العقارية التابعة للجنة الإسكان.",
+    },
+    srv_training_reg: {
+      id: "srv_training_reg",
+      title: "التسجيل في الدورات والمسابقات الهندسية",
+      category: "التدريب والمعاملات النقابية",
+      fee: 0,
+      estimatedDays: 1,
+      requiredDocs: ["صورة كارنيه النقابة"],
+      description: "التسجيل في البرامج التدريبية وورش العمل والمسابقات التقنية التي تنظمها لجان النقابة.",
     },
     srv_update: {
       id: "srv_update",
-      title: "تحديث بيانات العضوية",
-      category: "معاملات عامة",
+      title: "تحديث بيانات العضوية والتخصص والمهارات",
+      category: "التدريب والمعاملات النقابية",
       fee: 0,
       estimatedDays: 1,
       requiredDocs: ["صورة بطاقة الرقم القومي أو شهادة المهارة"],
-      description: "تحديث رقم الهاتف والعنوان والمهارات والتخصص.",
+      description: "تحديث رقم الهاتف والعنوان والمهارات الفنية والتخصص الهندسي بسجل العضوية.",
     },
   },
   requests: {
@@ -113,7 +157,7 @@ export const seedData = {
       branch: "دمنهور",
       serviceId: "srv_cert",
       serviceTitle: "استخراج شهادة قيد",
-      serviceCategory: "مزاولة المهنة",
+      serviceCategory: "مزاولة المهنة والشهادات",
       fee: 150,
       status: "issued",
       notes: "مطلوبة لتقديمها لجهة عمل.",
@@ -147,8 +191,8 @@ export const seedData = {
       division: "الهندسة المدنية",
       branch: "كفر الدوار",
       serviceId: "srv_medical",
-      serviceTitle: "طلب موافقة طبية / روشتة",
-      serviceCategory: "رعاية صحية",
+      serviceTitle: "طلب موافقة تحويل طبي / روشتة",
+      serviceCategory: "الرعاية الطبية والاجتماعية",
       fee: 0,
       status: "pending_review",
       notes: "أشعة مقطعية بمستشفى دمنهور التخصصي.",
@@ -329,8 +373,8 @@ export const seedData = {
     log_01: {
       engineer_id: "eng_001",
       module_type: "assistant",
-      query_input: "ما هي الأوراق المطلوبة لتجديد الاشتراك السنوي؟",
-      ai_response: "المطلوب صورة كارنيه النقابة وصورة بطاقة الرقم القومي وتقديم الطلب عبر البوابة.",
+      query_input: "ما هي الأوراق المطلوبة لاستخراج شهادة قيد؟",
+      ai_response: "المطلوب صورة بطاقة الرقم القومي وصورة كارنيه النقابة وتقديم الطلب عبر البوابة.",
       division: "هندسة الحاسبات والاتصالات",
       timestamp: 1797688800000,
     },
@@ -510,7 +554,7 @@ export const seedData = {
       resourceType: "مراجعة",
       summary: "شرح مبسط لتوحيد المقامات وجمع وطرح الكسور مع أمثلة محلولة وتدريبات.",
       lessonContent: "1) الكسر يتكون من بسط ومقام.\n2) لجمع أو طرح كسرين نوحّد المقامات باستخدام المضاعف المشترك الأصغر.\n3) عند ضرب كسرين نضرب البسط في البسط والمقام في المقام.\n4) عند قسمة كسرين نضرب الكسر الأول في مقلوب الكسر الثاني.\n5) نضع الناتج دائماً في أبسط صورة ممكنة.",
-      licenseNotice: "محتوى تعليمي إرشادي لأبناء المهندسين — لا يجمع أي بيانات شخصية للطلاب.",
+      licenseNotice: "محتوى تعليمي إرشادي لأبناء المهندسين.",
       status: "published",
       createdAt: "2026-12-02T10:00:00Z",
     },
@@ -523,7 +567,7 @@ export const seedData = {
       resourceType: "ملخص",
       summary: "مفاهيم السرعة والعجلة وتأثير القوة المحصلة على حركة الأجسام.",
       lessonContent: "1) السرعة هي المسافة المقطوعة خلال وحدة الزمن (ع = ف / ز).\n2) العجلة هي معدل تغير السرعة خلال وحدة الزمن (ج = Δع / ز).\n3) عندما يتحرك الجسم بسرعة منتظمة تكون العجلة تساوي صفراً.\n4) القوة المحصلة تسبب تغيراً في سرعة الجسم أو اتجاه حركته.\n5) وحدات القياس الأساسية: المسافة بالمتر، الزمن بالثانية، السرعة م/ث.",
-      licenseNotice: "محتوى تعليمي إرشادي لأبناء المهندسين — لا يجمع أي بيانات شخصية للطلاب.",
+      licenseNotice: "محتوى تعليمي إرشادي لأبناء المهندسين.",
       status: "published",
       createdAt: "2026-12-04T10:00:00Z",
     },
@@ -536,7 +580,7 @@ export const seedData = {
       resourceType: "بنك أسئلة",
       summary: "مقارنة سريعة بين المضارع البسيط والمضارع المستمر والماضي البسيط.",
       lessonContent: "1) Present Simple يستخدم للعادات والحقائق الثابتة مع الكلمات (always, usually, every day).\n2) Present Continuous يستخدم للأحداث الجارية الآن (am/is/are + verb-ing).\n3) Past Simple يستخدم لأحداث انتهت في الماضي مع (yesterday, last week, ago).\n4) للسؤال في المضارع البسيط نستخدم Do/Does، وفي الماضي نستخدم Did متبوعاً بالمصدر.",
-      licenseNotice: "محتوى تعليمي إرشادي لأبناء المهندسين — لا يجمع أي بيانات شخصية للطلاب.",
+      licenseNotice: "محتوى تعليمي إرشادي لأبناء المهندسين.",
       status: "published",
       createdAt: "2026-12-06T10:00:00Z",
     },
@@ -549,7 +593,7 @@ export const seedData = {
       resourceType: "مراجعة",
       summary: "تطبيقات عملية لقانون أوم وتوصيل المقاومات على التوالي والتوازي.",
       lessonContent: "1) قانون أوم: شدة التيار (I) تتناسب طردياً مع فرق الجهد (V) عند ثبوت درجة الحرارة (V = I × R).\n2) في التوصيل على التوالي: المقاومة المكافئة تساوي مجموع المقاومات ويكون التيار ثابتاً.\n3) في التوصيل على التوازي: مقلوب المقاومة المكافئة يساوي مجموع مقلوب المقاومات ويكون فرق الجهد ثابتاً.\n4) القدرة الكهربائية المستهلكة تُحسب من العلاقة P = V × I = I²R.",
-      licenseNotice: "محتوى تعليمي إرشادي لأبناء المهندسين — لا يجمع أي بيانات شخصية للطلاب.",
+      licenseNotice: "محتوى تعليمي إرشادي لأبناء المهندسين.",
       status: "published",
       createdAt: "2026-12-09T10:00:00Z",
     },
@@ -562,7 +606,7 @@ export const seedData = {
       resourceType: "ملخص",
       summary: "قواعد الاشتقاق الأساسية مع تفسيرها الهندسي كميل المماس.",
       lessonContent: "1) المشتقة الأولى تمثل ميل المماس للمنحنى عند نقطة معينة.\n2) مشتقة الثابت تساوي صفراً.\n3) قاعدة القوة: مشتقة x^n هي n × x^(n-1).\n4) مشتقة مجموع أو فرق دالتين تساوي مجموع أو فرق مشتقتيهما.\n5) يُستخدم التفاضل لتحديد القيم العظمى والصغرى المحلية.",
-      licenseNotice: "محتوى تعليمي إرشادي لأبناء المهندسين — لا يجمع أي بيانات شخصية للطلاب.",
+      licenseNotice: "محتوى تعليمي إرشادي لأبناء المهندسين.",
       status: "published",
       createdAt: "2026-12-11T10:00:00Z",
     },
@@ -578,7 +622,7 @@ export const seedData = {
       minSalary: 9000,
       maxSalary: 22000,
       sampleSize: 42,
-      dataSource: "بيانات استرشادية تجريبية مجهولة الهوية — عرض أولي للمسابقة",
+      dataSource: "بيانات استرشادية لسوق العمل الهندسي — نقابة المهندسين بالبحيرة",
       collectedAt: "2026-12",
       methodology: "استبيان تصوّري لشرائح الرواتب الشهرية الصافية بالجنيه المصري مع استبعاد القيم الشاذة.",
       isIllustrative: true,
@@ -593,7 +637,7 @@ export const seedData = {
       minSalary: 20000,
       maxSalary: 48000,
       sampleSize: 55,
-      dataSource: "بيانات استرشادية تجريبية مجهولة الهوية — عرض أولي للمسابقة",
+      dataSource: "بيانات استرشادية لسوق العمل الهندسي — نقابة المهندسين بالبحيرة",
       collectedAt: "2026-12",
       methodology: "استبيان تصوّري لشرائح الرواتب الشهرية الصافية بالجنيه المصري مع استبعاد القيم الشاذة.",
       isIllustrative: true,
@@ -608,7 +652,7 @@ export const seedData = {
       minSalary: 6500,
       maxSalary: 14000,
       sampleSize: 64,
-      dataSource: "بيانات استرشادية تجريبية مجهولة الهوية — عرض أولي للمسابقة",
+      dataSource: "بيانات استرشادية لسوق العمل الهندسي — نقابة المهندسين بالبحيرة",
       collectedAt: "2026-12",
       methodology: "استبيان تصوّري لشرائح الرواتب الشهرية الصافية بالجنيه المصري مع استبعاد القيم الشاذة.",
       isIllustrative: true,
@@ -623,7 +667,7 @@ export const seedData = {
       minSalary: 16000,
       maxSalary: 36000,
       sampleSize: 38,
-      dataSource: "بيانات استرشادية تجريبية مجهولة الهوية — عرض أولي للمسابقة",
+      dataSource: "بيانات استرشادية لسوق العمل الهندسي — نقابة المهندسين بالبحيرة",
       collectedAt: "2026-12",
       methodology: "استبيان تصوّري لشرائح الرواتب الشهرية الصافية بالجنيه المصري مع استبعاد القيم الشاذة.",
       isIllustrative: true,
@@ -638,7 +682,7 @@ export const seedData = {
       minSalary: 11000,
       maxSalary: 24000,
       sampleSize: 31,
-      dataSource: "بيانات استرشادية تجريبية مجهولة الهوية — عرض أولي للمسابقة",
+      dataSource: "بيانات استرشادية لسوق العمل الهندسي — نقابة المهندسين بالبحيرة",
       collectedAt: "2026-12",
       methodology: "استبيان تصوّري لشرائح الرواتب الشهرية الصافية بالجنيه المصري مع استبعاد القيم الشاذة.",
       isIllustrative: true,
@@ -653,7 +697,7 @@ export const seedData = {
       minSalary: 12000,
       maxSalary: 26000,
       sampleSize: 27,
-      dataSource: "بيانات استرشادية تجريبية مجهولة الهوية — عرض أولي للمسابقة",
+      dataSource: "بيانات استرشادية لسوق العمل الهندسي — نقابة المهندسين بالبحيرة",
       collectedAt: "2026-12",
       methodology: "استبيان تصوّري لشرائح الرواتب الشهرية الصافية بالجنيه المصري مع استبعاد القيم الشاذة.",
       isIllustrative: true,
@@ -681,5 +725,27 @@ export async function seedDatabase(force = false) {
   });
 
   await update(ref(db), updates);
-  return { status: "seeded", message: "تم رفع البيانات التجريبية إلى Firebase بنجاح." };
+  return { status: "seeded", message: "تم تحديث البيانات التأسيسية بنجاح." };
+}
+
+/**
+ * Ensures the live /services catalog matches the official 10 Beheira Sub-Syndicate services
+ * (and removes deprecated General Syndicate renewal services if still present in RTDB).
+ */
+export async function syncOfficialServicesCatalog() {
+  const servicesRef = ref(db, "services");
+  const snap = await get(servicesRef);
+  const current = snap.exists() ? snap.val() || {} : {};
+  const officialKeys = Object.keys(seedData.services);
+  const hasDeprecated = Boolean(current.srv_renew || current.srv_card);
+  const missingOfficial = officialKeys.some(
+    (key) => !current[key] || current[key].category !== seedData.services[key].category
+  );
+
+  if (!hasDeprecated && !missingOfficial) {
+    return { updated: false };
+  }
+
+  await set(servicesRef, seedData.services);
+  return { updated: true };
 }

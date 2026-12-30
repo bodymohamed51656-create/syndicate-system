@@ -91,7 +91,7 @@ export async function issueCertificateForFreeRequest({
 
   const logKey = `${Date.now()}_issued`;
   patch[`requests/${request.id}/auditLog/${logKey}`] = {
-    action: "موافقة واعتماد الطلب مباشرة (خدمة مجانية بدون خزينة)",
+    action: "موافقة واعتماد الطلب مباشرة (خدمة مجانية)",
     status: "issued",
     by: adminName,
     role: "admin",

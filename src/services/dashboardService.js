@@ -137,6 +137,7 @@ export function subscribeAdminRadarData({
   onAiLogs,
   onComplaintsCount,
   onEngineersCount,
+  onRatings,
   onStreamReady,
 } = {}) {
   const unsubs = [
@@ -171,6 +172,17 @@ export function subscribeAdminRadarData({
         onStreamReady?.();
       },
       () => onStreamReady?.()
+    ),
+    onValue(
+      ref(db, "serviceRatings"),
+      (s) => {
+        onRatings?.(snapToObjectList(s));
+        onStreamReady?.();
+      },
+      () => {
+        onRatings?.([]);
+        onStreamReady?.();
+      }
     ),
   ];
 

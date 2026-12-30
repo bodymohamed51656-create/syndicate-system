@@ -41,6 +41,26 @@ describe("requestsService pure helpers", () => {
     });
   });
 
+  it("filters out deprecated General Syndicate renewal services and orders by official categories", () => {
+    const list = normalizeServices({
+      srv_renew: { id: "srv_renew", title: "تجديد الاشتراك السنوي", fee: 350 },
+      srv_card: { id: "srv_card", title: "بدل فاقد / تجديد كارنيه", fee: 200 },
+      srv_housing: {
+        id: "srv_housing",
+        title: "تسجيل رغبة في مشروعات الإسكان بالبحيرة",
+        category: "الإسكان والمشروعات",
+        fee: 0,
+      },
+      srv_cert: {
+        id: "srv_cert",
+        title: "استخراج شهادة قيد",
+        category: "مزاولة المهنة والشهادات",
+        fee: 150,
+      },
+    });
+    expect(list.map((s) => s.id)).toEqual(["srv_cert", "srv_housing"]);
+  });
+
   it("identifies missing required documents accurately", () => {
     const service = { requiredDocs: ["صورة الكارنيه", "الرقم القومي"] };
     expect(getMissingRequiredDocs(service, [])).toEqual(["صورة الكارنيه", "الرقم القومي"]);

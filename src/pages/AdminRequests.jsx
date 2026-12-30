@@ -115,9 +115,7 @@ export default function AdminRequests() {
   const selectRequest = (req) => {
     setSelectedId(req.id);
     setAdminNote(req.adminNote || "");
-    setActivateSub(
-      (req.serviceTitle || "").includes("تجديد") || (req.serviceTitle || "").includes("كارنيه")
-    );
+    setActivateSub(false);
     setFeedback({ type: "", text: "" });
     if (typeof window !== "undefined" && window.innerWidth < 1024) {
       window.setTimeout(() => {
@@ -232,7 +230,7 @@ export default function AdminRequests() {
       await notifySafe(
         selected.engineerId,
         `تمت الموافقة على طلبك: ${selected.serviceTitle}`,
-        `تم اعتماد الطلب المجاني مباشرة بدون خزينة — كود التوثيق: ${certCode}.`,
+        `تم اعتماد الطلب مباشرة — كود التوثيق: ${certCode}.`,
         "/engineer/requests"
       );
 
@@ -247,7 +245,7 @@ export default function AdminRequests() {
 
       setFeedback({
         type: "success",
-        text: `تمت الموافقة واعتماد الطلب المجاني مباشرة بدون خزينة — كود التوثيق: ${certCode}`,
+        text: `تمت الموافقة واعتماد الطلب مباشرة — كود التوثيق: ${certCode}`,
       });
     } catch (err) {
       setFeedback({ type: "error", text: `تعذر إصدار الشهادة: ${err.message}` });
@@ -574,9 +572,6 @@ export default function AdminRequests() {
                         </span>
                         {aiRecMeta.adminLabel || aiRecMeta.label}
                       </span>
-                      <span className="rounded-full bg-surface-container-lowest/75 px-2.5 py-0.5 font-label text-label-sm text-on-surface">
-                        مساعد استرشادي — القرار بشري
-                      </span>
                     </div>
                     {selected.aiPrecheck.summary && (
                       <p className="mt-gutter-xs font-body text-body-md leading-relaxed">
@@ -654,7 +649,7 @@ export default function AdminRequests() {
                           <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                             verified
                           </span>
-                          <span>موافقة واعتماد الطلب فوراً (بدون خزينة)</span>
+                          <span>موافقة واعتماد الطلب فوراً</span>
                         </button>
                       )}
 

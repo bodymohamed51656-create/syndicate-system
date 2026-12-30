@@ -44,8 +44,8 @@ export default function ReviewStep({
           <dt className="font-label text-label-md text-on-surface-variant">الرسوم المقررة</dt>
           <dd className="tabular-nums font-title text-title-md text-on-surface">
             {Number(selectedService.fee || 0) > 0
-              ? `${selectedService.fee} جنيه (تُسدد بالخزينة بعد المراجعة)`
-              : "مجانية (تُعتمد مباشرة من الإدارة بعد المراجعة بدون خزينة)"}
+              ? `${selectedService.fee} جنيه`
+              : "مجانية"}
           </dd>
         </div>
         <div className="flex flex-col gap-gutter-xs">
@@ -96,19 +96,6 @@ export default function ReviewStep({
           </p>
         </div>
       )}
-
-      <div className="flex items-start gap-gutter-sm rounded-md border border-outline-variant bg-primary-tint px-gutter-md py-gutter-sm text-on-primary-tint">
-        <span
-          className="material-symbols-outlined mt-0.5 shrink-0 text-title-md"
-          aria-hidden="true"
-        >
-          info
-        </span>
-        <p className="font-body text-body-md">
-          راجع بياناتك ومرفقاتك ثم اضغط <strong>إرسال الطلب للمراجعة</strong> ليظهر فوراً في لوحة
-          موظف النقابة.
-        </p>
-      </div>
     </div>
   );
 }

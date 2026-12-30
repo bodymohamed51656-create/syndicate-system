@@ -173,6 +173,31 @@
     "salaryGuide": {
       ".read": "auth != null",
       ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor')"
+    },
+    "eventRegistrations": {
+      ".indexOn": ["engineerId", "eventId"],
+      ".read": "auth != null && ((root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor') || (query.orderByChild === 'engineerId' && query.equalTo === auth.uid))",
+      ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin')",
+      "$regId": {
+        ".read": "auth != null && ((root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor') || data.child('engineerId').val() === auth.uid)",
+        ".write": "auth != null && ((root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor') || (!data.exists() && newData.child('engineerId').val() === auth.uid && newData.child('status').val() === 'registered' && root.child('news/' + newData.child('eventId').val() + '/status').val() === 'published') || (data.exists() && !newData.exists() && data.child('engineerId').val() === auth.uid && data.child('status').val() === 'registered'))"
+      }
+    },
+    "eventRegistrationCounts": {
+      ".read": "auth != null",
+      ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor')",
+      "$eventId": {
+        ".write": "auth != null && ((root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer' || root.child('admins/' + auth.uid + '/role').val() === 'committee_editor') || (newData.isNumber() && newData.val() >= 0 && ((!data.exists() && newData.val() === 1) || (data.exists() && (newData.val() === data.val() + 1 || newData.val() === data.val() - 1)))))"
+      }
+    },
+    "serviceRatings": {
+      ".indexOn": ["engineerId", "serviceId"],
+      ".read": "auth != null && ((root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer') || (query.orderByChild === 'engineerId' && query.equalTo === auth.uid))",
+      ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin')",
+      "$reqId": {
+        ".read": "auth != null && ((root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin' || root.child('admins/' + auth.uid + '/role').val() === 'reviewer') || data.child('engineerId').val() === auth.uid)",
+        ".write": "auth != null && ((root.child('admins/' + auth.uid).val() === true || root.child('admins/' + auth.uid + '/role').val() === 'super_admin') || (!data.exists() && newData.child('engineerId').val() === auth.uid && root.child('requests/' + $reqId + '/engineerId').val() === auth.uid && root.child('requests/' + $reqId + '/status').val() === 'issued' && newData.child('rating').isNumber() && newData.child('rating').val() >= 1 && newData.child('rating').val() <= 5))"
+      }
     }
   }
 }

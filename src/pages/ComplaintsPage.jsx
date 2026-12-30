@@ -167,7 +167,7 @@ export default function ComplaintsPage() {
                   required
                   value={form.subject}
                   onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value }))}
-                  placeholder="مثال: استفسار عن تجديد الاشتراك"
+                  placeholder="مثال: استفسار عن طلب شهادة قيد أو حجز رحلة"
                   className="w-full rounded-md border border-outline-variant bg-surface px-3 py-2 font-body text-body-md text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                 />
               </div>

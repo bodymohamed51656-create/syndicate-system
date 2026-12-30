@@ -33,7 +33,7 @@ const SCOPES = [
     label: "خدمات النقابة واللجان",
     icon: "groups",
     quickPrompts: [
-      "ما الأوراق المطلوبة لتجديد الاشتراك؟",
+      "ما الأوراق المطلوبة لشهادة الإشراف الهندسي؟",
       "كيف أستخرج شهادة قيد من البوابة؟",
       "ما خطوات حجز موعد بالخزينة؟",
     ],
@@ -101,8 +101,8 @@ const STARTER_CARDS = [
     scopeId: "services",
     icon: "post_add",
     title: "خدمات النقابة والأوراق المطلوبة",
-    description: "خطوات تجديد الاشتراك، استخراج شهادة القيد، الكارنيه، ومواعيد الخزينة",
-    prompt: "ما الأوراق والخطوات المطلوبة لاستخراج شهادة قيد وتجديد الاشتراك؟",
+    description: "خطوات استخراج شهادة القيد، شهادة الإشراف، حجز الرحلات والإسكان، ومواعيد الخزينة",
+    prompt: "ما الأوراق والخطوات المطلوبة لاستخراج شهادة قيد أو حجز رحلة من النقابة؟",
   },
   {
     scopeId: "offers",
@@ -560,15 +560,6 @@ export default function SyndicateAssistant() {
                     {loadingContext ? "جارٍ الاتصال بدليل النقابة..." : "متصل بدليل النقابة الحي"}
                   </span>
                 </span>
-                <span className="text-outline-variant" aria-hidden="true">
-                  |
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                    verified_user
-                  </span>
-                  <span>حماية تلقائية ضد إدخال البيانات الحساسة</span>
-                </span>
               </div>
             </div>
           ) : (
@@ -641,10 +632,7 @@ export default function SyndicateAssistant() {
                         </div>
                       )}
 
-                      <div className="mt-gutter-md flex flex-wrap items-center justify-between gap-gutter-xs border-t border-surface-container pt-gutter-sm">
-                        <span className="font-label text-label-sm text-on-surface-variant">
-                          إجابة استرشادية • يُرجى التحقق من القسم المختص عند المعاملات الرسمية
-                        </span>
+                      <div className="mt-gutter-md flex items-center justify-end border-t border-surface-container pt-gutter-sm">
                         <button
                           type="button"
                           onClick={() => handleCopyReply(msg.id, msg.text)}
@@ -723,12 +711,6 @@ export default function SyndicateAssistant() {
               </span>
               <span>{activeScope.shortLabel}</span>
             </span>
-            <span className="hidden items-center gap-1 font-label text-label-sm text-on-surface-variant sm:inline-flex">
-              <span className="material-symbols-outlined text-[15px] text-secondary" aria-hidden="true">
-                shield
-              </span>
-              <span>لا تشارك الرقم القومي أو كلمات المرور</span>
-            </span>
           </div>
 
           <button
@@ -752,7 +734,7 @@ export default function SyndicateAssistant() {
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}
         title="سجل المحادثات المحفوظة"
-        subtitle={`تُحفظ آخر ${MAX_THREADS} محادثات محلياً على جهازك فقط لسرعة الرجوع إليها`}
+        subtitle={`آخر ${MAX_THREADS} محادثات محفوظة لسرعة الرجوع إليها`}
         size="md"
         footer={
           <div className="flex w-full items-center justify-between gap-gutter-sm">

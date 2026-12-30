@@ -6,7 +6,7 @@ import AdminReviewQueueSection from "../components/admin/AdminReviewQueueSection
 import CountUpNumber from "../components/ui/CountUpNumber";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
-import { seedDatabase } from "../data/seedData";
+import { seedDatabase, syncOfficialServicesCatalog } from "../data/seedData";
 import {
   AUDIT_ENTITY_LABELS,
   recordSystemAuditSafe,
@@ -108,6 +108,11 @@ export default function AdminHome() {
   const [restoreMode, setRestoreMode] = useState("merge");
   const [restoreConfirmText, setRestoreConfirmText] = useState("");
   const [restoring, setRestoring] = useState(false);
+
+  useEffect(() => {
+    if (!canSeed) return;
+    syncOfficialServicesCatalog().catch(() => {});
+  }, [canSeed]);
 
   useEffect(() => {
     const unsubOverview = subscribeAdminOverviewData(
@@ -611,9 +616,6 @@ export default function AdminHome() {
                       توزيع الطلبات المسجّلة فعلياً على أكثر الخدمات طلباً في البوابة.
                     </p>
                   </div>
-                  <span className="rounded bg-surface-container px-gutter-sm py-gutter-xs font-label text-label-md text-on-surface-variant">
-                    مجهول الهوية
-                  </span>
                 </div>
 
                 {serviceStats.length === 0 ? (

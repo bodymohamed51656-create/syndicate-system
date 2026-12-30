@@ -554,7 +554,7 @@ export default function NewRequest() {
           ? "استكمال مسودة طلب"
           : "تقديم طلب جديد"
       }
-      subtitle="معالج إلكتروني من 3 خطوات مع التحقق الإلزامي من المرفقات"
+      subtitle="اختر الخدمة وأرفق المستندات المطلوبة لإرسال طلبك"
     >
       <div className="mx-auto flex max-w-4xl flex-col gap-gutter-lg font-body text-on-surface">
         {/* Stepper Header */}
@@ -754,7 +754,7 @@ export default function NewRequest() {
                     onClick={handleNext}
                     className="inline-flex min-h-[46px] w-full items-center justify-center gap-gutter-xs rounded-xl bg-primary px-gutter-lg font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container sm:min-h-10 sm:w-auto sm:rounded"
                   >
-                    <span>التالي</span>
+                    <span>{step === 1 ? "المتابعة لرفع المستندات" : "التالي"}</span>
                     <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                       arrow_back
                     </span>

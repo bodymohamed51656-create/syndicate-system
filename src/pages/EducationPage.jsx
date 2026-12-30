@@ -170,11 +170,6 @@ export default function EducationPage() {
       subtitle="مراجعات وملخصات منظمة حسب المرحلة والصف والمادة مع شرح واختبارات تدريبية بالذكاء الاصطناعي"
     >
       <div className="flex flex-col gap-gutter-md font-body text-on-surface">
-        <FeedbackBanner
-          type="success"
-          message="حماية بيانات الأطفال: هذه البوابة لا تطلب ولا تخزّن اسم الطفل أو عمره أو مدرسته أو أي بيانات شخصية. أدوات الذكاء الاصطناعي استرشادية وتدريبية ولا تغني عن الكتاب المدرسي أو المعلم."
-        />
-
         {/* Cascading Filters */}
         <div className="grid gap-3 rounded-2xl border border-border-subtle bg-white p-3.5 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)] md:grid-cols-12">
           <div className="relative md:col-span-4">
@@ -354,13 +349,8 @@ export default function EducationPage() {
             <FeedbackBanner type="error" message={aiError} onDismiss={() => setAiError("")} />
 
             {modalTab === "content" && (
-              <div className="flex flex-col gap-gutter-md">
-                <div className="whitespace-pre-line rounded-lg border border-outline-variant bg-surface-container-low/50 p-gutter-lg leading-loose text-on-surface">
-                  {activeLesson.lessonContent || activeLesson.summary}
-                </div>
-                <p className="font-label text-label-sm text-on-surface-variant">
-                  {activeLesson.licenseNotice}
-                </p>
+              <div className="whitespace-pre-line rounded-lg border border-outline-variant bg-surface-container-low/50 p-gutter-lg leading-loose text-on-surface">
+                {activeLesson.lessonContent || activeLesson.summary}
               </div>
             )}
 
@@ -368,7 +358,7 @@ export default function EducationPage() {
               <div className="flex flex-col gap-gutter-md">
                 <form onSubmit={handleExplain} className="flex flex-col gap-gutter-sm">
                   <label htmlFor="edu-q" className="font-label text-label-lg text-on-surface">
-                    اكتب سؤالاً حول الدرس (اختياري — بدون أي بيانات شخصية للطفل)
+                    اكتب سؤالاً حول الدرس (اختياري)
                   </label>
                   <div className="flex flex-col gap-gutter-sm sm:flex-row">
                     <input

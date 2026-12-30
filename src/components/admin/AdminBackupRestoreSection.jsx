@@ -31,7 +31,7 @@ export default function AdminBackupRestoreSection({
                 </h2>
                 <p className="font-body text-body-md text-on-surface-variant">
                   نزّل ملف Excel منسّق للمتابعة والطباعة، أو احتفظ بنسخة احتياطية JSON للاستعادة
-                  الكاملة (جدول الصلاحيات مستثنى للحماية).
+                  الكاملة.
                 </p>
               </div>
               <div className="flex flex-col gap-gutter-sm">
