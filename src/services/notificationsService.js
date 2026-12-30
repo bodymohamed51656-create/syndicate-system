@@ -22,6 +22,8 @@ const ADMIN_LINK_MAP = {
   "/engineer/news": "/admin/news",
   "/engineer/offers": "/admin/offers",
   "/engineer/opportunities": "/admin/offers",
+  "/engineer/library": "/admin/hub",
+  "/engineer/education": "/admin/hub",
 };
 
 function sanitizeInternalLink(rawLink) {
@@ -96,6 +98,8 @@ export function resolveNotificationLink(notif, role = "engineer") {
 export function subscribeUserNotifications(uid, callback, onError) {
   let globalItems = [];
   let personalItems = [];
+  let globalLoaded = false;
+  let personalLoaded = false;
 
   const emit = () => {
     const today = todayIso();
@@ -108,7 +112,7 @@ export function subscribeUserNotifications(uid, callback, onError) {
     const list = Array.from(merged.values()).sort((a, b) =>
       (b.createdAt || "").localeCompare(a.createdAt || "")
     );
-    callback(list);
+    callback(list, { ready: globalLoaded && personalLoaded });
   };
 
   const qGlobal = query(ref(db, "notifications"), orderByChild("target"), equalTo("all"));
@@ -117,23 +121,35 @@ export function subscribeUserNotifications(uid, callback, onError) {
   const unsubGlobal = onValue(
     qGlobal,
     (snap) => {
+      globalLoaded = true;
       globalItems = snap.exists()
         ? Object.entries(snap.val()).map(([id, item]) => ({ id, ...item }))
         : [];
       emit();
     },
-    onError
+    (err) => {
+      globalLoaded = true;
+      console.warn("Global notifications listener error:", err?.message || err);
+      onError?.(err);
+      emit();
+    }
   );
 
   const unsubPersonal = onValue(
     qPersonal,
     (snap) => {
+      personalLoaded = true;
       personalItems = snap.exists()
         ? Object.entries(snap.val()).map(([id, item]) => ({ id, ...item }))
         : [];
       emit();
     },
-    onError
+    (err) => {
+      personalLoaded = true;
+      console.warn("Personal notifications listener error:", err?.message || err);
+      onError?.(err);
+      emit();
+    }
   );
 
   return () => {
@@ -206,6 +222,94 @@ export async function sendNotification({
 
   await set(newRef, payload);
   return newRef.key;
+}
+
+export function buildContentNotificationPayload(kind, item = {}) {
+  if (kind === "news") {
+    const category = String(item.category || "").trim();
+    const prefixMap = {
+      رحلات: "رحلة جديدة",
+      "فعاليات ومؤتمرات": "فعالية جديدة",
+      مسابقات: "مسابقة جديدة",
+      لجان: "نشاط لجنة جديد",
+      "إعلان إداري": "إعلان إداري جديد",
+    };
+    const prefix = prefixMap[category] || "خبر جديد";
+    return {
+      title: `${prefix}: ${String(item.title || "").trim()}`,
+      body: String(item.summary || "تم نشر إعلان جديد في قسم الأخبار والفعاليات.").trim(),
+      type: "event",
+      target: "all",
+      link: "/engineer/news",
+      expiresAt: item.expiresAt || "",
+    };
+  }
+
+  if (kind === "offer") {
+    const provider = String(item.providerName || "").trim();
+    const discount = String(item.discountText || "").trim();
+    const detail = String(item.offerTitle || "").trim();
+    return {
+      title: discount ? `عرض وخصم جديد: ${provider} (${discount})` : `عرض جديد: ${provider}`,
+      body: detail || `خصم جديد متاح لأعضاء النقابة لدى ${provider}.`,
+      type: "offer",
+      target: "all",
+      link: "/engineer/offers",
+      expiresAt: item.expiresAt || "",
+    };
+  }
+
+  if (kind === "opportunity") {
+    const isTraining = item.type === "training";
+    const org = String(item.organization || item.company || "").trim();
+    const loc = String(item.location || "").trim();
+    return {
+      title: `${isTraining ? "فرصة تدريب جديدة" : "فرصة عمل جديدة"}: ${String(item.title || "").trim()}`,
+      body: [org, loc].filter(Boolean).join(" • ") || "تم نشر فرصة جديدة في بوابة الوظائف والتدريب.",
+      type: "opportunity",
+      target: "all",
+      link: "/engineer/opportunities",
+      expiresAt: item.deadline || "",
+    };
+  }
+
+  if (kind === "library") {
+    return {
+      title: `مرجع جديد بالمكتبة: ${String(item.title || "").trim()}`,
+      body: [item.division, item.codeNumber].filter(Boolean).join(" • ") || "أُضيف مرجع هندسي جديد للمكتبة الرقمية.",
+      type: "info",
+      target: "all",
+      link: "/engineer/library",
+      expiresAt: "",
+    };
+  }
+
+  if (kind === "education") {
+    return {
+      title: `مادة تعليمية جديدة: ${String(item.title || "").trim()}`,
+      body: [item.stage, item.grade, item.subject].filter(Boolean).join(" • ") || "أُضيفت مراجعة جديدة لأبناء المهندسين.",
+      type: "info",
+      target: "all",
+      link: "/engineer/education",
+      expiresAt: "",
+    };
+  }
+
+  return null;
+}
+
+export async function sendContentBroadcastSafe(kind, item, createdBy = "مسؤول النقابة") {
+  const payload = buildContentNotificationPayload(kind, item);
+  if (!payload || !payload.title) {
+    return { sent: false, error: "محتوى الإشعار غير مكتمل." };
+  }
+  try {
+    const id = await sendNotification({ ...payload, createdBy });
+    return { sent: true, id };
+  } catch (err) {
+    console.warn("Broadcast notification skipped:", err?.message || err);
+    return { sent: false, error: err?.message || "تعذر إرسال الإشعار." };
+  }
 }
 
 export async function deleteNotification(id) {

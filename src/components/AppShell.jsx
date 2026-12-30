@@ -1,7 +1,8 @@
-import { Suspense, createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { PersistentShellContext } from "../context/PersistentShellContext";
 import { prefetchRoute } from "../routes/routeLoaders";
 import { subscribeMyRequests } from "../services/requestsService";
 import { canManageAdminSection } from "../utils/roles";
@@ -57,8 +58,6 @@ const ADMIN_NAV = [
 ];
 
 const ACTIVE_REQUEST_STATUSES = new Set(["pending_review", "needs_info", "awaiting_payment"]);
-
-const PersistentShellContext = createContext(null);
 
 function InlineRouteLoadingBar() {
   return (
@@ -395,7 +394,7 @@ export function AppShellLayout() {
     <PersistentShellContext.Provider value={slotsValue}>
       <ShellFrame titleSlotRef={setTitleSlotEl} actionSlotRef={setActionSlotEl}>
         <Suspense fallback={<InlineRouteLoadingBar />}>
-          <Outlet />
+          <Outlet context={slotsValue} />
         </Suspense>
       </ShellFrame>
     </PersistentShellContext.Provider>
@@ -404,7 +403,9 @@ export function AppShellLayout() {
 
 export default function AppShell({ title, subtitle, children, headerAction }) {
   const { pathname } = useLocation();
-  const persistent = useContext(PersistentShellContext);
+  const outletSlots = useOutletContext();
+  const contextSlots = useContext(PersistentShellContext);
+  const persistent = outletSlots || contextSlots;
 
   const headerTitleNode = (
     <div key={pathname} className="page-header-enter flex min-w-0 flex-col">

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
 import AppShell from "../components/AppShell";
 import EmptyStateVisual from "../components/ui/EmptyStateVisual";
@@ -28,6 +29,57 @@ export default function NewsPage() {
   const [eventCounts, setEventCounts] = useState({});
   const [busyEventId, setBusyEventId] = useState("");
   const [ticketModal, setTicketModal] = useState(null);
+  const qrWrapperRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    if (ticketModal) {
+      document.body.classList.add("printing-ticket");
+    } else {
+      document.body.classList.remove("printing-ticket");
+    }
+    return () => {
+      document.body.classList.remove("printing-ticket");
+    };
+  }, [ticketModal]);
+
+  const handleDownloadQrPng = () => {
+    if (!ticketModal || !qrWrapperRef.current) return;
+    const svgEl = qrWrapperRef.current.querySelector("svg");
+    if (!svgEl) return;
+
+    const serialized = new XMLSerializer().serializeToString(svgEl);
+    const svgBlob = new Blob([serialized], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(svgBlob);
+    const img = new Image();
+    img.onload = () => {
+      const size = 640;
+      const padding = 48;
+      const canvas = document.createElement("canvas");
+      canvas.width = size + padding * 2;
+      canvas.height = size + padding * 2;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, padding, padding, size, size);
+        const pngUrl = canvas.toDataURL("image/png");
+        const link = document.createElement("a");
+        link.href = pngUrl;
+        link.download = `${ticketModal.ticketCode || "event-ticket"}.png`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        toast.success("تم حفظ صورة رمز QR بنجاح.");
+      }
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      toast.error("تعذر حفظ صورة رمز QR.");
+    };
+    img.src = url;
+  };
 
   useEffect(() => {
     const unsubNews = subscribePublishedNews(
@@ -419,7 +471,10 @@ export default function NewsPage() {
               </span>
             </span>
 
-            <div className="rounded-2xl border border-outline-variant bg-white p-4 shadow-sm">
+            <div
+              ref={qrWrapperRef}
+              className="rounded-2xl border border-outline-variant bg-white p-4 shadow-sm"
+            >
               <QRCodeSVG
                 value={`BEHEIRA-EVT|${ticketModal.ticketCode}|${ticketModal.syndicateId}|${ticketModal.eventId}`}
                 size={184}
@@ -463,24 +518,37 @@ export default function NewsPage() {
               </div>
             </div>
 
-            <div className="no-print flex w-full gap-2">
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-on-primary hover:bg-primary-container"
-              >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                  print
-                </span>
-                <span>طباعة التذكرة</span>
-              </button>
+            <div className="no-print flex w-full flex-col gap-2">
+              <div className="flex w-full gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-on-primary hover:bg-primary-container"
+                >
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    picture_as_pdf
+                  </span>
+                  <span>حفظ التذكرة PDF</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleDownloadQrPng}
+                  className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-outline-variant bg-surface px-3 py-2 text-xs font-semibold text-on-surface hover:border-primary hover:text-primary"
+                >
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    download
+                  </span>
+                  <span>حفظ صورة QR</span>
+                </button>
+              </div>
 
               {ticketModal.status !== "checked_in" && (
                 <button
                   type="button"
                   disabled={busyEventId === ticketModal.eventId}
                   onClick={() => handleCancelRegistration(ticketModal)}
-                  className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl border border-error/35 bg-error-container/50 px-3 py-2 text-xs font-semibold text-on-error-container hover:bg-error-container disabled:opacity-60"
+                  className="inline-flex min-h-[38px] w-full items-center justify-center gap-1 rounded-xl border border-error/35 bg-error-container/40 px-3 py-1.5 text-xs font-semibold text-on-error-container hover:bg-error-container disabled:opacity-60"
                 >
                   <span>إلغاء التسجيل</span>
                 </button>
@@ -489,6 +557,72 @@ export default function NewsPage() {
           </div>
         )}
       </ModalDialog>
+
+      {/* Dedicated Print / Save-as-PDF Ticket Sheet (prints ONLY the QR ticket, never the page behind it) */}
+      {ticketModal &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div className="print-ticket-sheet" dir="rtl">
+            <div className="flex w-full max-w-[420px] flex-col items-center gap-5 rounded-2xl border-2 border-primary bg-white p-8 text-center font-body text-on-surface">
+              <div className="flex flex-col gap-1 border-b border-outline-variant pb-4 text-center">
+                <p className="font-headline text-base font-bold text-primary">
+                  نقابة المهندسين الفرعية بالبحيرة
+                </p>
+                <p className="font-label text-xs font-semibold text-on-surface-variant">
+                  تذكرة حضور إلكترونية
+                </p>
+                <h1 className="mt-1 font-headline text-lg font-bold text-on-surface">
+                  {ticketModal.eventTitle}
+                </h1>
+              </div>
+
+              <div className="rounded-2xl border border-outline-variant bg-white p-4">
+                <QRCodeSVG
+                  value={`BEHEIRA-EVT|${ticketModal.ticketCode}|${ticketModal.syndicateId}|${ticketModal.eventId}`}
+                  size={220}
+                  level="M"
+                  fgColor="#002682"
+                />
+              </div>
+
+              <div className="w-full rounded-xl border border-outline-variant bg-surface-container-low p-4 text-right text-sm">
+                <div className="flex items-center justify-between gap-2 border-b border-outline-variant/60 pb-2.5">
+                  <span className="text-on-surface-variant">كود التذكرة</span>
+                  <span dir="ltr" className="tabular-nums font-mono text-base font-bold text-primary">
+                    {ticketModal.ticketCode}
+                  </span>
+                </div>
+                <div className="mt-2.5 flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-on-surface-variant">المهندس</span>
+                    <span className="font-semibold text-on-surface">{ticketModal.engineerName}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-on-surface-variant">رقم القيد</span>
+                    <span dir="ltr" className="tabular-nums font-mono font-semibold">
+                      {ticketModal.syndicateId}
+                    </span>
+                  </div>
+                  {ticketModal.eventDate && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-on-surface-variant">الموعد</span>
+                      <span dir="ltr" className="tabular-nums font-mono font-semibold">
+                        {ticketModal.eventDate}
+                      </span>
+                    </div>
+                  )}
+                  {ticketModal.eventLocation && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-on-surface-variant">المكان</span>
+                      <span className="font-semibold">{ticketModal.eventLocation}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </AppShell>
   );
 }

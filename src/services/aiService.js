@@ -111,7 +111,12 @@ export async function fetchServicesContext() {
 /**
  * إرسال سؤال للمساعد النقابي الذكي عبر الوسيط السيرفرلس المحمي بـ Firebase ID Token
  */
-export async function askSyndicateAssistant({ message, history = [], servicesContext = "" }) {
+export async function askSyndicateAssistant({
+  message,
+  history = [],
+  servicesContext = "",
+  voiceMode = false,
+}) {
   const headers = await getAuthHeaders();
   const res = await fetch("/api/chat", {
     method: "POST",
@@ -120,6 +125,7 @@ export async function askSyndicateAssistant({ message, history = [], servicesCon
       message,
       history,
       servicesContext,
+      voiceMode: Boolean(voiceMode),
     }),
   });
 
@@ -131,6 +137,51 @@ export async function askSyndicateAssistant({ message, history = [], servicesCon
     throw new Error("وصل رد فارغ من المساعد الذكي.");
   }
   return data;
+}
+
+const ttsMemoryCache = new Map();
+const MAX_TTS_CACHE = 25;
+
+/**
+ * تحويل النص العربي إلى صوت بشري طبيعي عبر Gemini Neural TTS (/api/tts)
+ * مع تخزين مؤقت في الذاكرة لإعادة الاستماع الفورية دون تكرار الاستدعاء.
+ */
+export async function synthesizeArabicSpeech({ text, voiceName = "Orus", signal } = {}) {
+  const cleaned = String(text || "").trim().slice(0, 1400);
+  if (!cleaned) {
+    throw new Error("النص فارغ.");
+  }
+
+  const cacheKey = `${voiceName}::${cleaned}`;
+  if (ttsMemoryCache.has(cacheKey)) {
+    return ttsMemoryCache.get(cacheKey);
+  }
+
+  const headers = await getAuthHeaders();
+  const res = await fetch("/api/tts", {
+    method: "POST",
+    headers,
+    signal,
+    body: JSON.stringify({ text: cleaned, voiceName }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.audioBase64) {
+    throw new Error(data?.error || "تعذر توليد الصوت الطبيعي حالياً.");
+  }
+
+  const result = {
+    audioBase64: data.audioBase64,
+    mimeType: data.mimeType || "audio/wav",
+    model: data.model || "",
+  };
+
+  if (ttsMemoryCache.size >= MAX_TTS_CACHE) {
+    const firstKey = ttsMemoryCache.keys().next().value;
+    if (firstKey) ttsMemoryCache.delete(firstKey);
+  }
+  ttsMemoryCache.set(cacheKey, result);
+  return result;
 }
 
 /**

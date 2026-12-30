@@ -14,6 +14,9 @@ const { computeRatingsSummary } = await import("../src/services/ratingsService.j
 const { DEFAULT_A11Y_PREFS, normalizeA11yPrefs } = await import(
   "../src/utils/accessibility.js"
 );
+const { buildContentNotificationPayload } = await import(
+  "../src/services/notificationsService.js"
+);
 
 describe("eventRegistrationsService pure helpers", () => {
   it("identifies registrable events by explicit flag or default event categories", () => {
@@ -76,5 +79,36 @@ describe("AccessibilityContext preference normalizer", () => {
       highContrast: false,
       reducedMotion: false,
     });
+  });
+});
+
+describe("buildContentNotificationPayload", () => {
+  it("builds Arabic broadcast notifications for events, trips, offers, jobs, and library items", () => {
+    const trip = buildContentNotificationPayload("news", {
+      category: "رحلات",
+      title: "رحلة مطروح الصيفية",
+      summary: "خصم خاص لأسر المهندسين",
+    });
+    expect(trip.title).toBe("رحلة جديدة: رحلة مطروح الصيفية");
+    expect(trip.link).toBe("/engineer/news");
+    expect(trip.target).toBe("all");
+
+    const offer = buildContentNotificationPayload("offer", {
+      providerName: "مستشفى دمنهور",
+      discountText: "خصم 25%",
+      offerTitle: "خصم على الكشوفات والأشعة",
+    });
+    expect(offer.title).toBe("عرض وخصم جديد: مستشفى دمنهور (خصم 25%)");
+    expect(offer.type).toBe("offer");
+    expect(offer.link).toBe("/engineer/offers");
+
+    const training = buildContentNotificationPayload("opportunity", {
+      type: "training",
+      title: "ورشة BIM متقدمة",
+      organization: "مركز تدريب النقابة",
+      location: "دمنهور",
+    });
+    expect(training.title).toBe("فرصة تدريب جديدة: ورشة BIM متقدمة");
+    expect(training.link).toBe("/engineer/opportunities");
   });
 });

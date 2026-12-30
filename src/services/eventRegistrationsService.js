@@ -1,6 +1,5 @@
 import {
   equalTo,
-  get,
   onValue,
   orderByChild,
   query,
@@ -100,20 +99,27 @@ export async function registerForEvent({ event, engineer }) {
 
   const regKey = buildEventRegistrationKey(event.id, engineer.id);
   const regRef = ref(db, `eventRegistrations/${regKey}`);
-  const existingSnap = await get(regRef);
-  if (existingSnap.exists()) {
-    return { id: regKey, ...existingSnap.val() };
-  }
-
   const capacity = Math.max(0, Number(event.capacity || 0));
   const countRef = ref(db, `eventRegistrationCounts/${event.id}`);
-  const tx = await runTransaction(countRef, (current) => {
-    const val = Number(current || 0);
-    if (capacity > 0 && val >= capacity) {
-      return undefined; // Abort: event is full
+
+  let tx;
+  try {
+    tx = await runTransaction(countRef, (current) => {
+      const val = Number(current || 0);
+      if (capacity > 0 && val >= capacity) {
+        return undefined; // Abort: event is full
+      }
+      return val + 1;
+    });
+  } catch (err) {
+    if (String(err?.message || "").toLowerCase().includes("permission_denied")) {
+      throw new Error(
+        "تعذر التسجيل: تأكد من نشر أحدث قواعد الأمان (database.rules.json) في Firebase.",
+        { cause: err }
+      );
     }
-    return val + 1;
-  });
+    throw err;
+  }
 
   if (!tx.committed) {
     throw new Error("عذراً، اكتمل العدد المتاح لهذه الفعالية.");
@@ -144,6 +150,12 @@ export async function registerForEvent({ event, engineer }) {
     await runTransaction(countRef, (current) => Math.max(0, Number(current || 0) - 1)).catch(
       () => {}
     );
+    if (String(err?.message || "").toLowerCase().includes("permission_denied")) {
+      throw new Error(
+        "تعذر إتمام التسجيل: قد تكون مسجلاً مسبقاً أو يلزم تحديث قواعد قاعدة البيانات.",
+        { cause: err }
+      );
+    }
     throw err;
   }
 }
@@ -152,8 +164,6 @@ export async function cancelEventRegistration({ eventId, uid }) {
   if (!eventId || !uid) return;
   const regKey = buildEventRegistrationKey(eventId, uid);
   const regRef = ref(db, `eventRegistrations/${regKey}`);
-  const snap = await get(regRef);
-  if (!snap.exists()) return;
 
   await remove(regRef);
   const countRef = ref(db, `eventRegistrationCounts/${eventId}`);

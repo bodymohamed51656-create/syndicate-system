@@ -66,6 +66,7 @@ export default async function handler(req, res) {
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
     const message = typeof body.message === "string" ? body.message.trim() : "";
+    const voiceMode = Boolean(body.voiceMode);
     const servicesContext =
       typeof body.servicesContext === "string" ? body.servicesContext.trim().slice(0, 6000) : "";
 
@@ -91,10 +92,14 @@ export default async function handler(req, res) {
       { role: "user", parts: [{ text: userPrompt }] },
     ];
 
+    const effectiveInstruction = voiceMode
+      ? `${SYSTEM_INSTRUCTION}\n\nوضع المحادثة الصوتية مفعّل حالياً: أجب بأسلوب محادثاتي عربي طبيعي وواضح ومختصر جداً (3 إلى 5 جمل متصلة ومباشرة) مناسب للاستماع الصوتي بدون نقاط مرقمة طويلة أو رموز أو تنسيقات معقدة.`
+      : SYSTEM_INSTRUCTION;
+
     const { text: reply, model } = await generateGeminiContent({
       contents,
-      systemInstruction: SYSTEM_INSTRUCTION,
-      maxOutputTokens: 1200,
+      systemInstruction: effectiveInstruction,
+      maxOutputTokens: voiceMode ? 480 : 1200,
     });
 
     if (!reply) {

@@ -208,6 +208,21 @@ html[data-high-contrast="true"] .bg-surface {
   animation: drawerSlideInRtl 250ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
+@keyframes voiceEqPulse {
+  0%,
+  100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.voice-eq-bar {
+  animation: voiceEqPulse 900ms ease-in-out infinite;
+  transform-origin: center;
+}
+
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -265,6 +280,10 @@ html[data-high-contrast="true"] .bg-surface {
         vertical-align: middle;
       }
 
+.print-ticket-sheet {
+  display: none;
+}
+
 @media print {
   @page {
     size: A4 portrait;
@@ -277,6 +296,17 @@ html[data-high-contrast="true"] .bg-surface {
     background: #ffffff !important;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+  body.printing-ticket #root {
+    display: none !important;
+  }
+  body.printing-ticket .print-ticket-sheet {
+    display: flex !important;
+    min-height: auto !important;
+    align-items: center;
+    justify-content: center;
+    padding: 16mm 10mm;
+    background: #ffffff !important;
   }
   .print-certificate-shell {
     min-height: auto !important;

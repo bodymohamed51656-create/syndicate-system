@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+
 const VARIANT_STYLES = {
   error: {
     container: "border-error/40 bg-error-container text-on-error-container",
@@ -21,15 +23,32 @@ export default function FeedbackBanner({
   type = "info",
   message = "",
   onDismiss,
+  autoDismissMs = 3000,
   className = "",
 }) {
+  const onDismissRef = useRef(onDismiss);
+
+  useEffect(() => {
+    onDismissRef.current = onDismiss;
+  }, [onDismiss]);
+
+  useEffect(() => {
+    if (!message || !onDismissRef.current || !autoDismissMs || autoDismissMs <= 0) {
+      return undefined;
+    }
+    const timer = window.setTimeout(() => {
+      onDismissRef.current?.();
+    }, autoDismissMs);
+    return () => window.clearTimeout(timer);
+  }, [message, type, autoDismissMs]);
+
   if (!message) return null;
   const variant = VARIANT_STYLES[type] || VARIANT_STYLES.info;
 
   return (
     <div
       role={type === "error" ? "alert" : "status"}
-      className={`flex items-start gap-gutter-sm rounded-md border px-gutter-md py-gutter-sm font-label text-label-md leading-relaxed shadow-sm ${variant.container} ${className}`}
+      className={`toast-enter flex items-start gap-gutter-sm rounded-md border px-gutter-md py-gutter-sm font-label text-label-md leading-relaxed shadow-sm ${variant.container} ${className}`}
     >
       <span
         className="material-symbols-outlined mt-0.5 shrink-0 text-title-md"

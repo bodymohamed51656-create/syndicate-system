@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import VoiceCallOverlay from "./assistant/VoiceCallOverlay";
 import ModalDialog from "./ui/ModalDialog";
 import FormattedAiText from "./ui/FormattedAiText";
 import { useAuth } from "../context/AuthContext";
@@ -7,9 +8,20 @@ import {
   askSyndicateAssistant,
   fetchServicesContext,
   logAiInteraction,
+  synthesizeArabicSpeech,
 } from "../services/aiService";
 import { stripMarkdownForCopy } from "../utils/formatAiText";
 import { detectSensitivePii } from "../utils/piiGuard";
+import {
+  isSpeechRecognitionSupported,
+  isSpeechSynthesisSupported,
+  playBase64Audio,
+  prepareTextForSpeech,
+  speakArabicText,
+  startArabicSpeechRecognition,
+  stopSpeaking,
+  unlockSpeechPlayback,
+} from "../utils/voiceChat";
 
 const SCOPES = [
   {
@@ -175,21 +187,105 @@ export default function SyndicateAssistant() {
   const [loadingContext, setLoadingContext] = useState(true);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [copiedId, setCopiedId] = useState("");
+  const [speakingMsgId, setSpeakingMsgId] = useState("");
+  const [loadingAudioMsgId, setLoadingAudioMsgId] = useState("");
+  const [inlineListening, setInlineListening] = useState(false);
+
+  // Interactive Live Voice Call state
+  const [voiceCallOpen, setVoiceCallOpen] = useState(false);
+  const [voicePhase, setVoicePhase] = useState("idle");
+  const [voiceMuted, setVoiceMuted] = useState(false);
+  const [voiceError, setVoiceError] = useState("");
+
+  const speechRecSupported = isSpeechRecognitionSupported();
+  const audioPlaybackSupported = typeof Audio !== "undefined" || isSpeechSynthesisSupported();
 
   const listRef = useRef(null);
   const textareaRef = useRef(null);
   const activeThreadIdRef = useRef(threadId);
   const copyTimerRef = useRef(null);
+  const recognizerRef = useRef(null);
+  const inlineRecognizerRef = useRef(null);
+  const ttsAbortRef = useRef(null);
+  const reopenTimerRef = useRef(null);
+  const voiceCallOpenRef = useRef(false);
+  const voiceMutedRef = useRef(false);
+  const sendMessageRef = useRef(null);
+  const startCallListeningRef = useRef(null);
+
+  const stopAllAudio = useCallback(() => {
+    ttsAbortRef.current?.abort();
+    ttsAbortRef.current = null;
+    stopSpeaking();
+    setLoadingAudioMsgId("");
+    setSpeakingMsgId("");
+  }, []);
 
   useEffect(() => {
     activeThreadIdRef.current = threadId;
   }, [threadId]);
 
   useEffect(() => {
+    voiceMutedRef.current = voiceMuted;
+  }, [voiceMuted]);
+
+  useEffect(() => {
     return () => {
+      voiceCallOpenRef.current = false;
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      if (reopenTimerRef.current) clearTimeout(reopenTimerRef.current);
+      recognizerRef.current?.abort();
+      inlineRecognizerRef.current?.abort();
+      ttsAbortRef.current?.abort();
+      stopSpeaking();
     };
   }, []);
+
+  const speakNaturally = useCallback(
+    async (rawText, { onLoading, onStart, onEnd, onError, checkActive } = {}) => {
+      const cleaned = prepareTextForSpeech(rawText);
+      if (!cleaned) {
+        onEnd?.();
+        return;
+      }
+
+      stopAllAudio();
+      onLoading?.();
+      const abortCtrl = new AbortController();
+      ttsAbortRef.current = abortCtrl;
+
+      try {
+        const audio = await synthesizeArabicSpeech({
+          text: cleaned,
+          voiceName: "Orus",
+          signal: abortCtrl.signal,
+        });
+        if (abortCtrl.signal.aborted || (checkActive && !checkActive())) return;
+        ttsAbortRef.current = null;
+
+        playBase64Audio({
+          audioBase64: audio.audioBase64,
+          mimeType: audio.mimeType,
+          onStart,
+          onEnd,
+          onError,
+        });
+      } catch (err) {
+        if (abortCtrl.signal.aborted || err?.name === "AbortError") return;
+        if (checkActive && !checkActive()) return;
+        ttsAbortRef.current = null;
+
+        // Graceful fallback to browser TTS only if Neural TTS is temporarily unavailable
+        if (isSpeechSynthesisSupported()) {
+          speakArabicText(cleaned, { onStart, onEnd, onError });
+        } else {
+          onError?.(err?.message || "تعذر تشغيل الصوت حالياً.");
+          onEnd?.();
+        }
+      }
+    },
+    [stopAllAudio]
+  );
 
   const threads =
     threadsState.key === storageKey ? threadsState.items : loadThreadsFromStorage(storageKey);
@@ -255,14 +351,14 @@ export default function SyndicateAssistant() {
     updateThreads((prev) => [record, ...prev.filter((t) => t.id !== id)].slice(0, MAX_THREADS));
   };
 
-  const sendMessage = async (rawText, overrideScopeId = null) => {
+  const sendMessage = async (rawText, overrideScopeId = null, options = {}) => {
     const text = String(rawText || "").trim();
-    if (!text || sending) return;
+    if (!text || sending) return { ok: false, error: "" };
 
     const piiCheck = detectSensitivePii(text);
     if (piiCheck.hasPii) {
       setError(piiCheck.reason);
-      return;
+      return { ok: false, error: piiCheck.reason };
     }
 
     const effectiveScope =
@@ -272,6 +368,7 @@ export default function SyndicateAssistant() {
     }
 
     const currentThreadId = threadId;
+    const isVoiceTurn = Boolean(options?.voiceMode);
 
     setError("");
     setInput("");
@@ -302,6 +399,7 @@ export default function SyndicateAssistant() {
         message: text,
         history: historyForApi,
         servicesContext: contextWithScope,
+        voiceMode: isVoiceTurn,
       });
 
       const modelMsg = {
@@ -326,19 +424,224 @@ export default function SyndicateAssistant() {
           queryInput: text,
           aiResponse: reply,
           division: profile?.division || "",
-          meta: { scope: effectiveScope.id },
+          meta: { scope: effectiveScope.id, voiceMode: isVoiceTurn },
         });
       }
+
+      return { ok: true, reply, msgId: modelMsg.id };
     } catch (err) {
+      const errMsg = err?.message || "تعذر الاتصال بالمساعد الذكي حالياً.";
       if (activeThreadIdRef.current === currentThreadId) {
         setMessages((prev) =>
           prev.map((m) => (m.id === userMsgId ? { ...m, failed: true } : m))
         );
-        setError(err?.message || "تعذر الاتصال بالمساعد الذكي حالياً.");
+        setError(errMsg);
       }
+      return { ok: false, error: errMsg };
     } finally {
       setSending(false);
     }
+  };
+
+  useEffect(() => {
+    sendMessageRef.current = sendMessage;
+  });
+
+  const startCallListening = useCallback(() => {
+    if (!voiceCallOpenRef.current) return;
+    if (reopenTimerRef.current) {
+      clearTimeout(reopenTimerRef.current);
+      reopenTimerRef.current = null;
+    }
+
+    stopAllAudio();
+    recognizerRef.current?.abort();
+    setVoiceError("");
+
+    let committed = false;
+
+    const controller = startArabicSpeechRecognition({
+      lang: "ar-EG",
+      onStart: () => {
+        if (!voiceCallOpenRef.current) return;
+        setVoicePhase("listening");
+      },
+      onFinal: async (spokenText) => {
+        if (!voiceCallOpenRef.current || !spokenText) return;
+        committed = true;
+        recognizerRef.current = null;
+        setVoicePhase("thinking");
+
+        const result = await sendMessageRef.current?.(spokenText, null, { voiceMode: true });
+        if (!voiceCallOpenRef.current) return;
+
+        if (!result?.ok || !result?.reply) {
+          setVoiceError(result?.error || "تعذر الحصول على رد، حاول مرة أخرى.");
+          setVoicePhase("idle");
+          return;
+        }
+
+        if (!voiceMutedRef.current && audioPlaybackSupported) {
+          await speakNaturally(result.reply, {
+            checkActive: () => voiceCallOpenRef.current && !voiceMutedRef.current,
+            onStart: () => {
+              if (voiceCallOpenRef.current) setVoicePhase("speaking");
+            },
+            onEnd: () => {
+              if (!voiceCallOpenRef.current) return;
+              setVoicePhase("idle");
+              reopenTimerRef.current = setTimeout(() => {
+                if (voiceCallOpenRef.current) {
+                  startCallListeningRef.current?.();
+                }
+              }, 450);
+            },
+            onError: (msg) => {
+              if (voiceCallOpenRef.current) {
+                setVoiceError(msg);
+                setVoicePhase("idle");
+              }
+            },
+          });
+        } else {
+          setVoicePhase("idle");
+        }
+      },
+      onEnd: () => {
+        recognizerRef.current = null;
+        if (!committed && voiceCallOpenRef.current) {
+          setVoicePhase((prev) => (prev === "listening" ? "idle" : prev));
+        }
+      },
+      onError: (msg) => {
+        if (!voiceCallOpenRef.current) return;
+        setVoiceError(msg);
+        setVoicePhase("idle");
+      },
+    });
+
+    recognizerRef.current = controller;
+  }, [audioPlaybackSupported, speakNaturally, stopAllAudio]);
+
+  useEffect(() => {
+    startCallListeningRef.current = startCallListening;
+  }, [startCallListening]);
+
+  const openVoiceCall = () => {
+    unlockSpeechPlayback();
+    inlineRecognizerRef.current?.abort();
+    setInlineListening(false);
+    stopAllAudio();
+    setVoiceError("");
+    voiceCallOpenRef.current = true;
+    setVoiceCallOpen(true);
+
+    if (!speechRecSupported) {
+      setVoicePhase("idle");
+      setVoiceError("المحادثة الصوتية تتطلب متصفح Chrome أو Edge أو Safari حديث.");
+      return;
+    }
+
+    startCallListening();
+  };
+
+  const closeVoiceCall = useCallback(() => {
+    voiceCallOpenRef.current = false;
+    if (reopenTimerRef.current) {
+      clearTimeout(reopenTimerRef.current);
+      reopenTimerRef.current = null;
+    }
+    recognizerRef.current?.abort();
+    recognizerRef.current = null;
+    stopAllAudio();
+    setVoicePhase("idle");
+    setVoiceCallOpen(false);
+  }, [stopAllAudio]);
+
+  const handleVoicePrimaryAction = () => {
+    unlockSpeechPlayback();
+    if (voicePhase === "listening") {
+      recognizerRef.current?.stopAndCommit();
+      return;
+    }
+    if (voicePhase === "speaking") {
+      stopAllAudio();
+      startCallListening();
+      return;
+    }
+    if (voicePhase === "idle") {
+      startCallListening();
+    }
+  };
+
+  const handleToggleVoiceMute = () => {
+    setVoiceMuted((prev) => {
+      const next = !prev;
+      if (next && voicePhase === "speaking") {
+        stopAllAudio();
+        setVoicePhase("idle");
+      }
+      return next;
+    });
+  };
+
+  const handleToggleInlineMic = () => {
+    if (!speechRecSupported || sending) return;
+    if (inlineListening) {
+      inlineRecognizerRef.current?.stopAndCommit();
+      return;
+    }
+
+    stopAllAudio();
+    setError("");
+    const baseInput = input.trim();
+
+    const controller = startArabicSpeechRecognition({
+      lang: "ar-EG",
+      onStart: () => setInlineListening(true),
+      onInterim: (preview) => {
+        setInput(baseInput ? `${baseInput} ${preview}` : preview);
+      },
+      onFinal: (spokenText) => {
+        setInput(baseInput ? `${baseInput} ${spokenText}` : spokenText);
+        textareaRef.current?.focus();
+      },
+      onEnd: () => {
+        inlineRecognizerRef.current = null;
+        setInlineListening(false);
+      },
+      onError: (msg) => {
+        setError(msg);
+        setInlineListening(false);
+      },
+    });
+    inlineRecognizerRef.current = controller;
+  };
+
+  const handleToggleReadMessage = async (msg) => {
+    if (!audioPlaybackSupported) return;
+    if (speakingMsgId === msg.id || loadingAudioMsgId === msg.id) {
+      stopAllAudio();
+      return;
+    }
+    unlockSpeechPlayback();
+    setError("");
+    await speakNaturally(msg.text, {
+      onLoading: () => setLoadingAudioMsgId(msg.id),
+      onStart: () => {
+        setLoadingAudioMsgId("");
+        setSpeakingMsgId(msg.id);
+      },
+      onEnd: () => {
+        setLoadingAudioMsgId((prev) => (prev === msg.id ? "" : prev));
+        setSpeakingMsgId((prev) => (prev === msg.id ? "" : prev));
+      },
+      onError: (errMsg) => {
+        setLoadingAudioMsgId("");
+        setSpeakingMsgId("");
+        setError(errMsg);
+      },
+    });
   };
 
   const handleSubmit = (e) => {
@@ -356,6 +659,7 @@ export default function SyndicateAssistant() {
   };
 
   const handleReset = () => {
+    stopAllAudio();
     const newId = makeMessageId("t");
     setThreadId(newId);
     setMessages([]);
@@ -367,6 +671,7 @@ export default function SyndicateAssistant() {
 
   const handleLoadThread = (thread) => {
     if (!thread || sending) return;
+    stopAllAudio();
     setThreadId(thread.id);
     if (thread.scopeId && SCOPES.some((s) => s.id === thread.scopeId)) {
       setScopeId(thread.scopeId);
@@ -406,64 +711,47 @@ export default function SyndicateAssistant() {
       dir="rtl"
       className="mx-auto flex h-[calc(100dvh-5.75rem-env(safe-area-inset-bottom,0px))] min-h-[420px] max-h-[860px] w-full max-w-4xl flex-col gap-3 font-body text-on-surface sm:h-[calc(100dvh-9.25rem)] sm:gap-gutter-md"
     >
-      {/* Compact Top Control Bar: Scope Switcher + History + New Chat */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-gutter-sm">
-        <div
-          role="tablist"
-          aria-label="نطاق الاستفسار"
-          className="scrollbar-none flex items-center gap-1 overflow-x-auto rounded-xl border border-outline-variant bg-surface-container-lowest p-1 sm:rounded-lg"
+      {/* Compact Top Control Bar: Voice Call + History + New Chat */}
+      <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-gutter-xs">
+        {speechRecSupported && (
+          <button
+            type="button"
+            onClick={openVoiceCall}
+            disabled={sending}
+            className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-primary/35 bg-primary-tint px-3 py-1.5 font-label text-label-md font-bold text-on-primary-tint transition-colors duration-state-change hover:bg-primary hover:text-on-primary disabled:opacity-50 sm:min-h-9 sm:flex-initial sm:rounded-md"
+          >
+            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+              record_voice_over
+            </span>
+            <span>محادثة صوتية</span>
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setHistoryOpen(true)}
+          className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label text-label-md text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint sm:min-h-9 sm:flex-initial sm:rounded-md"
         >
-          {SCOPES.map((scope) => {
-            const active = scope.id === scopeId;
-            return (
-              <button
-                key={scope.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setScopeId(scope.id)}
-                className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 font-label text-xs font-semibold transition-colors duration-state-change sm:rounded-md sm:text-label-md ${
-                  active
-                    ? "bg-primary-tint text-on-primary-tint"
-                    : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
-                }`}
-              >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                  {scope.icon}
-                </span>
-                <span>{scope.shortLabel}</span>
-              </button>
-            );
-          })}
-        </div>
+          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+            history
+          </span>
+          <span>السجل</span>
+          <span className="tabular-nums rounded-full bg-surface-container px-1.5 py-0.5 text-[11px] text-on-surface-variant">
+            {threads.length}
+          </span>
+        </button>
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-gutter-xs">
-          <button
-            type="button"
-            onClick={() => setHistoryOpen(true)}
-            className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label text-label-md text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint sm:min-h-9 sm:flex-initial sm:rounded-md"
-          >
-            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-              history
-            </span>
-            <span>السجل</span>
-            <span className="tabular-nums rounded-full bg-surface-container px-1.5 py-0.5 text-[11px] text-on-surface-variant">
-              {threads.length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleReset}
-            disabled={sending || isEmptyChat}
-            className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 font-label text-label-md text-on-primary transition-colors duration-state-change hover:bg-primary-container disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9 sm:flex-initial sm:rounded-md"
-          >
-            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-              add_comment
-            </span>
-            <span>محادثة جديدة</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={handleReset}
+          disabled={sending || isEmptyChat}
+          className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 font-label text-label-md text-on-primary transition-colors duration-state-change hover:bg-primary-container disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9 sm:flex-initial sm:rounded-md"
+        >
+          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+            add_comment
+          </span>
+          <span>محادثة جديدة</span>
+        </button>
       </div>
 
       {/* Centered Open Reading / Conversation Canvas */}
@@ -492,44 +780,37 @@ export default function SyndicateAssistant() {
 
               {/* 2x2 Starter Pillar Cards */}
               <div className="grid w-full grid-cols-1 gap-gutter-sm sm:grid-cols-2">
-                {STARTER_CARDS.map((card) => {
-                  const isHighlighted = card.scopeId === scopeId;
-                  return (
-                    <button
-                      key={card.scopeId}
-                      type="button"
-                      disabled={sending}
-                      onClick={() => sendMessage(card.prompt, card.scopeId)}
-                      className={`group flex items-start justify-between gap-gutter-sm rounded-lg border p-gutter-md text-right transition-colors duration-state-change disabled:opacity-60 ${
-                        isHighlighted
-                          ? "border-primary bg-surface-container-low"
-                          : "border-outline-variant bg-surface-container-lowest hover:border-primary hover:bg-surface-container-low/70"
-                      }`}
-                    >
-                      <div className="flex min-w-0 items-start gap-gutter-sm">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary-tint text-on-primary-tint">
-                          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                            {card.icon}
-                          </span>
+                {STARTER_CARDS.map((card) => (
+                  <button
+                    key={card.scopeId}
+                    type="button"
+                    disabled={sending}
+                    onClick={() => sendMessage(card.prompt, card.scopeId)}
+                    className="group flex items-start justify-between gap-gutter-sm rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-md text-right transition-colors duration-state-change hover:border-primary hover:bg-surface-container-low/70 disabled:opacity-60"
+                  >
+                    <div className="flex min-w-0 items-start gap-gutter-sm">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary-tint text-on-primary-tint">
+                        <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                          {card.icon}
                         </span>
-                        <div className="min-w-0">
-                          <p className="font-title text-body-md font-bold text-on-surface group-hover:text-primary">
-                            {card.title}
-                          </p>
-                          <p className="mt-0.5 font-body text-label-md leading-relaxed text-on-surface-variant">
-                            {card.description}
-                          </p>
-                        </div>
-                      </div>
-                      <span
-                        className="material-symbols-outlined mt-0.5 shrink-0 text-title-md text-primary"
-                        aria-hidden="true"
-                      >
-                        arrow_back
                       </span>
-                    </button>
-                  );
-                })}
+                      <div className="min-w-0">
+                        <p className="font-title text-body-md font-bold text-on-surface group-hover:text-primary">
+                          {card.title}
+                        </p>
+                        <p className="mt-0.5 font-body text-label-md leading-relaxed text-on-surface-variant">
+                          {card.description}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className="material-symbols-outlined mt-0.5 shrink-0 text-title-md text-primary"
+                      aria-hidden="true"
+                    >
+                      arrow_back
+                    </span>
+                  </button>
+                ))}
               </div>
 
               {/* Scope-specific Quick Prompts */}
@@ -632,7 +913,38 @@ export default function SyndicateAssistant() {
                         </div>
                       )}
 
-                      <div className="mt-gutter-md flex items-center justify-end border-t border-surface-container pt-gutter-sm">
+                      <div className="mt-gutter-md flex items-center justify-end gap-2 border-t border-surface-container pt-gutter-sm">
+                        {audioPlaybackSupported && (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleReadMessage(msg)}
+                            className={`inline-flex items-center gap-1 rounded px-2 py-1 font-label text-label-sm transition-colors ${
+                              speakingMsgId === msg.id || loadingAudioMsgId === msg.id
+                                ? "bg-secondary-container text-on-secondary-container"
+                                : "text-primary hover:bg-primary-tint"
+                            }`}
+                          >
+                            <span
+                              className={`material-symbols-outlined text-[15px] ${
+                                loadingAudioMsgId === msg.id ? "animate-spin" : ""
+                              }`}
+                              aria-hidden="true"
+                            >
+                              {loadingAudioMsgId === msg.id
+                                ? "progress_activity"
+                                : speakingMsgId === msg.id
+                                ? "stop_circle"
+                                : "volume_up"}
+                            </span>
+                            <span>
+                              {loadingAudioMsgId === msg.id
+                                ? "جارٍ تجهيز الصوت..."
+                                : speakingMsgId === msg.id
+                                ? "إيقاف الصوت"
+                                : "استماع"}
+                            </span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => handleCopyReply(msg.id, msg.text)}
@@ -703,31 +1015,53 @@ export default function SyndicateAssistant() {
           className="w-full resize-none border-0 bg-transparent font-body text-body-md leading-relaxed text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-0"
         />
 
-        <div className="flex flex-wrap items-center justify-between gap-gutter-sm border-t border-surface-container pt-gutter-sm">
-          <div className="flex flex-wrap items-center gap-gutter-sm">
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary-tint px-3 py-1 font-label text-label-sm text-on-primary-tint">
-              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                {activeScope.icon}
-              </span>
-              <span>{activeScope.shortLabel}</span>
-            </span>
-          </div>
+        <div className="flex items-center justify-end gap-2 border-t border-surface-container pt-gutter-sm">
+          {speechRecSupported && (
+              <button
+                type="button"
+                disabled={sending}
+                onClick={handleToggleInlineMic}
+                aria-label={inlineListening ? "إيقاف التسجيل الصوتي" : "إملاء سؤالك بالصوت"}
+                title={inlineListening ? "إيقاف التسجيل الصوتي" : "إملاء بالصوت"}
+                className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border transition-colors disabled:opacity-50 ${
+                  inlineListening
+                    ? "border-error bg-error text-on-error animate-pulse"
+                    : "border-outline-variant bg-surface text-primary hover:border-primary hover:bg-primary-tint"
+                }`}
+              >
+                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                  {inlineListening ? "stop" : "mic"}
+                </span>
+              </button>
+            )}
 
-          <button
-            type="submit"
-            disabled={sending || !input.trim()}
-            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md bg-primary px-gutter-lg py-2 font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <span>إرسال</span>
-            <span
-              className="material-symbols-outlined -scale-x-100 text-title-md"
-              aria-hidden="true"
+            <button
+              type="submit"
+              disabled={sending || !input.trim()}
+              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md bg-primary px-gutter-lg py-2 font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container disabled:cursor-not-allowed disabled:opacity-50"
             >
-              send
-            </span>
-          </button>
+              <span>إرسال</span>
+              <span
+                className="material-symbols-outlined -scale-x-100 text-title-md"
+                aria-hidden="true"
+              >
+                send
+              </span>
+            </button>
         </div>
       </form>
+
+      {/* Interactive Live Two-Way Voice Call Overlay */}
+      <VoiceCallOverlay
+        open={voiceCallOpen}
+        phase={voicePhase}
+        muted={voiceMuted}
+        scopeLabel="المساعد الصوتي والنقابي بالبحيرة"
+        error={voiceError}
+        onPrimaryMicAction={handleVoicePrimaryAction}
+        onToggleMute={handleToggleVoiceMute}
+        onClose={closeVoiceCall}
+      />
 
       {/* Saved Conversations History Modal */}
       <ModalDialog

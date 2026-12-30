@@ -6,6 +6,7 @@ import FeedbackBanner from "../components/ui/FeedbackBanner";
 import { useAuth } from "../context/AuthContext";
 import { logAiInteraction, reviewContentWithAi } from "../services/aiService";
 import { recordSystemAuditSafe } from "../services/auditService";
+import { sendContentBroadcastSafe } from "../services/notificationsService";
 import {
   deactivateOffersBatch,
   deleteOfferItem,
@@ -124,7 +125,11 @@ export default function AdminOffersAndJobs() {
     setFeedback({ type: "", text: "" });
     setSaving(true);
     try {
+      const isNewOffer = !editingOfferId;
       const savedId = await saveOfferItem({ ...offerForm, createdBy: adminName }, editingOfferId);
+      const notifResult = isNewOffer
+        ? await sendContentBroadcastSafe("offer", offerForm, adminName)
+        : null;
       await recordSystemAuditSafe({
         action: editingOfferId ? "تعديل عرض / خصم" : "إضافة عرض / خصم",
         entity: "offer",
@@ -136,7 +141,19 @@ export default function AdminOffersAndJobs() {
       setOfferForm(EMPTY_OFFER);
       setEditingOfferId(null);
       setOfferAiReview(null);
-      setFeedback({ type: "success", text: "تم حفظ العرض بنجاح." });
+      if (notifResult && !notifResult.sent) {
+        setFeedback({
+          type: "warning",
+          text: `تم نشر العرض، لكن تعذر إرسال الإشعار للمهندسين (${notifResult.error}).`,
+        });
+      } else {
+        setFeedback({
+          type: "success",
+          text: isNewOffer
+            ? "تم نشر العرض وإرسال إشعار للمهندسين بنجاح."
+            : "تم حفظ تعديلات العرض بنجاح.",
+        });
+      }
     } catch (err) {
       setFeedback({ type: "error", text: `تعذر حفظ العرض: ${err.message}` });
     } finally {
@@ -271,6 +288,42 @@ export default function AdminOffersAndJobs() {
       setFeedback({ type: "error", text: `تعذر حفظ الإعلان: ${err.message}` });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSetJobStatus = async (id, status) => {
+    try {
+      const target = jobs.find((j) => j.id === id);
+      const wasPublished = target?.status === "published";
+      await setOpportunityStatus(id, status, adminName);
+      let notifResult = null;
+      if (status === "published" && !wasPublished && target) {
+        notifResult = await sendContentBroadcastSafe("opportunity", target, adminName);
+      }
+      await recordSystemAuditSafe({
+        action: status === "published" ? "اعتماد ونشر فرصة / تدريب" : "تحديث حالة فرصة / تدريب",
+        entity: "opportunity",
+        entityId: id,
+        summary: target?.title || id,
+        actorName: adminName,
+        actorUid: user?.uid || "",
+      });
+      if (notifResult && !notifResult.sent) {
+        setFeedback({
+          type: "warning",
+          text: `تم نشر الفرصة، لكن تعذر إرسال الإشعار للمهندسين (${notifResult.error}).`,
+        });
+      } else {
+        setFeedback({
+          type: "success",
+          text:
+            status === "published" && !wasPublished
+              ? "تم نشر الفرصة وإرسال إشعار للمهندسين بنجاح."
+              : "تم تحديث حالة الإعلان بنجاح.",
+        });
+      }
+    } catch (err) {
+      setFeedback({ type: "error", text: `تعذر تحديث الحالة: ${err.message}` });
     }
   };
 
@@ -437,7 +490,7 @@ export default function AdminOffersAndJobs() {
             jobAiReview={jobAiReview}
             onReviewJobWithAi={handleReviewJobWithAi}
             onDismissAiReview={() => setJobAiReview(null)}
-            onSetJobStatus={(id, status) => setOpportunityStatus(id, status, adminName)}
+            onSetJobStatus={handleSetJobStatus}
             onEditJob={(item) => {
               setEditingJobId(item.id);
               setJobForm({

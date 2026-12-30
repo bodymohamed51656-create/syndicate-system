@@ -78,19 +78,21 @@ export async function saveNewsItem(data, existingId = null) {
   }
 
   const newRef = push(ref(db, "news"));
+  const initialStatus = data.status || "published";
+  const author = data.createdBy || "مسؤول النقابة";
   const record = {
     title: data.title.trim(),
     category: data.category,
     summary: data.summary.trim(),
     content: data.content.trim(),
-    status: "draft",
+    status: initialStatus,
     expiresAt: data.expiresAt || "",
     ...committeeFields,
     ...eventFields,
-    createdBy: data.createdBy || "مسؤول النقابة",
+    createdBy: author,
     createdAt: now,
-    publishedAt: "",
-    approvedBy: "",
+    publishedAt: initialStatus === "published" ? now : "",
+    approvedBy: initialStatus === "published" ? author : "",
   };
   await set(newRef, record);
   return newRef.key;

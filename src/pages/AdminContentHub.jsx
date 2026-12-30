@@ -7,6 +7,7 @@ import SalaryGuideTab from "../components/admin/hub/SalaryGuideTab";
 import FeedbackBanner from "../components/ui/FeedbackBanner";
 import { useAuth } from "../context/AuthContext";
 import { recordSystemAuditSafe } from "../services/auditService";
+import { sendContentBroadcastSafe } from "../services/notificationsService";
 import {
   deleteCommitteeItem,
   saveCommitteeItem,
@@ -311,7 +312,11 @@ export default function AdminContentHub() {
               setLibraryForm(EMPTY_LIBRARY);
             }}
             onPublish={async (item) => {
+              const wasPublished = item.status === "published";
               await setLibraryStatus(item.id, "published", adminName);
+              const notifResult = !wasPublished
+                ? await sendContentBroadcastSafe("library", item, adminName)
+                : null;
               await recordSystemAuditSafe({
                 action: "اعتماد ونشر مرجع مكتبة",
                 entity: "library",
@@ -320,6 +325,17 @@ export default function AdminContentHub() {
                 actorName: adminName,
                 actorUid: user?.uid || "",
               });
+              setFeedback(
+                notifResult && !notifResult.sent
+                  ? {
+                      type: "warning",
+                      text: `تم نشر المرجع، لكن تعذر إرسال الإشعار (${notifResult.error}).`,
+                    }
+                  : {
+                      type: "success",
+                      text: "تم نشر المرجع وإرسال إشعار للمهندسين بنجاح.",
+                    }
+              );
             }}
             onEdit={(item) => {
               setEditingLibraryId(item.id);
@@ -363,7 +379,11 @@ export default function AdminContentHub() {
               setEduForm(EMPTY_EDU);
             }}
             onPublish={async (item) => {
+              const wasPublished = item.status === "published";
               await setEducationStatus(item.id, "published", adminName);
+              const notifResult = !wasPublished
+                ? await sendContentBroadcastSafe("education", item, adminName)
+                : null;
               await recordSystemAuditSafe({
                 action: "اعتماد ونشر مادة تعليمية",
                 entity: "education",
@@ -372,6 +392,17 @@ export default function AdminContentHub() {
                 actorName: adminName,
                 actorUid: user?.uid || "",
               });
+              setFeedback(
+                notifResult && !notifResult.sent
+                  ? {
+                      type: "warning",
+                      text: `تم نشر المادة التعليمية، لكن تعذر إرسال الإشعار (${notifResult.error}).`,
+                    }
+                  : {
+                      type: "success",
+                      text: "تم نشر المادة التعليمية وإرسال إشعار للمهندسين بنجاح.",
+                    }
+              );
             }}
             onEdit={(item) => {
               setEditingEduId(item.id);

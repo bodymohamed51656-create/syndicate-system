@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import IconTooltip from "./ui/IconTooltip";
 import {
   markAllNotificationsRead,
@@ -13,6 +14,14 @@ import {
 const TYPE_META = {
   event: {
     icon: "event",
+    cls: "border-primary/25 bg-primary-tint text-on-primary-tint",
+  },
+  offer: {
+    icon: "local_offer",
+    cls: "border-primary/25 bg-primary-tint text-on-primary-tint",
+  },
+  opportunity: {
+    icon: "work",
     cls: "border-primary/25 bg-primary-tint text-on-primary-tint",
   },
   request: {
@@ -32,20 +41,57 @@ const TYPE_META = {
 export default function NotificationsBell() {
   const { user, role } = useAuth();
   const navigate = useNavigate();
+  const toast = useToast();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState([]);
   const [readMap, setReadMap] = useState({});
   const panelRef = useRef(null);
+  const seenIdsRef = useRef(new Set());
+  const initializedRef = useRef(false);
+  const readMapRef = useRef({});
+
+  useEffect(() => {
+    readMapRef.current = readMap;
+  }, [readMap]);
 
   useEffect(() => {
     if (!user?.uid) return undefined;
-    const unsubNotifs = subscribeUserNotifications(user.uid, setItems, () => setItems([]));
+    initializedRef.current = false;
+    seenIdsRef.current = new Set();
+
+    const unsubNotifs = subscribeUserNotifications(
+      user.uid,
+      (list, meta) => {
+        setItems(list);
+        if (!meta?.ready) {
+          list.forEach((n) => seenIdsRef.current.add(n.id));
+          return;
+        }
+        if (!initializedRef.current) {
+          initializedRef.current = true;
+          list.forEach((n) => seenIdsRef.current.add(n.id));
+          return;
+        }
+
+        const nowMs = Date.now();
+        list.forEach((n) => {
+          if (seenIdsRef.current.has(n.id)) return;
+          seenIdsRef.current.add(n.id);
+          if (readMapRef.current[n.id]) return;
+          const createdMs = Date.parse(n.createdAt || "");
+          if (Number.isFinite(createdMs) && nowMs - createdMs <= 90_000) {
+            toast.info(n.title || "إشعار جديد من النقابة");
+          }
+        });
+      },
+      () => {}
+    );
     const unsubReads = subscribeReadMap(user.uid, setReadMap);
     return () => {
       unsubNotifs();
       unsubReads();
     };
-  }, [user?.uid]);
+  }, [user?.uid, toast]);
 
   useEffect(() => {
     if (!open) return undefined;

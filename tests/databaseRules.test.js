@@ -57,7 +57,13 @@ describe("database.rules.json security invariants", () => {
     expect(regs[".indexOn"]).toContain("engineerId");
     expect(regs[".read"]).toContain("query.orderByChild === 'engineerId' && query.equalTo === auth.uid");
     expect(regs.$regId?.[".read"]).toContain("data.child('engineerId').val() === auth.uid");
+    expect(regs.$regId?.[".read"]).toContain("$regId.endsWith('__' + auth.uid)");
     expect(regs.$regId?.[".write"]).toContain("status').val() === 'published'");
+    expect(regs.$regId?.[".write"]).toContain("$regId.endsWith('__' + auth.uid)");
+
+    const notifs = rules.notifications;
+    expect(notifs.$notifId?.[".write"]).toContain("committee_editor");
+    expect(notifs.$notifId?.[".write"]).toContain("newData.child('target').val() === 'all'");
 
     const ratings = rules.serviceRatings;
     expect(ratings).toBeTruthy();

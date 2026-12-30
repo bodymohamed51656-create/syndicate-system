@@ -20,6 +20,7 @@ import {
   setNewsStatus,
   subscribeAllNews,
 } from "../services/newsService";
+import { sendContentBroadcastSafe } from "../services/notificationsService";
 import { todayCairoIso } from "../utils/date";
 
 const CATEGORIES = ["أخبار النقابة", "فعاليات ومؤتمرات", "رحلات", "مسابقات", "لجان", "إعلان إداري"];
@@ -163,21 +164,36 @@ export default function AdminNews() {
 
     setSaving(true);
     try {
-      const savedId = await saveNewsItem({ ...form, createdBy: adminName }, editingId);
+      const isNew = !editingId;
+      const savedId = await saveNewsItem(
+        { ...form, status: isNew ? "published" : undefined, createdBy: adminName },
+        editingId
+      );
+      let notifResult = null;
+      if (isNew) {
+        notifResult = await sendContentBroadcastSafe("news", form, adminName);
+      }
       await recordSystemAuditSafe({
-        action: editingId ? "تعديل خبر / فعالية" : "إضافة مسودة خبر",
+        action: editingId ? "تعديل خبر / فعالية" : "نشر خبر / فعالية",
         entity: "news",
         entityId: savedId || editingId || "",
         summary: form.title.trim(),
         actorName: adminName,
         actorUid: user?.uid || "",
       });
-      setFeedback({
-        type: "success",
-        text: editingId
-          ? "تم حفظ تعديلات الخبر بنجاح."
-          : "تم حفظ الخبر كمسودة — اضغط «اعتماد ونشر» ليظهر للزوار والمهندسين.",
-      });
+      if (notifResult && !notifResult.sent) {
+        setFeedback({
+          type: "warning",
+          text: `تم النشر بنجاح، لكن تعذر إرسال الإشعار للمهندسين (${notifResult.error}).`,
+        });
+      } else {
+        setFeedback({
+          type: "success",
+          text: editingId
+            ? "تم حفظ تعديلات الخبر بنجاح."
+            : "تم نشر الخبر وإرسال إشعار للمهندسين بنجاح.",
+        });
+      }
       setForm(EMPTY_FORM);
       setEditingId(null);
       setAiReview(null);
@@ -249,12 +265,18 @@ export default function AdminNews() {
 
   const handleStatusChange = async (id, status) => {
     try {
-      await setNewsStatus(id, status, adminName);
       const target = items.find((item) => item.id === id);
+      const isFirstPublish =
+        status === "published" && target?.status !== "published" && !target?.publishedAt;
+      await setNewsStatus(id, status, adminName);
+      let notifResult = null;
+      if (isFirstPublish && target) {
+        notifResult = await sendContentBroadcastSafe("news", target, adminName);
+      }
       await recordSystemAuditSafe({
         action:
           status === "published"
-            ? "اعتماد ونشر خبر"
+            ? "نشر خبر / فعالية"
             : status === "archived"
             ? "أرشفة خبر"
             : "تحديث حالة خبر",
@@ -264,7 +286,19 @@ export default function AdminNews() {
         actorName: adminName,
         actorUid: user?.uid || "",
       });
-      setFeedback({ type: "success", text: "تم تحديث حالة الخبر بنجاح." });
+      if (notifResult && !notifResult.sent) {
+        setFeedback({
+          type: "warning",
+          text: `تم النشر، لكن تعذر إرسال الإشعار للمهندسين (${notifResult.error}).`,
+        });
+      } else {
+        setFeedback({
+          type: "success",
+          text: isFirstPublish
+            ? "تم النشر وإرسال إشعار للمهندسين بنجاح."
+            : "تم تحديث حالة الخبر بنجاح.",
+        });
+      }
     } catch (err) {
       setFeedback({ type: "error", text: `تعذر تغيير الحالة: ${err.message}` });
     }
@@ -298,7 +332,7 @@ export default function AdminNews() {
   return (
     <AppShell
       title="إدارة الأخبار والفعاليات"
-      subtitle="دورة مراجعة واعتماد قبل النشر مع تحديد تاريخ انتهاء الصلاحية"
+      subtitle="نشر الأخبار والفعاليات مباشرة مع إمكانية التعديل والأرشفة وإدارة المسجلين"
     >
       <div className="grid gap-gutter-lg font-body text-on-surface lg:grid-cols-12">
         {/* Form */}
@@ -309,7 +343,7 @@ export default function AdminNews() {
                 <span className="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">
                   add_circle
                 </span>
-                <span>{editingId ? "تعديل الخبر / الفعالية" : "إضافة مسودة جديدة"}</span>
+                <span>{editingId ? "تعديل الخبر / الفعالية" : "إضافة خبر / فعالية جديدة"}</span>
               </h2>
               {editingId && (
                 <button
@@ -547,7 +581,7 @@ export default function AdminNews() {
                     progress_activity
                   </span>
                 )}
-                <span>{editingId ? "حفظ التعديلات" : "حفظ كمسودة"}</span>
+                <span>{editingId ? "حفظ التعديلات" : "نشر الآن"}</span>
               </button>
             </form>
           </div>
@@ -570,7 +604,7 @@ export default function AdminNews() {
             </div>
           ) : items.length === 0 ? (
             <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center font-label text-label-md text-on-surface-variant shadow-sm">
-              لا توجد أخبار بعد. أضف أول مسودة من النموذج الجانبي ثم اعتمدها للنشر.
+              لا توجد أخبار بعد. أضف أول خبر أو فعالية من النموذج الجانبي ليُنشر مباشرة.
             </div>
           ) : (
             <div className="flex flex-col gap-gutter-sm">
@@ -642,7 +676,7 @@ export default function AdminNews() {
                           <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                             check_circle
                           </span>
-                          <span>اعتماد ونشر</span>
+                          <span>{item.status === "archived" ? "إعادة النشر" : "نشر الآن"}</span>
                         </button>
                       )}
                       {item.status === "published" && (
@@ -655,15 +689,6 @@ export default function AdminNews() {
                             archive
                           </span>
                           <span>أرشفة</span>
-                        </button>
-                      )}
-                      {item.status === "archived" && (
-                        <button
-                          type="button"
-                          onClick={() => handleStatusChange(item.id, "draft")}
-                          className="inline-flex min-h-8 items-center rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-sm font-label text-label-md text-on-surface-variant hover:bg-surface-container-low"
-                        >
-                          إرجاع لمسودة
                         </button>
                       )}
 

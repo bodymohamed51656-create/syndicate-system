@@ -39,7 +39,7 @@ export function ToastProvider({ children }) {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
-  const showToast = useCallback((message, type = "info", duration = 3400) => {
+  const showToast = useCallback((message, type = "info", duration = 3000) => {
     const text = String(message || "").trim();
     if (!text) return null;
 
