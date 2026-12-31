@@ -71,6 +71,22 @@ export function canManageAdminSection(adminRole, section) {
   return ROLE_SECTION_ACCESS[adminRole].has(section);
 }
 
+/**
+ * Determines whether an authenticated account must verify its email before
+ * accessing portal data & APIs.
+ * Admins and previously syndicate-verified engineer accounts are exempt.
+ */
+export function requiresEmailVerification({
+  role = null,
+  emailVerified = false,
+  profile = null,
+} = {}) {
+  if (role !== "engineer") return false;
+  if (emailVerified === true) return false;
+  if (profile?.verifiedBySyndicate === true) return false;
+  return true;
+}
+
 export const ACCESS_REVOKED_MESSAGE =
   "تم إيقاف الصلاحية الإدارية لهذا الحساب أو لا يوجد ملف عضو مسجّل له. يُرجى التواصل مع مدير النظام.";
 

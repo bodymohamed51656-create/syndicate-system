@@ -9,6 +9,8 @@ export function toAsciiDigits(raw = "") {
   });
 }
 
+export const SYNDICATE_ID_LENGTH = 7;
+
 /**
  * Normalizes a syndicate ID into a canonical Firebase RTDB key (ASCII digits, uppercase, no spaces/forbidden chars).
  */
@@ -18,6 +20,14 @@ export function normalizeSyndicateIdKey(raw = "") {
     .toUpperCase()
     .replace(/[\s.#$[\]/]+/g, "")
     .slice(0, 48);
+}
+
+/**
+ * Returns true only when the syndicate ID consists of exactly 7 digits (0-9 or Arabic-Indic).
+ */
+export function isValidSyndicateId(raw = "") {
+  const normalized = normalizeSyndicateIdKey(raw);
+  return /^\d{7}$/.test(normalized);
 }
 
 /**

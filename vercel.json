@@ -26,7 +26,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|src/|@vite|@react-refresh|node_modules/|.*\\..*).*)",
+      "source": "/((?!api/|149e9513-01fa-4fb0-aad4-566afd725d1b/|src/|@vite|@react-refresh|node_modules/|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]

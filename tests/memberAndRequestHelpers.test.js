@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getCertDisplayStatus,
   isEngineerVerified,
+  isInvalidUnverifiedEngineer,
   isSubscriptionCurrentlyActive,
 } from "../src/components/admin/memberHelpers.js";
 import {
@@ -93,6 +94,49 @@ describe("AdminMembers subscription & certificate helpers", () => {
     };
     expect(isSubscriptionCurrentlyActive(manuallyVerified, today)).toBe(false);
     expect(isEngineerVerified(manuallyVerified, today)).toBe(true);
+  });
+
+  it("flags only unverified accounts with non-7-digit syndicate IDs for immediate purge", () => {
+    expect(
+      isInvalidUnverifiedEngineer(
+        { syndicateId: "48120", verifiedBySyndicate: false, subscriptionStatus: "due" },
+        today
+      )
+    ).toBe(true);
+
+    expect(
+      isInvalidUnverifiedEngineer(
+        { syndicateId: "12345678", verifiedBySyndicate: false, subscriptionStatus: "due" },
+        today
+      )
+    ).toBe(true);
+
+    expect(
+      isInvalidUnverifiedEngineer(
+        { syndicateId: "1234567", verifiedBySyndicate: false, subscriptionStatus: "due" },
+        today
+      )
+    ).toBe(false);
+
+    // Verified accounts are always preserved even with legacy <7 or >7 syndicate IDs
+    expect(
+      isInvalidUnverifiedEngineer(
+        { syndicateId: "48120", verifiedBySyndicate: true, subscriptionStatus: "due" },
+        today
+      )
+    ).toBe(false);
+
+    expect(
+      isInvalidUnverifiedEngineer(
+        {
+          syndicateId: "48120",
+          verifiedBySyndicate: false,
+          subscriptionStatus: "active",
+          subscriptionExpiry: "2027-12-31",
+        },
+        today
+      )
+    ).toBe(false);
   });
 
   it("classifies certificate display status accurately", () => {

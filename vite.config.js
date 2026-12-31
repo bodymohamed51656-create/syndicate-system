@@ -4,6 +4,7 @@ import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 
 const LOCAL_API_ROUTES = {
+  "/api/verify-human": "api/verify-human.js",
   "/api/chat": "api/chat.js",
   "/api/tts": "api/tts.js",
   "/api/verify-doc": "api/verify-doc.js",

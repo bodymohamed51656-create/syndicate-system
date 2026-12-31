@@ -19,6 +19,7 @@ import {
   restoreBackupPayload,
 } from "../services/backupService";
 import { subscribeAdminOverviewData } from "../services/dashboardService";
+import { purgeInvalidUnverifiedEngineers } from "../services/engineersService";
 import { formatAuditTime, todayCairoIso, toMillis } from "../utils/date";
 import { ADMIN_ROLE_LABELS, canManageAdminSection } from "../utils/roles";
 
@@ -112,7 +113,19 @@ export default function AdminHome() {
   useEffect(() => {
     if (!canSeed) return;
     syncOfficialServicesCatalog().catch(() => {});
-  }, [canSeed]);
+    purgeInvalidUnverifiedEngineers({
+      actorName: adminName,
+      actorUid: user?.uid || "",
+    })
+      .then((res) => {
+        if (res?.purgedCount > 0) {
+          toast.info(
+            `تم حذف ${res.purgedCount} حساباً غير موثّق تلقائياً لعدم مطابقة رقم القيد (7 أرقام).`
+          );
+        }
+      })
+      .catch(() => {});
+  }, [canSeed, adminName, user?.uid, toast]);
 
   useEffect(() => {
     const unsubOverview = subscribeAdminOverviewData(

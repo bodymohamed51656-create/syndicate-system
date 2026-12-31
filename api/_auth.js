@@ -36,11 +36,87 @@ async function getGooglePublicCerts() {
   return certs;
 }
 
+const VALID_ADMIN_ROLES = new Set(["super_admin", "reviewer", "committee_editor"]);
+
+function getDatabaseUrl() {
+  return (
+    process.env.FIREBASE_DATABASE_URL ||
+    process.env.VITE_FIREBASE_DATABASE_URL ||
+    ""
+  )
+    .trim()
+    .replace(/\/+$/, "");
+}
+
+function isAdminRecord(adminVal) {
+  const isLegacyBool = adminVal === true;
+  const isRoleObj =
+    Boolean(adminVal) &&
+    typeof adminVal === "object" &&
+    typeof adminVal.role === "string" &&
+    VALID_ADMIN_ROLES.has(adminVal.role);
+  return {
+    isAdmin: isLegacyBool || isRoleObj,
+    adminRole: isLegacyBool ? "super_admin" : isRoleObj ? adminVal.role : null,
+  };
+}
+
+/**
+ * Pure policy check: whether an authenticated account satisfies the email verification requirement.
+ * Admins and previously syndicate-verified engineers are exempt.
+ */
+export function isEmailVerificationSatisfied({
+  emailVerified = false,
+  isAdmin = false,
+  verifiedBySyndicate = false,
+} = {}) {
+  return Boolean(emailVerified || isAdmin || verifiedBySyndicate);
+}
+
+async function fetchUnverifiedAccountExemptions(uid, idToken) {
+  const dbUrl = getDatabaseUrl();
+  if (!dbUrl) {
+    return {
+      ok: false,
+      status: 500,
+      error: "FIREBASE_DATABASE_URL غير مضبوط على السيرفر.",
+    };
+  }
+
+  try {
+    const authParam = encodeURIComponent(idToken);
+    const uidParam = encodeURIComponent(uid);
+    const [adminRes, verifiedRes] = await Promise.all([
+      fetch(`${dbUrl}/admins/${uidParam}.json?auth=${authParam}`),
+      fetch(`${dbUrl}/engineers/${uidParam}/verifiedBySyndicate.json?auth=${authParam}`),
+    ]);
+
+    const adminVal = adminRes.ok ? await adminRes.json() : null;
+    const verifiedVal = verifiedRes.ok ? await verifiedRes.json() : false;
+    const { isAdmin, adminRole } = isAdminRecord(adminVal);
+
+    return {
+      ok: true,
+      isAdmin,
+      adminRole,
+      verifiedBySyndicate: verifiedVal === true,
+    };
+  } catch (err) {
+    console.error("fetchUnverifiedAccountExemptions error:", err);
+    return {
+      ok: false,
+      status: 500,
+      error: "تعذر التحقق من حالة تفعيل الحساب حالياً.",
+    };
+  }
+}
+
 /**
  * Verifies a Firebase ID Token passed via Authorization: Bearer <token> header
  * using Google's public x509 certificates (no Firebase Admin SDK needed on Spark).
+ * Enforces email_verified for non-admin, non-syndicate-verified engineer accounts.
  */
-export async function verifyFirebaseRequest(req) {
+export async function verifyFirebaseRequest(req, { requireVerifiedEmail = true } = {}) {
   const projectId = (
     process.env.FIREBASE_PROJECT_ID ||
     process.env.VITE_FIREBASE_PROJECT_ID ||
@@ -113,10 +189,43 @@ export async function verifyFirebaseRequest(req) {
       return { ok: false, status: 401, error: "تعذر التحقق من صحة توقيع الجلسة." };
     }
 
+    const emailVerified = payload.email_verified === true;
+    let isAdmin = false;
+    let adminRole = null;
+    let verifiedBySyndicate = false;
+
+    if (requireVerifiedEmail && !emailVerified) {
+      const exemption = await fetchUnverifiedAccountExemptions(payload.sub, token);
+      if (!exemption.ok) {
+        return exemption;
+      }
+      isAdmin = exemption.isAdmin;
+      adminRole = exemption.adminRole;
+      verifiedBySyndicate = exemption.verifiedBySyndicate;
+
+      if (
+        !isEmailVerificationSatisfied({
+          emailVerified,
+          isAdmin,
+          verifiedBySyndicate,
+        })
+      ) {
+        return {
+          ok: false,
+          status: 403,
+          code: "EMAIL_NOT_VERIFIED",
+          error: "يرجى تأكيد بريدك الإلكتروني أولاً قبل استخدام خدمات الذكاء الاصطناعي.",
+        };
+      }
+    }
+
     return {
       ok: true,
       uid: payload.sub,
       email: payload.email || "",
+      emailVerified,
+      isAdmin,
+      adminRole,
       idToken: token,
     };
   } catch (err) {
@@ -129,23 +238,15 @@ export async function verifyFirebaseRequest(req) {
   }
 }
 
-const VALID_ADMIN_ROLES = new Set(["super_admin", "reviewer", "committee_editor"]);
-
 /**
  * Verifies both Firebase ID Token authenticity and admin membership in RTDB (/admins/$uid)
  * without requiring Firebase Admin SDK (Spark compatible).
  */
 export async function verifyAdminRequest(req) {
-  const authResult = await verifyFirebaseRequest(req);
+  const authResult = await verifyFirebaseRequest(req, { requireVerifiedEmail: false });
   if (!authResult.ok) return authResult;
 
-  const dbUrl = (
-    process.env.FIREBASE_DATABASE_URL ||
-    process.env.VITE_FIREBASE_DATABASE_URL ||
-    ""
-  )
-    .trim()
-    .replace(/\/+$/, "");
+  const dbUrl = getDatabaseUrl();
 
   if (!dbUrl) {
     return {
@@ -170,14 +271,9 @@ export async function verifyAdminRequest(req) {
     }
 
     const adminVal = await res.json();
-    const isLegacyBool = adminVal === true;
-    const isRoleObj =
-      adminVal &&
-      typeof adminVal === "object" &&
-      typeof adminVal.role === "string" &&
-      VALID_ADMIN_ROLES.has(adminVal.role);
+    const { isAdmin, adminRole } = isAdminRecord(adminVal);
 
-    if (!isLegacyBool && !isRoleObj) {
+    if (!isAdmin) {
       return {
         ok: false,
         status: 403,
@@ -187,7 +283,8 @@ export async function verifyAdminRequest(req) {
 
     return {
       ...authResult,
-      adminRole: isLegacyBool ? "super_admin" : adminVal.role,
+      isAdmin: true,
+      adminRole,
     };
   } catch (err) {
     console.error("verifyAdminRequest error:", err);

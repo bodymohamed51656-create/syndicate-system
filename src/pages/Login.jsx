@@ -1,8 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { mapAuthError, useAuth } from "../context/AuthContext";
 import BrandLogo from "../components/ui/BrandLogo";
-import { normalizeEgyptPhone, normalizeSyndicateIdKey } from "../utils/validation";
+import { verifyHumanBeforeAuth } from "../services/botProtectionService";
+import {
+  isValidSyndicateId,
+  normalizeEgyptPhone,
+  normalizeSyndicateIdKey,
+  SYNDICATE_ID_LENGTH,
+  toAsciiDigits,
+} from "../utils/validation";
 
 const ENGINEERING_DIVISIONS = [
   "هندسة الحاسبات والاتصالات",
@@ -86,11 +93,19 @@ export default function Login() {
   const [regForm, setRegForm] = useState(INITIAL_REGISTER_STATE);
   const [showRegPassword, setShowRegPassword] = useState(false);
 
+  // إشارات الحماية ضد البوتات (حقل مخفي + توقيت فتح النموذج)
+  const [botTrap, setBotTrap] = useState("");
+  const formLoadedAtRef = useRef(0);
+
   // حالات الإرسال والتنبيهات
   const [submitting, setSubmitting] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+
+  useEffect(() => {
+    formLoadedAtRef.current = Date.now();
+  }, [mode]);
 
   useEffect(() => {
     if (!authLoading && user && role) {
@@ -128,6 +143,11 @@ export default function Login() {
 
     setSubmitting(true);
     try {
+      await verifyHumanBeforeAuth({
+        action: "login",
+        honeypot: botTrap,
+        formLoadedAt: formLoadedAtRef.current,
+      });
       const result = await login(email, loginPassword, rememberMe);
       const resolvedRole = result?.role || role;
       setStatusMessage("تم التحقق من بيانات العضوية بنجاح. جارٍ تحويلك إلى البوابة...");
@@ -158,8 +178,10 @@ export default function Login() {
       setErrorMessage("يرجى إدخال الاسم الكامل (ثنائياً على الأقل).");
       return;
     }
-    if (!syndicateId) {
-      setErrorMessage("يرجى إدخال رقم القيد النقابي.");
+    if (!isValidSyndicateId(syndicateId)) {
+      setErrorMessage(
+        `رقم القيد النقابي يجب أن يتكوّن من ${SYNDICATE_ID_LENGTH} أرقام بالضبط.`
+      );
       return;
     }
     if (
@@ -185,7 +207,12 @@ export default function Login() {
 
     setSubmitting(true);
     try {
-      await registerEngineer({
+      await verifyHumanBeforeAuth({
+        action: "register",
+        honeypot: botTrap,
+        formLoadedAt: formLoadedAtRef.current,
+      });
+      const created = await registerEngineer({
         fullName,
         syndicateId,
         division: regForm.division,
@@ -195,7 +222,11 @@ export default function Login() {
         email,
         password,
       });
-      setStatusMessage("تم إنشاء حساب المهندس بنجاح! جارٍ تحويلك إلى بوابة المهندس...");
+      setStatusMessage(
+        created?.verificationSent === false
+          ? "تم إنشاء الحساب بنجاح! جارٍ تحويلك لصفحة تأكيد البريد الإلكتروني..."
+          : "تم إنشاء الحساب وإرسال رابط التفعيل إلى بريدك الإلكتروني! جارٍ التحويل..."
+      );
       navigate(resolvePostLoginPath("engineer", location), { replace: true });
     } catch (err) {
       setErrorMessage(mapAuthError(err));
@@ -216,6 +247,11 @@ export default function Login() {
 
     setResetting(true);
     try {
+      await verifyHumanBeforeAuth({
+        action: "reset",
+        honeypot: botTrap,
+        formLoadedAt: formLoadedAtRef.current,
+      });
       await resetPassword(email);
       setStatusMessage("تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني المسجّل.");
     } catch (err) {
@@ -359,6 +395,21 @@ export default function Login() {
                   onSubmit={handleLoginSubmit}
                   className="flex flex-col gap-4"
                 >
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
+                  >
+                    <label htmlFor="login-website">Website</label>
+                    <input
+                      id="login-website"
+                      name="website"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={botTrap}
+                      onChange={(e) => setBotTrap(e.target.value)}
+                    />
+                  </div>
                   <div className="flex flex-col gap-1.5">
                     <label htmlFor="login-email" className="text-label-lg text-on-surface">
                       البريد الإلكتروني
@@ -450,6 +501,21 @@ export default function Login() {
                   onSubmit={handleRegisterSubmit}
                   className="flex flex-col gap-5"
                 >
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
+                  >
+                    <label htmlFor="reg-website">Website</label>
+                    <input
+                      id="reg-website"
+                      name="website"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={botTrap}
+                      onChange={(e) => setBotTrap(e.target.value)}
+                    />
+                  </div>
                   {/* Group 1: Syndicate Membership Data */}
                   <div className="flex flex-col gap-4">
                     <p className="border-b border-outline-variant/70 pb-1.5 text-label-md text-primary">
@@ -481,11 +547,21 @@ export default function Login() {
                           id="reg-syndicate-id"
                           type="text"
                           inputMode="numeric"
+                          minLength={SYNDICATE_ID_LENGTH}
+                          maxLength={SYNDICATE_ID_LENGTH}
+                          pattern="\d{7}"
                           required
                           dir="ltr"
+                          placeholder="7 أرقام"
                           value={regForm.syndicateId}
-                          onChange={updateRegField("syndicateId")}
-                         
+                          onChange={(e) =>
+                            setRegForm((prev) => ({
+                              ...prev,
+                              syndicateId: toAsciiDigits(e.target.value)
+                                .replace(/\D/g, "")
+                                .slice(0, SYNDICATE_ID_LENGTH),
+                            }))
+                          }
                           className={`${INPUT_CLASS} tabular-nums text-right font-mono`}
                         />
                       </div>

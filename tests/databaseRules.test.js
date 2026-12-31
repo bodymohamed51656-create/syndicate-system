@@ -73,4 +73,33 @@ describe("database.rules.json security invariants", () => {
     expect(ratings.$reqId?.[".write"]).toContain("newData.child('rating').val() >= 1");
     expect(ratings.$reqId?.[".write"]).toContain("newData.child('rating').val() <= 5");
   });
+
+  it("enforces email_verified (with admin & verifiedBySyndicate exemption) on post-signup nodes while keeping signup & QR lookup open", () => {
+    const guardedReadNodes = [
+      "services",
+      "requests",
+      "treasurySlots",
+      "news",
+      "offers",
+      "complaints",
+      "eventRegistrations",
+      "serviceRatings",
+      "committees",
+    ];
+
+    for (const nodeName of guardedReadNodes) {
+      const readRule = rules[nodeName]?.[".read"] || "";
+      expect(readRule).toContain("auth.token.email_verified === true");
+      expect(readRule).toContain("verifiedBySyndicate').val() === true");
+    }
+
+    // Signup bootstrap & public QR certificate verification remain accessible
+    expect(rules.meta?.[".read"]).toBe(true);
+    expect(rules.certificates?.$certCode?.[".read"]).toBe(true);
+    expect(rules.engineers?.$uid?.[".write"]).toContain("!data.exists()");
+    expect(rules.engineers?.$uid?.[".write"]).toContain("matches(/^[0-9]{7}$/)");
+    expect(rules.engineers?.$uid?.[".write"]).not.toContain("email_verified");
+    expect(rules.uniqueSyndicateIds?.$key?.[".write"]).not.toContain("email_verified");
+    expect(rules.uniquePhones?.$key?.[".write"]).not.toContain("email_verified");
+  });
 });

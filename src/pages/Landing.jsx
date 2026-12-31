@@ -21,8 +21,9 @@ import { todayCairoIso } from "../utils/date";
 import { lockBackgroundScroll } from "../utils/scrollLock";
 
 export default function Landing() {
-  const { user, role } = useAuth();
+  const { user, role, needsEmailVerification } = useAuth();
   const { hash } = useLocation();
+  const canLoadLiveData = Boolean(user && role && !needsEmailVerification);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("#top");
@@ -47,15 +48,15 @@ export default function Landing() {
       { href: "#goals", label: "أهداف المنظومة" },
       { href: "#how-it-works", label: "آلية العمل" },
     ];
-    if (user) {
+    if (canLoadLiveData) {
       base.push({ href: "#member-updates", label: "المستجدات الحية" });
     }
     return base;
-  }, [user]);
+  }, [canLoadLiveData]);
 
-  // لا يتم تحميل أي بيانات من قاعدة البيانات إلا بعد تسجيل الدخول
+  // لا يتم تحميل أي بيانات من قاعدة البيانات إلا بعد تسجيل الدخول وتفعيل البريد
   useEffect(() => {
-    if (!user) return undefined;
+    if (!canLoadLiveData) return undefined;
 
     const today = todayCairoIso();
     const uServices = subscribeServices(
@@ -97,7 +98,7 @@ export default function Landing() {
       uCommittees();
       uLibrary();
     };
-  }, [user]);
+  }, [canLoadLiveData]);
 
   const handleSectionNavClick = useCallback(
     (e, href) => {
@@ -281,7 +282,7 @@ export default function Landing() {
   );
 
   const searchIndex = useMemo(() => {
-    if (!user) return [];
+    if (!canLoadLiveData) return [];
     const items = [];
     liveServices.forEach((s) =>
       items.push({
@@ -332,12 +333,12 @@ export default function Landing() {
       })
     );
     return items;
-  }, [user, liveServices, liveCommittees, liveNews, liveOffers, liveJobs, liveLibrary]);
+  }, [canLoadLiveData, liveServices, liveCommittees, liveNews, liveOffers, liveJobs, liveLibrary]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     const q = String(searchQuery || "").trim();
-    if (!q || !user) return;
+    if (!q || !canLoadLiveData) return;
 
     const tokens = q
       .toLowerCase()
@@ -677,7 +678,7 @@ export default function Landing() {
         </section>
 
         {/* Section 5: Authenticated Live Updates */}
-        {user && (
+        {canLoadLiveData && (
           <LandingUpdatesSection
             dashboardPath={dashboardPath}
             activeTab={activeTab}

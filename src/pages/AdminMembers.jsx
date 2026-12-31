@@ -5,6 +5,7 @@ import AdminMembersTab from "../components/admin/AdminMembersTab";
 import {
   getCertDisplayStatus,
   isEngineerVerified,
+  isInvalidUnverifiedEngineer,
   isSubscriptionCurrentlyActive,
 } from "../components/admin/memberHelpers";
 import FeedbackBanner from "../components/ui/FeedbackBanner";
@@ -18,6 +19,7 @@ import {
 } from "../services/certificatesService";
 import {
   backfillUniqueEngineerIndexes,
+  purgeInvalidUnverifiedEngineers,
   subscribeEngineersList,
   updateEngineerAdminFields,
 } from "../services/engineersService";
@@ -68,7 +70,26 @@ export default function AdminMembers() {
       (list) => {
         setEngineers(list);
         if (adminRole === "super_admin") {
-          backfillUniqueEngineerIndexes(list);
+          const todayIso = todayCairoIso();
+          const hasInvalid = list.some((eng) => isInvalidUnverifiedEngineer(eng, todayIso));
+          const compliantOnly = list.filter((eng) => !isInvalidUnverifiedEngineer(eng, todayIso));
+          if (hasInvalid) {
+            purgeInvalidUnverifiedEngineers({
+              engineers: list,
+              actorName: adminName,
+              actorUid: user?.uid || "",
+            })
+              .then((res) => {
+                if (res?.purgedCount > 0) {
+                  setFeedback({
+                    type: "info",
+                    text: `تم حذف ${res.purgedCount} حساباً غير موثّق تلقائياً لعدم مطابقة رقم القيد (7 أرقام).`,
+                  });
+                }
+              })
+              .catch(() => {});
+          }
+          backfillUniqueEngineerIndexes(compliantOnly);
         }
         doneEng = true;
         checkDone();
@@ -97,7 +118,7 @@ export default function AdminMembers() {
       u1();
       u2();
     };
-  }, [adminRole]);
+  }, [adminRole, adminName, user?.uid]);
 
   const today = todayCairoIso();
 

@@ -1,3 +1,5 @@
+import { isValidSyndicateId } from "../../utils/validation";
+
 export function isSubscriptionCurrentlyActive(eng, today) {
   if (!eng) return false;
   if (eng.subscriptionStatus !== "active") return false;
@@ -9,6 +11,16 @@ export function isSubscriptionCurrentlyActive(eng, today) {
 
 export function isEngineerVerified(eng, today) {
   return Boolean(eng?.verifiedBySyndicate) || isSubscriptionCurrentlyActive(eng, today);
+}
+
+/**
+ * Identifies existing unverified engineer accounts whose syndicateId does not
+ * comply with the mandatory 7-digit format. Verified accounts are exempt.
+ */
+export function isInvalidUnverifiedEngineer(eng, today) {
+  if (!eng || typeof eng !== "object") return false;
+  if (isEngineerVerified(eng, today)) return false;
+  return !isValidSyndicateId(eng.syndicateId);
 }
 
 export function getCertDisplayStatus(cert, today) {

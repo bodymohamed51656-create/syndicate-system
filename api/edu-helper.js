@@ -1,4 +1,5 @@
 import { verifyFirebaseRequest } from "./_auth.js";
+import { verifyNotBot } from "./_botGuard.js";
 import { generateGeminiContent, getGeminiApiKey } from "./_gemini.js";
 import { checkRateLimit, detectSensitivePii } from "./_security.js";
 
@@ -16,6 +17,11 @@ export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method Not Allowed" });
+  }
+
+  const botCheck = await verifyNotBot(req);
+  if (!botCheck.ok) {
+    return res.status(botCheck.status).json({ error: botCheck.error });
   }
 
   const authResult = await verifyFirebaseRequest(req);

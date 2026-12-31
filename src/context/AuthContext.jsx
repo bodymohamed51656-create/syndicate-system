@@ -5,6 +5,7 @@ import {
   createUserWithEmailAndPassword,
   deleteUser,
   onAuthStateChanged,
+  sendEmailVerification,
   sendPasswordResetEmail,
   setPersistence,
   signInWithEmailAndPassword,
@@ -12,14 +13,27 @@ import {
   updateProfile,
 } from "firebase/auth";
 import { get, onValue, ref, remove, set } from "firebase/database";
+import { isInvalidUnverifiedEngineer } from "../components/admin/memberHelpers";
 import { auth, db } from "../config/firebase";
+import { todayCairoIso } from "../utils/date";
 import {
   clearUserOfflineCaches,
   readOfflineCache,
   writeOfflineCache,
 } from "../utils/offlineCache";
-import { ACCESS_REVOKED_MESSAGE, resolveAccountAccess } from "../utils/roles";
-import { normalizeEgyptPhone, normalizeSyndicateIdKey } from "../utils/validation";
+import {
+  ACCESS_REVOKED_MESSAGE,
+  requiresEmailVerification,
+  resolveAccountAccess,
+} from "../utils/roles";
+import {
+  isValidSyndicateId,
+  normalizeEgyptPhone,
+  normalizeSyndicateIdKey,
+  SYNDICATE_ID_LENGTH,
+} from "../utils/validation";
+
+const INVALID_SYNDICATE_PURGED_MESSAGE = `تم حذف هذا الحساب تلقائياً لعدم مطابقة رقم القيد النقابي (يجب أن يتكوّن من ${SYNDICATE_ID_LENGTH} أرقام بالضبط) وعدم توثيقه. يمكنك إنشاء حساب جديد برقم قيد صحيح.`;
 
 const AuthContext = createContext(null);
 
@@ -37,6 +51,8 @@ export function mapAuthError(codeOrErr) {
       return "هذا البريد الإلكتروني مسجل بالفعل — يمكنك تسجيل الدخول.";
     case "auth/duplicate-syndicate-id":
       return "رقم القيد النقابي مسجل بالفعل لحساب آخر. لا يمكن إنشاء أكثر من حساب بنفس رقم القيد.";
+    case "auth/invalid-syndicate-id":
+      return `رقم القيد النقابي يجب أن يتكوّن من ${SYNDICATE_ID_LENGTH} أرقام بالضبط.`;
     case "auth/duplicate-phone":
       return "رقم الهاتف مسجل بالفعل لحساب آخر. لا يمكن إنشاء أكثر من حساب بنفس رقم الهاتف.";
     case "auth/unique-rules-not-deployed":
@@ -51,6 +67,8 @@ export function mapAuthError(codeOrErr) {
       return "تسجيل الحسابات أو الدخول بالبريد الإلكتروني غير مفعّل في Firebase Console بعد.";
     case "auth/access-revoked":
       return ACCESS_REVOKED_MESSAGE;
+    case "auth/email-not-verified":
+      return "يرجى تأكيد بريدك الإلكتروني أولاً عبر رابط التفعيل المرسل إليك.";
     default:
       return (typeof codeOrErr === "object" && codeOrErr?.message) || "حدث خطأ غير متوقع أثناء المصادقة. حاول مرة أخرى.";
   }
@@ -60,6 +78,24 @@ function makeAuthError(code, message) {
   const err = new Error(message);
   err.code = code;
   return err;
+}
+
+async function sendVerificationLink(firebaseUser) {
+  if (!firebaseUser) {
+    throw new Error("لا توجد جلسة نشطة لإرسال رابط التفعيل.");
+  }
+  try {
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    if (origin) {
+      await sendEmailVerification(firebaseUser, { url: `${origin}/login` });
+      return;
+    }
+  } catch (err) {
+    if (err?.code === "auth/too-many-requests") {
+      throw err;
+    }
+  }
+  await sendEmailVerification(firebaseUser);
 }
 
 async function claimUniqueKey(nodeName, key, uid) {
@@ -117,6 +153,7 @@ async function resolveUserRoleAndProfile(firebaseUser) {
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  const [emailVerified, setEmailVerified] = useState(false);
   const [role, setRole] = useState(null);
   const [adminRole, setAdminRole] = useState(null);
   const [allowedCommittees, setAllowedCommittees] = useState(null);
@@ -164,6 +201,7 @@ export function AuthProvider({ children }) {
           const cachedEngineer = readOfflineCache(`engineer_profile_${firebaseUser.uid}`, null);
           if (cachedEngineer) {
             setUser(firebaseUser);
+            setEmailVerified(Boolean(firebaseUser?.emailVerified));
             setRole("engineer");
             setAdminRole(null);
             setAllowedCommittees(null);
@@ -183,6 +221,7 @@ export function AuthProvider({ children }) {
           clearProfileListener();
           clearUserOfflineCaches(firebaseUser.uid);
           setUser(firebaseUser);
+          setEmailVerified(Boolean(firebaseUser?.emailVerified));
           setRole(null);
           setAdminRole(null);
           setAllowedCommittees(null);
@@ -190,7 +229,42 @@ export function AuthProvider({ children }) {
           setAuthError(resolved.accessDeniedReason || ACCESS_REVOKED_MESSAGE);
           return resolved;
         }
+        if (
+          resolved.role === "engineer" &&
+          isInvalidUnverifiedEngineer(resolved.profile, todayCairoIso())
+        ) {
+          const uid = firebaseUser.uid;
+          const synKey = normalizeSyndicateIdKey(resolved.profile?.syndicateId);
+          const phoneKey = normalizeEgyptPhone(resolved.profile?.phone);
+          if (synKey) {
+            await remove(ref(db, `uniqueSyndicateIds/${synKey}`)).catch(() => {});
+          }
+          if (phoneKey) {
+            await remove(ref(db, `uniquePhones/${phoneKey}`)).catch(() => {});
+          }
+          await remove(ref(db, `engineers/${uid}`)).catch(() => {});
+          clearProfileListener();
+          clearUserOfflineCaches(uid);
+          await deleteUser(firebaseUser).catch(async () => {
+            await signOut(auth).catch(() => {});
+          });
+          setUser(null);
+          setEmailVerified(false);
+          setRole(null);
+          setAdminRole(null);
+          setAllowedCommittees(null);
+          setProfile(null);
+          setAuthError(INVALID_SYNDICATE_PURGED_MESSAGE);
+          return {
+            role: null,
+            adminRole: null,
+            allowedCommittees: null,
+            profile: null,
+            accessDeniedReason: INVALID_SYNDICATE_PURGED_MESSAGE,
+          };
+        }
         setUser(firebaseUser);
+        setEmailVerified(Boolean(firebaseUser?.emailVerified));
         setRole(resolved.role);
         setAdminRole(resolved.adminRole);
         setAllowedCommittees(resolved.allowedCommittees);
@@ -210,6 +284,7 @@ export function AuthProvider({ children }) {
         const cachedEngineer = readOfflineCache(`engineer_profile_${firebaseUser.uid}`, null);
         if (cachedEngineer && typeof navigator !== "undefined" && !navigator.onLine) {
           setUser(firebaseUser);
+          setEmailVerified(Boolean(firebaseUser?.emailVerified));
           setRole("engineer");
           setAdminRole(null);
           setAllowedCommittees(null);
@@ -224,6 +299,7 @@ export function AuthProvider({ children }) {
         }
         clearProfileListener();
         setUser(firebaseUser);
+        setEmailVerified(Boolean(firebaseUser?.emailVerified));
         setRole(null);
         setAdminRole(null);
         setAllowedCommittees(null);
@@ -245,6 +321,7 @@ export function AuthProvider({ children }) {
         if (registeringRef.current || loggingInRef.current) return;
         clearProfileListener();
         setUser(null);
+        setEmailVerified(false);
         setRole(null);
         setAdminRole(null);
         setAllowedCommittees(null);
@@ -312,8 +389,11 @@ export function AuthProvider({ children }) {
     const cleanSyndicateId = normalizeSyndicateIdKey(syndicateId);
     const cleanPhone = normalizeEgyptPhone(phone);
 
-    if (!cleanSyndicateId) {
-      throw makeAuthError("auth/invalid-syndicate-id", "صيغة رقم القيد النقابي غير صالحة.");
+    if (!isValidSyndicateId(cleanSyndicateId)) {
+      throw makeAuthError(
+        "auth/invalid-syndicate-id",
+        `رقم القيد النقابي يجب أن يتكوّن من ${SYNDICATE_ID_LENGTH} أرقام بالضبط.`
+      );
     }
     if (!/^01[0125]\d{8}$/.test(cleanPhone)) {
       throw makeAuthError(
@@ -387,7 +467,16 @@ export function AuthProvider({ children }) {
         throw writeErr;
       }
 
+      let verificationSent = true;
+      try {
+        await sendVerificationLink(cred.user);
+      } catch (verifyErr) {
+        verificationSent = false;
+        console.warn("Initial verification email send failed:", verifyErr);
+      }
+
       setUser(cred.user);
+      setEmailVerified(Boolean(cred.user.emailVerified));
       setRole("engineer");
       setAdminRole(null);
       setAllowedCommittees(null);
@@ -396,11 +485,31 @@ export function AuthProvider({ children }) {
       setAuthError("");
       setLoading(false);
       attachEngineerProfileListener(uid);
-      return newEngineer;
+      return { ...newEngineer, verificationSent };
     } finally {
       registeringRef.current = false;
     }
   };
+
+  const resendVerificationEmail = useCallback(async () => {
+    const current = auth.currentUser;
+    if (!current) {
+      throw new Error("لا توجد جلسة نشطة لإرسال رابط التفعيل.");
+    }
+    await sendVerificationLink(current);
+  }, []);
+
+  const refreshEmailVerification = useCallback(async () => {
+    const current = auth.currentUser;
+    if (!current) return false;
+    await current.reload();
+    const verified = Boolean(current.emailVerified);
+    if (verified) {
+      await current.getIdToken(true);
+    }
+    setEmailVerified(verified);
+    return verified;
+  }, []);
 
   const resetPassword = async (email) => {
     await sendPasswordResetEmail(auth, email.trim());
@@ -413,15 +522,24 @@ export function AuthProvider({ children }) {
     }
     clearProfileListener();
     setAuthError("");
+    setEmailVerified(false);
     setAdminRole(null);
     setAllowedCommittees(null);
     await signOut(auth);
   };
 
+  const needsEmailVerification = requiresEmailVerification({
+    role,
+    emailVerified,
+    profile,
+  });
+
   return (
     <AuthContext.Provider
       value={{
         user,
+        emailVerified,
+        needsEmailVerification,
         role,
         adminRole,
         allowedCommittees,
@@ -431,6 +549,8 @@ export function AuthProvider({ children }) {
         retryProfileLoad,
         login,
         registerEngineer,
+        resendVerificationEmail,
+        refreshEmailVerification,
         resetPassword,
         logout,
       }}

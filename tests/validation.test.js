@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   generateSecureDigits,
+  isValidSyndicateId,
   normalizeEgyptPhone,
   normalizeSyndicateIdKey,
   sanitizeCertCode,
@@ -43,5 +44,24 @@ describe("validation helpers", () => {
     expect(normalizeEgyptPhone("+20 100-123-4567")).toBe("01001234567");
     expect(normalizeEgyptPhone("00201209876543")).toBe("01209876543");
     expect(normalizeEgyptPhone("٠١٥٥٥١٢٣٤٥٦")).toBe("01555123456");
+  });
+
+  it("enforces exact 7-digit syndicate IDs (supporting ASCII and Arabic-Indic digits)", () => {
+    expect(isValidSyndicateId("1234567")).toBe(true);
+    expect(isValidSyndicateId("١٢٣٤٥٦٧")).toBe(true);
+    expect(isValidSyndicateId("  0048120  ")).toBe(true);
+
+    // Fewer than 7 digits
+    expect(isValidSyndicateId("")).toBe(false);
+    expect(isValidSyndicateId("123")).toBe(false);
+    expect(isValidSyndicateId("123456")).toBe(false);
+
+    // More than 7 digits
+    expect(isValidSyndicateId("12345678")).toBe(false);
+    expect(isValidSyndicateId("123456789")).toBe(false);
+
+    // Non-numeric characters
+    expect(isValidSyndicateId("ENG1234")).toBe(false);
+    expect(isValidSyndicateId("123-4567")).toBe(false);
   });
 });

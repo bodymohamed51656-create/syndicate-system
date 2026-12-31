@@ -7,6 +7,7 @@ import { ToastProvider } from "./context/ToastContext";
 import { ROUTE_LOADERS } from "./routes/routeLoaders";
 import { canManageAdminSection } from "./utils/roles";
 import AppShell, { AppShellLayout } from "./components/AppShell";
+import EmailVerificationGate from "./components/auth/EmailVerificationGate";
 import ErrorBoundary from "./components/ErrorBoundary";
 import PwaStatusBanner from "./components/pwa/PwaStatusBanner";
 import Landing from "./pages/Landing";
@@ -127,7 +128,16 @@ function AuthErrorScreen({ message, onRetry, onLogout }) {
 }
 
 function RequireRole({ requiredRole, requiredSection, children }) {
-  const { user, role, adminRole, loading, authError, retryProfileLoad, logout } = useAuth();
+  const {
+    user,
+    role,
+    adminRole,
+    needsEmailVerification,
+    loading,
+    authError,
+    retryProfileLoad,
+    logout,
+  } = useAuth();
   const location = useLocation();
   if (loading) return <FullPageLoader />;
   if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
@@ -142,6 +152,9 @@ function RequireRole({ requiredRole, requiredSection, children }) {
   }
   if (role !== requiredRole) {
     return <Navigate to={role === "admin" ? "/admin" : "/engineer"} replace />;
+  }
+  if (requiredRole === "engineer" && needsEmailVerification) {
+    return <EmailVerificationGate />;
   }
   if (
     requiredRole === "admin" &&
