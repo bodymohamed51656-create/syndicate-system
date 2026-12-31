@@ -1,21 +1,24 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import AppShell from "../components/AppShell";
 import DigitalSyndicateCard from "../components/ui/DigitalSyndicateCard";
 import ModalDialog from "../components/ui/ModalDialog";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
-import { OFFICIAL_SERVICE_CATEGORIES } from "../data/seedData";
+import {
+  isEventRegistrable,
+  subscribeMyEventRegistrations,
+} from "../services/eventRegistrationsService";
+import { subscribePublishedNews } from "../services/newsService";
+import { subscribeActiveOffers } from "../services/offersService";
+import { subscribePublishedOpportunities } from "../services/opportunitiesService";
 import {
   REQUEST_STATUS_META,
   subscribeMyRequests,
-  subscribeServices,
 } from "../services/requestsService";
 import { subscribeMyTreasurySlots } from "../services/treasuryService";
-import { normalizeArabic } from "../utils/arabicText";
 import { todayCairoIso } from "../utils/date";
 import { readOfflineCache, writeOfflineCache } from "../utils/offlineCache";
-import { getServiceIcon } from "../utils/serviceVisuals";
 
 const ACTIVE_STATUSES = new Set(["pending_review", "needs_info", "awaiting_payment"]);
 
@@ -28,35 +31,16 @@ const STATUS_BADGE_STYLES = {
   rejected: "bg-error-container text-on-error-container",
 };
 
-const QUICK_DESTINATIONS = [
+const PULSE_TABS = [
+  { id: "news", label: "الأخبار", to: "/engineer/news", allLabel: "عرض جميع الأخبار والفعاليات" },
+  { id: "offers", label: "العروض", to: "/engineer/offers", allLabel: "عرض جميع العروض الطبية" },
   {
-    to: "/engineer/assistant",
-    label: "نقيبي الذكي",
-    icon: "smart_toy",
-  },
-  {
-    to: "/engineer/offers",
-    label: "العروض الطبية",
-    icon: "local_offer",
-  },
-  {
-    to: "/engineer/library",
-    label: "المكتبة والأكواد",
-    icon: "menu_book",
-  },
-  {
-    to: "/engineer/salaries",
-    label: "دليل الرواتب",
-    icon: "bar_chart",
+    id: "opportunities",
+    label: "الوظائف",
+    to: "/engineer/opportunities",
+    allLabel: "عرض جميع الوظائف والتدريب",
   },
 ];
-
-function getServiceVisuals(srv) {
-  return {
-    icon: getServiceIcon(srv),
-    iconWrap: "bg-primary-tint text-on-primary-tint",
-  };
-}
 
 function getSubscriptionMeta(profile) {
   const today = todayCairoIso();
@@ -69,7 +53,7 @@ function getSubscriptionMeta(profile) {
   if (active) {
     return {
       active: true,
-      label: "سارٍ",
+      label: "موثّق وسارٍ",
       detail: hasRealExpiry ? rawExpiry : "مفعّل",
       badgeCls: "bg-secondary-container text-on-secondary-container",
     };
@@ -77,9 +61,9 @@ function getSubscriptionMeta(profile) {
 
   return {
     active: false,
-    label: hasRealExpiry ? "منتهي" : "غير مفعّل",
+    label: profile?.verifiedBySyndicate ? "موثّق" : hasRealExpiry ? "اشتراك منتهي" : "قيد التوثيق",
     detail: hasRealExpiry ? rawExpiry : "يتطلب التجديد",
-    badgeCls: "bg-tertiary-container text-on-tertiary-container",
+    badgeCls: "bg-surface-container-lowest/20 text-on-primary border border-on-primary/25",
   };
 }
 
@@ -87,73 +71,87 @@ function getRequestStepSummary(status, isFree = false) {
   const total = isFree ? 3 : 4;
   switch (status) {
     case "draft":
-      return { step: 1, total, note: "مسودة محفوظة — جاهزة للإرسال", dotCls: "bg-outline" };
+      return { step: 1, total, note: "مسودة محفوظة — جاهزة للإرسال" };
     case "pending_review":
       return {
         step: 2,
         total,
-        note: isFree
-          ? "قيد مراجعة وموافقة الإدارة"
-          : "قيد المراجعة الفنية والإدارية",
-        dotCls: "bg-primary",
+        note: isFree ? "قيد مراجعة وموافقة الإدارة" : "قيد المراجعة الفنية والإدارية",
       };
     case "needs_info":
-      return { step: 2, total, note: "مطلوب استكمال مرفق أو ملاحظة", dotCls: "bg-tertiary" };
+      return { step: 2, total, note: "مطلوب استكمال مرفق أو ملاحظة" };
     case "awaiting_payment":
       return {
         step: isFree ? 2 : 3,
         total,
-        note: isFree
-          ? "بانتظار الاعتماد النهائي من الإدارة"
-          : "معتمد مبدئياً — احجز موعد الخزينة للسداد",
-        dotCls: "bg-tertiary",
+        note: isFree ? "بانتظار الاعتماد النهائي" : "معتمد مبدئياً — احجز موعد الخزينة",
       };
     case "issued":
       return {
         step: total,
         total,
-        note: isFree ? "تمت الموافقة والاعتماد من الإدارة" : "تم الإصدار والاعتماد برمز QR",
-        dotCls: "bg-secondary",
+        note: isFree ? "تمت الموافقة والاعتماد" : "تم الإصدار والاعتماد برمز QR",
       };
     case "rejected":
-      return { step: 2, total, note: "تم رفض الطلب — راجع ملاحظة المراجع", dotCls: "bg-error" };
+      return { step: 2, total, note: "تم رفض الطلب — راجع ملاحظة المراجع" };
     default:
-      return { step: 2, total, note: "قيد المتابعة", dotCls: "bg-primary" };
+      return { step: 2, total, note: "قيد المتابعة" };
   }
 }
 
 export default function EngineerHome() {
   const { user, profile } = useAuth();
-  const navigate = useNavigate();
   const toast = useToast();
 
-  const [services, setServices] = useState(() => readOfflineCache("services_catalog", []));
   const [requests, setRequests] = useState(() =>
     user?.uid ? readOfflineCache(`engineer_requests_${user.uid}`, []) : []
   );
   const [slots, setSlots] = useState(() =>
     user?.uid ? readOfflineCache(`engineer_slots_${user.uid}`, []) : []
   );
-  const [loadingServices, setLoadingServices] = useState(
-    () => readOfflineCache("services_catalog", []).length === 0
-  );
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("");
+  const [eventRegsMap, setEventRegsMap] = useState({});
+  const [newsItems, setNewsItems] = useState([]);
+  const [offersItems, setOffersItems] = useState([]);
+  const [jobsItems, setJobsItems] = useState([]);
+  const [pulseLoaded, setPulseLoaded] = useState({ news: false, offers: false, jobs: false });
+  const [pulseTab, setPulseTab] = useState("news");
   const [qrModalOpen, setQrModalOpen] = useState(false);
 
   useEffect(() => {
-    const unsubServices = subscribeServices(
+    const today = todayCairoIso();
+
+    const unsubNews = subscribePublishedNews(
       (list) => {
-        setServices(list);
-        writeOfflineCache("services_catalog", list);
-        setLoadingServices(false);
+        setNewsItems(Array.isArray(list) ? list.slice(0, 3) : []);
+        setPulseLoaded((prev) => ({ ...prev, news: true }));
       },
-      () => setLoadingServices(false)
+      () => setPulseLoaded((prev) => ({ ...prev, news: true }))
+    );
+
+    const unsubOffers = subscribeActiveOffers(
+      (list) => {
+        setOffersItems(Array.isArray(list) ? list.slice(0, 3) : []);
+        setPulseLoaded((prev) => ({ ...prev, offers: true }));
+      },
+      () => setPulseLoaded((prev) => ({ ...prev, offers: true }))
+    );
+
+    const unsubJobs = subscribePublishedOpportunities(
+      (list) => {
+        const active = (Array.isArray(list) ? list : [])
+          .filter((item) => !item.deadline || item.deadline >= today)
+          .slice(0, 3);
+        setJobsItems(active);
+        setPulseLoaded((prev) => ({ ...prev, jobs: true }));
+      },
+      () => setPulseLoaded((prev) => ({ ...prev, jobs: true }))
     );
 
     if (!user?.uid) {
       return () => {
-        unsubServices();
+        unsubNews();
+        unsubOffers();
+        unsubJobs();
       };
     }
 
@@ -165,6 +163,7 @@ export default function EngineerHome() {
       },
       () => {}
     );
+
     const unsubSlots = subscribeMyTreasurySlots(
       user.uid,
       (list) => {
@@ -174,28 +173,32 @@ export default function EngineerHome() {
       () => {}
     );
 
+    const unsubEvents = subscribeMyEventRegistrations(
+      user.uid,
+      setEventRegsMap,
+      () => setEventRegsMap({})
+    );
+
     return () => {
-      unsubServices();
+      unsubNews();
+      unsubOffers();
+      unsubJobs();
       unsubRequests();
       unsubSlots();
+      unsubEvents();
     };
   }, [user?.uid]);
 
   const metrics = useMemo(() => {
     let activeCount = 0;
     let issuedCount = 0;
-    let needsActionCount = 0;
-
     requests.forEach((req) => {
       if (ACTIVE_STATUSES.has(req.status)) activeCount += 1;
       if (req.status === "issued") issuedCount += 1;
-      if (req.status === "needs_info" || req.status === "awaiting_payment") {
-        needsActionCount += 1;
-      }
     });
-
-    return { activeCount, issuedCount, needsActionCount };
-  }, [requests]);
+    const registeredEventsCount = Object.keys(eventRegsMap || {}).length;
+    return { activeCount, issuedCount, registeredEventsCount };
+  }, [requests, eventRegsMap]);
 
   const priorityRequests = useMemo(() => {
     const priorityOrder = {
@@ -234,38 +237,15 @@ export default function EngineerHome() {
   }, [profile, requests]);
 
   const subMeta = useMemo(() => getSubscriptionMeta(profile), [profile]);
-
-  const categories = useMemo(() => {
-    const present = new Set();
-    services.forEach((srv) => {
-      if (srv.category) present.add(srv.category);
-    });
-    const ordered = OFFICIAL_SERVICE_CATEGORIES.filter((cat) => present.has(cat));
-    present.forEach((cat) => {
-      if (!ordered.includes(cat)) ordered.push(cat);
-    });
-    return ordered;
-  }, [services]);
-
-  const effectiveCategory =
-    selectedCategory && categories.includes(selectedCategory)
-      ? selectedCategory
-      : categories[0] || "";
-
-  const filteredServices = useMemo(() => {
-    const q = normalizeArabic(searchQuery);
-    if (q) {
-      return services.filter((srv) =>
-        normalizeArabic(`${srv.title || ""} ${srv.category || ""}`).includes(q)
-      );
-    }
-    if (!effectiveCategory) return services;
-    return services.filter((srv) => srv.category === effectiveCategory);
-  }, [services, searchQuery, effectiveCategory]);
-
   const engineerName = profile?.fullName || user?.displayName || "مهندس";
   const isVerified = Boolean(profile?.verifiedBySyndicate) || subMeta.active;
   const verifyPath = cardCertCode ? `/verify/${encodeURIComponent(cardCertCode)}` : "/verify";
+
+  const activePulseMeta = PULSE_TABS.find((t) => t.id === pulseTab) || PULSE_TABS[0];
+  const isCurrentPulseLoading =
+    (pulseTab === "news" && !pulseLoaded.news) ||
+    (pulseTab === "offers" && !pulseLoaded.offers) ||
+    (pulseTab === "opportunities" && !pulseLoaded.jobs);
 
   const handleCopyCode = async (codeToCopy = cardCertCode) => {
     if (!codeToCopy) return;
@@ -277,421 +257,223 @@ export default function EngineerHome() {
     }
   };
 
-  const handleSearchKeyDown = (e) => {
-    if (e.key === "Enter" && filteredServices.length > 0 && searchQuery.trim()) {
-      e.preventDefault();
-      navigate(`/engineer/new?service=${encodeURIComponent(filteredServices[0].id)}`);
-    }
-  };
-
   return (
     <AppShell
       title="الرئيسية"
-      subtitle={`بوابة المهندس — ${profile?.division || "العضوية"} / ${profile?.branch || "الخدمات الإلكترونية"}`}
-      headerAction={
-        <Link
-          to="/engineer/new"
-          className="hidden min-h-10 items-center justify-center gap-gutter-xs rounded-lg bg-primary px-gutter-md py-gutter-sm font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container sm:inline-flex"
-        >
-          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-            post_add
-          </span>
-          <span>تقديم طلب جديد</span>
-        </Link>
-      }
+      subtitle={`بوابة المهندس — ${profile?.division || "العضوية"} / ${profile?.branch || "نقابة البحيرة"}`}
     >
-      <div className="flex flex-col gap-gutter-md font-body text-on-surface">
-        {/* Band 1: Executive Credential Ribbon */}
+      <div className="flex flex-col gap-5 font-body text-on-surface">
+        {/* Band 1: Asymmetric 5 / 7 Minimal Workspace — Digital Member Card + KPIs & Actions */}
         <section
-          aria-label="ملخص العضوية الرقمية"
-          className="rounded-2xl bg-gradient-to-l from-primary to-on-primary-tint p-4 text-on-primary shadow-sm sm:px-gutter-lg sm:py-gutter-md"
+          aria-label="بطاقة العضوية وملخص الحساب"
+          className="grid grid-cols-1 gap-4 lg:grid-cols-12"
         >
-          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center lg:gap-gutter-md">
-            {/* Engineer Identity */}
-            <div className="flex items-start justify-between gap-2 lg:block lg:min-w-0">
-              <div className="min-w-0">
-                <h2 className="truncate font-headline text-title-lg text-on-primary sm:text-headline-sm">
-                  {engineerName}
-                </h2>
-                <p className="truncate font-body text-label-md text-on-primary-container">
-                  {profile?.division || "مهندس مسجل"} • {profile?.branch || "نقابة البحيرة — دمنهور"}
-                </p>
-              </div>
+          {/* Right (5 cols): Compact Syndicate Credential Card */}
+          <article className="flex flex-col justify-between gap-5 rounded-2xl bg-gradient-to-br from-on-primary-tint via-primary to-primary-container p-5 text-on-primary shadow-sm lg:col-span-5 sm:p-6">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-label text-label-md text-on-primary-container">
+                نقابة المهندسين الفرعية بالبحيرة
+              </span>
               <span
-                className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 font-label text-xs font-semibold lg:hidden ${subMeta.badgeCls}`}
+                className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 font-label text-xs font-bold ${subMeta.badgeCls}`}
               >
                 <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                  {subMeta.active ? "verified" : "schedule"}
+                  {subMeta.active || profile?.verifiedBySyndicate ? "verified" : "schedule"}
                 </span>
                 <span>{subMeta.label}</span>
               </span>
             </div>
 
-            {/* Key Credentials Strip */}
-            <div className="grid grid-cols-2 gap-3 border-y border-on-primary/15 py-3 sm:grid-cols-3 lg:flex lg:items-center lg:gap-gutter-lg lg:border-y-0 lg:py-0">
-              <div className="lg:border-r lg:border-on-primary/20 lg:pr-gutter-md">
-                <span className="block font-label text-label-sm text-on-primary-container">
-                  رقم القيد
-                </span>
-                <span dir="ltr" className="tabular-nums font-mono text-body-md font-semibold text-on-primary">
-                  {profile?.syndicateId || "—"}
-                </span>
-              </div>
-
-              <div className="lg:border-r lg:border-on-primary/20 lg:pr-gutter-md">
-                <span className="block font-label text-label-sm text-on-primary-container">
-                  صالح حتى
-                </span>
-                <span dir="ltr" className="tabular-nums font-mono text-body-md font-semibold text-on-primary">
-                  {subMeta.detail}
-                </span>
-              </div>
-
-              <div className="col-span-2 border-t border-on-primary/10 pt-2 sm:col-span-1 sm:border-t-0 sm:pt-0 lg:border-r lg:border-on-primary/20 lg:pr-gutter-md">
-                <span className="block font-label text-label-sm text-on-primary-container">
-                  الطلبات / الشهادات
-                </span>
-                <span className="tabular-nums font-label text-label-lg text-on-primary">
-                  {metrics.activeCount} نشط • {metrics.issuedCount} صادرة
-                </span>
-              </div>
+            <div className="min-w-0">
+              <h2 className="truncate font-headline text-title-lg font-extrabold text-on-primary sm:text-headline-sm">
+                {engineerName}
+              </h2>
+              <p className="mt-1 truncate font-body text-label-md text-on-primary-container">
+                {profile?.division || "مهندس مسجل"} • {profile?.branch || "دمنهور"}
+              </p>
             </div>
 
-            {/* Status Pill + QR Pass Trigger */}
-            <div className="flex flex-wrap items-center gap-gutter-sm">
-              <span
-                className={`hidden items-center gap-1 rounded-full px-3 py-1 font-label text-label-md lg:inline-flex ${subMeta.badgeCls}`}
-              >
-                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                  {subMeta.active ? "verified" : "schedule"}
-                </span>
-                <span>{subMeta.label}</span>
-              </span>
+            <div className="flex flex-wrap items-end justify-between gap-3 border-t border-on-primary/15 pt-4">
+              <div className="flex items-center gap-5">
+                <div>
+                  <span className="block font-label text-[11px] text-on-primary-container">
+                    رقم القيد النقابي
+                  </span>
+                  <span
+                    dir="ltr"
+                    className="tabular-nums mt-0.5 block font-mono text-title-md font-bold tracking-wider text-on-primary"
+                  >
+                    {profile?.syndicateId || "—"}
+                  </span>
+                </div>
+                <div className="border-r border-on-primary/20 pr-4">
+                  <span className="block font-label text-[11px] text-on-primary-container">
+                    صالح حتى
+                  </span>
+                  <span
+                    dir="ltr"
+                    className="tabular-nums mt-0.5 block font-mono text-body-md font-semibold text-on-primary"
+                  >
+                    {subMeta.detail}
+                  </span>
+                </div>
+              </div>
 
               <button
                 type="button"
                 onClick={() => setQrModalOpen(true)}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-surface-container-lowest px-gutter-md py-gutter-sm font-label text-label-lg font-bold text-on-primary-tint transition-colors duration-state-change hover:bg-primary-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary sm:min-h-10 sm:w-auto sm:rounded sm:text-label-md"
+                className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-surface-container-lowest px-3.5 py-2 font-label text-label-md font-bold text-on-primary-tint transition-colors duration-state-change hover:bg-primary-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary"
               >
-                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   qr_code_2
                 </span>
-                <span>عرض بطاقة QR</span>
+                <span>بطاقة QR</span>
               </button>
             </div>
-          </div>
-        </section>
-
-        {/* Band 2: Action-First Command & Quick Filter Deck */}
-        <section
-          aria-label="البحث والوصول السريع للخدمات"
-          className="flex flex-col gap-3 rounded-2xl border border-outline-variant bg-surface-container-lowest p-3.5 sm:gap-gutter-sm sm:rounded-lg sm:p-gutter-md"
-        >
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-gutter-sm">
-            {/* Primary Service Command Search */}
-            <div className="flex flex-1 items-center gap-gutter-sm rounded-xl border border-primary/50 bg-surface-container-low px-3.5 py-1.5 focus-within:border-primary focus-within:bg-surface-container-lowest focus-within:ring-2 focus-within:ring-primary/15 sm:rounded-md sm:px-gutter-md">
-              <span className="material-symbols-outlined shrink-0 text-title-lg text-primary" aria-hidden="true">
-                search
-              </span>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={handleSearchKeyDown}
-                placeholder="ماذا تريد إنجازه اليوم؟ (شهادة قيد، إشراف، رحلات، إسكان...)"
-                aria-label="ابحث عن خدمة نقابية"
-                className="min-h-[38px] w-full border-0 bg-transparent font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-0"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  aria-label="مسح البحث"
-                  className="shrink-0 rounded p-1 text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
-                >
-                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                    close
-                  </span>
-                </button>
-              )}
-            </div>
-
-            {/* Quick Ecosystem Shortcuts (2x2 clean mobile grid, inline on >= sm) */}
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-gutter-xs">
-              {QUICK_DESTINATIONS.map((dest) => (
-                <Link
-                  key={dest.to}
-                  to={dest.to}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-primary-tint px-3 py-2 font-label text-label-md text-on-primary-tint transition-colors duration-state-change hover:bg-primary hover:text-on-primary sm:min-h-10 sm:justify-start sm:rounded-md"
-                >
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    {dest.icon}
-                  </span>
-                  <span className="truncate">{dest.label}</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          {/* Quick Category Filter Chips (Horizontal Swipe on Mobile) */}
-          {categories.length > 1 && (
-            <div
-              className="scrollbar-none flex flex-nowrap items-center gap-1.5 overflow-x-auto pt-1 sm:flex-wrap sm:gap-gutter-xs"
-              role="group"
-              aria-label="أقسام الخدمات النقابية"
-            >
-              {categories.map((cat) => {
-                const active = !searchQuery.trim() && effectiveCategory === cat;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery("");
-                      setSelectedCategory(cat);
-                    }}
-                    className={
-                      active
-                        ? "shrink-0 rounded-full bg-primary px-3.5 py-1.5 font-label text-label-sm text-on-primary transition-colors duration-state-change"
-                        : "shrink-0 rounded-full border border-outline-variant bg-surface px-3.5 py-1.5 font-label text-label-sm text-on-surface-variant transition-colors duration-state-change hover:border-primary hover:text-on-surface"
-                    }
-                  >
-                    {cat}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        {/* Band 3: 65 / 35 Operational Split — Services Directory + Live Activity Timeline */}
-        <section className="grid grid-cols-1 items-start gap-gutter-md xl:grid-cols-12">
-          {/* Right (8 cols): Structured Services Table */}
-          <article
-            id="services-catalog"
-            className="overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest xl:col-span-8"
-          >
-            <header className="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-outline-variant bg-surface-container-low px-gutter-lg py-gutter-md">
-              <h2 className="font-headline text-title-lg text-on-surface">
-                دليل الخدمات الإلكترونية
-              </h2>
-              {loadingServices && (
-                <span className="font-label text-label-md text-on-surface-variant">
-                  جارٍ التحديث...
-                </span>
-              )}
-            </header>
-
-            {loadingServices ? (
-              <div
-                role="status"
-                aria-busy="true"
-                aria-label="جارٍ تحميل الخدمات النقابية..."
-                className="flex flex-col gap-3 p-gutter-lg"
-              >
-                {[0, 1, 2, 3, 4].map((idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-center justify-between gap-4 border-b border-surface-container pb-3 last:border-b-0 last:pb-0"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="skeleton-shimmer h-9 w-9 rounded-lg" />
-                      <div className="flex flex-col gap-1.5">
-                        <div className="skeleton-shimmer h-4 w-44 rounded" />
-                        <div className="skeleton-shimmer h-3 w-64 max-w-[55vw] rounded" />
-                      </div>
-                    </div>
-                    <div className="skeleton-shimmer h-8 w-16 rounded-md" />
-                  </div>
-                ))}
-              </div>
-            ) : filteredServices.length === 0 ? (
-              <div className="flex flex-col items-center justify-center gap-gutter-sm p-gutter-xl text-center">
-                <span className="material-symbols-outlined text-headline-md text-outline" aria-hidden="true">
-                  search_off
-                </span>
-                <p className="font-title text-title-md text-on-surface">
-                  لا توجد خدمات مطابقة لكلمة «{searchQuery}»
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery("");
-                    setSelectedCategory(categories[0] || "");
-                  }}
-                  className="rounded-md border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-xs font-label text-label-md text-primary hover:border-primary"
-                >
-                  مسح البحث
-                </button>
-              </div>
-            ) : (
-              <>
-                {/* Desktop Structured Table */}
-                <div className="hidden overflow-x-auto md:block">
-                  <table className="w-full border-collapse text-right">
-                    <thead>
-                      <tr className="border-b border-outline-variant/70 bg-surface text-on-surface-variant">
-                        <th scope="col" className="px-gutter-lg py-3 font-label text-label-sm">
-                          الخدمة والمتطلبات
-                        </th>
-                        <th scope="col" className="px-gutter-md py-3 font-label text-label-sm">
-                          التصنيف
-                        </th>
-                        <th scope="col" className="px-gutter-md py-3 font-label text-label-sm">
-                          الرسوم
-                        </th>
-                        <th scope="col" className="px-gutter-lg py-3 text-left font-label text-label-sm">
-                          إجراء
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-surface-container">
-                      {filteredServices.map((srv) => {
-                        const { icon, iconWrap } = getServiceVisuals(srv);
-                        const feeNum = Number(srv.fee || 0);
-                        const isFree = feeNum <= 0;
-                        const docsCount = Array.isArray(srv.requiredDocs)
-                          ? srv.requiredDocs.length
-                          : 0;
-
-                        return (
-                          <tr
-                            key={srv.id}
-                            className="group transition-colors duration-state-change hover:bg-surface-container-low/70"
-                          >
-                            <td className="px-gutter-lg py-3.5">
-                              <div className="flex items-center gap-gutter-sm">
-                                <span
-                                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded ${iconWrap}`}
-                                >
-                                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                                    {icon}
-                                  </span>
-                                </span>
-                                <div className="min-w-0">
-                                  <Link
-                                    to={`/engineer/new?service=${encodeURIComponent(srv.id)}`}
-                                    className="block truncate font-title text-title-md text-on-surface group-hover:text-primary"
-                                  >
-                                    {srv.title}
-                                  </Link>
-                                  {docsCount > 0 && (
-                                    <p className="font-label text-label-sm text-on-surface-variant">
-                                      {docsCount} مستند مطلوب
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
-                            </td>
-                            <td className="whitespace-nowrap px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">
-                              {srv.category || "خدمات نقابية"}
-                            </td>
-                            <td className="whitespace-nowrap px-gutter-md py-3.5">
-                              {isFree ? (
-                                <span className="font-label text-label-lg font-bold text-secondary">
-                                  مجانية
-                                </span>
-                              ) : (
-                                <span className="tabular-nums font-mono text-body-md font-bold text-on-surface">
-                                  {feeNum} ج.م
-                                </span>
-                              )}
-                            </td>
-                            <td className="whitespace-nowrap px-gutter-lg py-3.5 text-left">
-                              <Link
-                                to={`/engineer/new?service=${encodeURIComponent(srv.id)}`}
-                                className="inline-flex items-center gap-1 rounded bg-primary-tint px-3 py-1.5 font-label text-label-md font-bold text-on-primary-tint transition-colors duration-state-change hover:bg-primary hover:text-on-primary"
-                              >
-                                <span>ابدأ</span>
-                                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                                  arrow_back
-                                </span>
-                              </Link>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Mobile Compact Rows */}
-                <div className="divide-y divide-surface-container md:hidden">
-                  {filteredServices.map((srv) => {
-                    const { icon, iconWrap } = getServiceVisuals(srv);
-                    const feeNum = Number(srv.fee || 0);
-                    const isFree = feeNum <= 0;
-
-                    return (
-                      <Link
-                        key={srv.id}
-                        to={`/engineer/new?service=${encodeURIComponent(srv.id)}`}
-                        className="flex min-h-[64px] items-center justify-between gap-gutter-sm px-gutter-md py-3 transition-colors hover:bg-surface-container-low"
-                      >
-                        <div className="flex min-w-0 items-center gap-gutter-sm">
-                          <span
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded ${iconWrap}`}
-                          >
-                            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                              {icon}
-                            </span>
-                          </span>
-                          <div className="min-w-0">
-                            <p className="truncate font-title text-body-md font-bold text-on-surface">
-                              {srv.title}
-                            </p>
-                            <p className="truncate font-label text-label-sm text-on-surface-variant">
-                              {srv.category || "خدمات نقابية"} • {isFree ? "مجانية" : `${feeNum} ج.م`}
-                            </p>
-                          </div>
-                        </div>
-                        <span className="material-symbols-outlined shrink-0 text-title-md text-primary" aria-hidden="true">
-                          arrow_back
-                        </span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </>
-            )}
           </article>
 
-          {/* Left (4 cols): Live Requests & Treasury Timeline */}
-          <aside
-            id="active-request"
-            aria-label="سجل المتابعة والخزينة"
-            className="flex flex-col justify-between gap-gutter-md rounded-lg border border-outline-variant bg-surface-container-lowest p-gutter-lg xl:col-span-4"
-          >
-            <div className="flex items-center justify-between gap-gutter-sm border-b border-surface-container pb-gutter-sm">
-              <h2 className="font-headline text-title-lg text-on-surface">
-                سجل المتابعة والخزينة
-              </h2>
+          {/* Left (7 cols): Calm KPI Summary + 4 Direct Actions */}
+          <div className="flex flex-col justify-between gap-5 rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 shadow-sm lg:col-span-7 sm:p-6">
+            <div>
+              <h2 className="font-headline text-title-md text-on-surface">ملخص حسابك اليوم</h2>
+              <div className="mt-3 grid grid-cols-3 gap-2.5 sm:gap-3">
+                <Link
+                  to="/engineer/requests"
+                  className="group rounded-xl border border-outline-variant/70 bg-surface p-3 text-center transition-colors hover:border-primary/50 hover:bg-primary-tint/30 sm:p-3.5"
+                >
+                  <span className="tabular-nums block font-headline text-headline-sm font-extrabold text-primary sm:text-headline-md">
+                    {metrics.activeCount}
+                  </span>
+                  <span className="mt-1 block font-label text-[11.5px] font-semibold text-on-surface-variant group-hover:text-on-surface sm:text-label-md">
+                    طلب قيد المتابعة
+                  </span>
+                </Link>
+
+                <Link
+                  to="/engineer/requests"
+                  className="group rounded-xl border border-outline-variant/70 bg-surface p-3 text-center transition-colors hover:border-secondary/50 hover:bg-secondary-container/30 sm:p-3.5"
+                >
+                  <span className="tabular-nums block font-headline text-headline-sm font-extrabold text-secondary sm:text-headline-md">
+                    {metrics.issuedCount}
+                  </span>
+                  <span className="mt-1 block font-label text-[11.5px] font-semibold text-on-surface-variant group-hover:text-on-surface sm:text-label-md">
+                    شهادات صادرة
+                  </span>
+                </Link>
+
+                <Link
+                  to="/engineer/news"
+                  className="group rounded-xl border border-outline-variant/70 bg-surface p-3 text-center transition-colors hover:border-primary/50 hover:bg-primary-tint/30 sm:p-3.5"
+                >
+                  <span className="tabular-nums block font-headline text-headline-sm font-extrabold text-on-surface sm:text-headline-md">
+                    {metrics.registeredEventsCount}
+                  </span>
+                  <span className="mt-1 block font-label text-[11.5px] font-semibold text-on-surface-variant group-hover:text-on-surface sm:text-label-md">
+                    فعاليات محجوزة
+                  </span>
+                </Link>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <Link
+                to="/engineer/new"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container"
+              >
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  post_add
+                </span>
+                <span>تقديم طلب جديد</span>
+              </Link>
+
+              <Link
+                to="/engineer/assistant"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-primary-tint px-4 py-2.5 font-label text-label-lg font-bold text-on-primary-tint transition-colors duration-state-change hover:bg-primary hover:text-on-primary"
+              >
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  smart_toy
+                </span>
+                <span>نقيبي الذكي</span>
+              </Link>
+
               <Link
                 to="/engineer/requests"
-                className="inline-flex items-center gap-1 font-label text-label-md text-primary hover:underline"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-label text-label-lg text-on-surface transition-colors duration-state-change hover:border-primary hover:text-primary"
+              >
+                <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">
+                  assignment
+                </span>
+                <span>متابعة طلباتي</span>
+              </Link>
+
+              <Link
+                to="/engineer/complaints"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-label text-label-lg text-on-surface transition-colors duration-state-change hover:border-primary hover:text-primary"
+              >
+                <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">
+                  chat_bubble_outline
+                </span>
+                <span>الشكاوى والمقترحات</span>
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Band 2: Clean 2-Column Split — Requests & Treasury Updates + Tabbed Syndicate Pulse */}
+        <section className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          {/* Right: My Latest Requests & Treasury Updates */}
+          <article
+            id="active-request"
+            aria-label="آخر تحديثات طلباتك ومواعيدك"
+            className="flex flex-col gap-4 rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 shadow-sm sm:p-6"
+          >
+            <header className="flex items-center justify-between gap-2 border-b border-surface-container pb-3">
+              <div className="flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-tint text-on-primary-tint">
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    assignment_turned_in
+                  </span>
+                </span>
+                <h2 className="font-headline text-title-lg text-on-surface">
+                  آخر تحديثات طلباتك
+                </h2>
+              </div>
+              <Link
+                to="/engineer/requests"
+                className="inline-flex items-center gap-1 font-label text-label-md font-bold text-primary hover:underline"
               >
                 <span>عرض الكل</span>
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                   arrow_back
                 </span>
               </Link>
-            </div>
+            </header>
 
             {priorityRequests.length === 0 && !upcomingSlot && !latestIssuedRequest ? (
-              <div className="flex flex-col items-center gap-gutter-sm rounded-md bg-surface-container-low px-gutter-md py-gutter-xl text-center">
-                <span className="material-symbols-outlined text-headline-md text-primary" aria-hidden="true">
-                  receipt_long
+              <div className="flex flex-col items-center gap-3 rounded-xl bg-surface px-4 py-8 text-center">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-tint text-on-primary-tint">
+                  <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
+                    receipt_long
+                  </span>
                 </span>
                 <p className="font-title text-title-md text-on-surface">
                   لا توجد طلبات مسجلة حتى الآن
                 </p>
-                <p className="font-body text-label-md text-on-surface-variant">
-                  اختر أي خدمة من الدليل المجاور لبدء أول طلب إلكتروني ومتابعة حالته وموعد الخزينة من هنا.
+                <p className="max-w-xs font-body text-label-md leading-relaxed text-on-surface-variant">
+                  قدّم أول طلب إلكتروني من قسم «طلب جديد» لمتابعة مراحله ومواعيد الخزينة من هنا.
                 </p>
+                <Link
+                  to="/engineer/new"
+                  className="mt-1 inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2 font-label text-label-md text-on-primary transition-colors hover:bg-primary-container"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    post_add
+                  </span>
+                  <span>ابدأ أول طلب</span>
+                </Link>
               </div>
             ) : (
-              <ol className="relative flex flex-col gap-gutter-md pr-5 before:absolute before:bottom-2 before:right-[7px] before:top-2 before:w-[2px] before:bg-surface-variant">
-                {/* Active / Priority Requests */}
+              <div className="flex flex-col gap-3">
                 {priorityRequests.map((req) => {
                   const isFree = Number(req.fee || 0) <= 0;
                   const st = REQUEST_STATUS_META[req.status] || REQUEST_STATUS_META.pending_review;
@@ -710,142 +492,310 @@ export default function EngineerHome() {
                       ? "حجز موعد الخزينة"
                       : req.status === "draft"
                       ? "متابعة المسودة"
-                      : "عرض التفاصيل";
+                      : "التفاصيل";
 
                   return (
-                    <li key={req.id} className="relative">
-                      <span
-                        aria-hidden="true"
-                        className={`absolute -right-5 top-1.5 h-4 w-4 rounded-full border-[3px] border-surface-container-lowest ${stepInfo.dotCls}`}
-                      />
-                      <div className="flex flex-col gap-1.5 rounded-md border border-outline-variant/70 bg-surface p-3">
-                        <div className="flex items-start justify-between gap-2">
-                          <h3 className="font-title text-body-md font-bold text-on-surface">
-                            {req.serviceTitle}
-                          </h3>
-                          <span className={`shrink-0 rounded-full px-2 py-0.5 font-label text-[11px] ${badgeCls}`}>
-                            {st.label}
-                          </span>
-                        </div>
-                        <p className="font-body text-label-md text-on-surface-variant">
-                          <span dir="ltr" className="tabular-nums font-mono text-label-sm font-semibold text-on-surface">
-                            {refCode}
-                          </span>{" "}
-                          • {stepInfo.note}
-                        </p>
-                        <div className="mt-1 flex items-center justify-between gap-2 pt-1">
-                          <span className="tabular-nums font-label text-[11px] text-on-surface-variant">
-                            المرحلة {stepInfo.step} من {stepInfo.total}
-                          </span>
-                          <Link
-                            to={actionLink}
-                            className="inline-flex items-center gap-1 font-label text-label-sm font-bold text-primary hover:underline"
-                          >
-                            <span>{actionLabel}</span>
-                            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                              arrow_back
-                            </span>
-                          </Link>
-                        </div>
-                      </div>
-                    </li>
-                  );
-                })}
-
-                {/* Upcoming Booked Treasury Appointment */}
-                {upcomingSlot && (
-                  <li className="relative">
-                    <span
-                      aria-hidden="true"
-                      className="absolute -right-5 top-1.5 h-4 w-4 rounded-full border-[3px] border-surface-container-lowest bg-primary"
-                    />
-                    <div className="flex flex-col gap-1 rounded-md border border-primary/25 bg-primary-tint/45 p-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="font-title text-body-md font-bold text-on-primary-tint">
-                          موعد الخزينة المحجوز
+                    <div
+                      key={req.id}
+                      className="flex flex-col gap-2 rounded-xl border border-outline-variant/80 bg-surface p-3.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="font-title text-body-md font-bold text-on-surface">
+                          {req.serviceTitle}
                         </h3>
                         <span
-                          dir="ltr"
-                          className="tabular-nums rounded bg-primary px-2 py-0.5 font-mono text-[11px] font-bold text-on-primary"
+                          className={`shrink-0 rounded-full px-2.5 py-0.5 font-label text-[11px] font-semibold ${badgeCls}`}
                         >
-                          {upcomingSlot.ticketCode}
-                        </span>
-                      </div>
-                      <p className="font-body text-label-md text-on-surface">
-                        <span dir="ltr" className="tabular-nums font-semibold">
-                          {upcomingSlot.date}
-                        </span>{" "}
-                        • {upcomingSlot.timeSlot}
-                      </p>
-                    </div>
-                  </li>
-                )}
-
-                {/* Latest Issued QR Certificate */}
-                {latestIssuedRequest && (
-                  <li className="relative">
-                    <span
-                      aria-hidden="true"
-                      className="absolute -right-5 top-1.5 h-4 w-4 rounded-full border-[3px] border-surface-container-lowest bg-secondary"
-                    />
-                    <div className="flex flex-col gap-1.5 rounded-md border border-secondary/30 bg-secondary-container/35 p-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <h3 className="font-title text-body-md font-bold text-on-secondary-container">
-                          {latestIssuedRequest.serviceTitle}
-                        </h3>
-                        <span className="shrink-0 rounded-full bg-secondary-container px-2 py-0.5 font-label text-[11px] text-on-secondary-container">
-                          مُصدرة بـ QR
+                          {st.label}
                         </span>
                       </div>
                       <p className="font-body text-label-md text-on-surface-variant">
-                        {latestIssuedRequest.certCode ? (
-                          <>
-                            كود التحقق{" "}
-                            <span dir="ltr" className="tabular-nums font-mono text-label-sm font-bold text-on-surface">
-                              {latestIssuedRequest.certCode}
-                            </span>
-                          </>
-                        ) : (
-                          "جاهزة للاستعراض والطباعة من سجل الطلبات"
-                        )}
+                        <span
+                          dir="ltr"
+                          className="tabular-nums font-mono text-label-sm font-semibold text-on-surface"
+                        >
+                          {refCode}
+                        </span>{" "}
+                        • {stepInfo.note}
                       </p>
-                      {latestIssuedRequest.certCode && (
-                        <div className="mt-0.5 flex items-center gap-3">
-                          <Link
-                            to={`/verify/${encodeURIComponent(latestIssuedRequest.certCode)}`}
-                            className="font-label text-label-sm font-bold text-secondary hover:underline"
-                          >
-                            فتح الشهادة
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={() => handleCopyCode(latestIssuedRequest.certCode)}
-                            className="font-label text-label-sm font-semibold text-on-surface-variant hover:text-primary"
-                          >
-                            نسخ الكود
-                          </button>
-                        </div>
-                      )}
+                      <div className="flex items-center justify-between gap-2 border-t border-outline-variant/40 pt-2">
+                        <span className="tabular-nums font-label text-[11px] text-on-surface-variant">
+                          المرحلة {stepInfo.step} من {stepInfo.total}
+                        </span>
+                        <Link
+                          to={actionLink}
+                          className="inline-flex items-center gap-1 font-label text-label-sm font-bold text-primary hover:underline"
+                        >
+                          <span>{actionLabel}</span>
+                          <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                            arrow_back
+                          </span>
+                        </Link>
+                      </div>
                     </div>
-                  </li>
+                  );
+                })}
+
+                {upcomingSlot && (
+                  <div className="flex flex-col gap-1.5 rounded-xl border border-primary/25 bg-primary-tint/45 p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-title text-body-md font-bold text-on-primary-tint">
+                        موعد الخزينة القادم
+                      </h3>
+                      <span
+                        dir="ltr"
+                        className="tabular-nums rounded-md bg-primary px-2 py-0.5 font-mono text-[11px] font-bold text-on-primary"
+                      >
+                        {upcomingSlot.ticketCode}
+                      </span>
+                    </div>
+                    <p className="font-body text-label-md text-on-surface">
+                      <span dir="ltr" className="tabular-nums font-semibold">
+                        {upcomingSlot.date}
+                      </span>{" "}
+                      • {upcomingSlot.timeSlot}
+                    </p>
+                  </div>
                 )}
-              </ol>
+
+                {latestIssuedRequest && (
+                  <div className="flex flex-col gap-1.5 rounded-xl border border-secondary/30 bg-secondary-container/35 p-3.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-title text-body-md font-bold text-on-secondary-container">
+                        {latestIssuedRequest.serviceTitle}
+                      </h3>
+                      <span className="shrink-0 rounded-full bg-secondary-container px-2.5 py-0.5 font-label text-[11px] font-semibold text-on-secondary-container">
+                        صادرة بـ QR
+                      </span>
+                    </div>
+                    <p className="font-body text-label-md text-on-surface-variant">
+                      {latestIssuedRequest.certCode ? (
+                        <>
+                          كود التحقق:{" "}
+                          <span
+                            dir="ltr"
+                            className="tabular-nums font-mono text-label-sm font-bold text-on-surface"
+                          >
+                            {latestIssuedRequest.certCode}
+                          </span>
+                        </>
+                      ) : (
+                        "جاهزة للعرض والطباعة من سجل الطلبات"
+                      )}
+                    </p>
+                    {latestIssuedRequest.certCode && (
+                      <div className="mt-0.5 flex items-center gap-4">
+                        <Link
+                          to={`/verify/${encodeURIComponent(latestIssuedRequest.certCode)}`}
+                          className="font-label text-label-sm font-bold text-secondary hover:underline"
+                        >
+                          فتح الشهادة
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyCode(latestIssuedRequest.certCode)}
+                          className="font-label text-label-sm font-semibold text-on-surface-variant hover:text-primary"
+                        >
+                          نسخ الكود
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </article>
+
+          {/* Left: Tabbed Syndicate Pulse (News / Offers / Jobs) */}
+          <article
+            aria-label="نبض النقابة"
+            className="flex flex-col gap-4 rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 shadow-sm sm:p-6"
+          >
+            <header className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-container pb-3">
+              <div className="flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-tint text-on-primary-tint">
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    campaign
+                  </span>
+                </span>
+                <h2 className="font-headline text-title-lg text-on-surface">نبض النقابة</h2>
+              </div>
+
+              <div
+                role="tablist"
+                aria-label="أقسام نبض النقابة"
+                className="inline-flex rounded-xl border border-outline-variant bg-surface-container p-0.5"
+              >
+                {PULSE_TABS.map((t) => {
+                  const active = pulseTab === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setPulseTab(t.id)}
+                      className={`min-h-[34px] rounded-lg px-3 py-1 font-label text-xs font-bold transition-colors ${
+                        active
+                          ? "bg-surface-container-lowest text-primary shadow-sm"
+                          : "text-on-surface-variant hover:text-on-surface"
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </header>
+
+            {isCurrentPulseLoading ? (
+              <div className="flex flex-col gap-2.5" role="status" aria-busy="true">
+                {[0, 1, 2].map((idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-outline-variant/60 bg-surface p-3.5"
+                  >
+                    <div className="flex flex-1 flex-col gap-1.5">
+                      <div className="skeleton-shimmer h-4 w-3/4 rounded" />
+                      <div className="skeleton-shimmer h-3 w-1/2 rounded" />
+                    </div>
+                    <div className="skeleton-shimmer h-6 w-14 rounded-md" />
+                  </div>
+                ))}
+              </div>
+            ) : pulseTab === "news" ? (
+              newsItems.length === 0 ? (
+                <p className="rounded-xl bg-surface py-8 text-center font-label text-label-md text-on-surface-variant">
+                  لا توجد أخبار أو فعاليات منشورة حالياً.
+                </p>
+              ) : (
+                <div className="flex flex-col gap-2.5">
+                  {newsItems.map((item) => {
+                    const registrable = isEventRegistrable(item);
+                    const isBooked = Boolean(eventRegsMap[item.id]);
+                    const dateLabel = (item.eventDate || item.publishedAt || item.createdAt || "").slice(0, 10);
+                    return (
+                      <Link
+                        key={item.id}
+                        to="/engineer/news"
+                        className="group flex items-center justify-between gap-3 rounded-xl border border-outline-variant/70 bg-surface p-3.5 transition-colors hover:border-primary/50 hover:bg-primary-tint/25"
+                      >
+                        <div className="min-w-0">
+                          <h3 className="truncate font-title text-body-md font-bold text-on-surface group-hover:text-primary">
+                            {item.title}
+                          </h3>
+                          <p className="mt-0.5 flex flex-wrap items-center gap-1.5 font-label text-label-sm text-on-surface-variant">
+                            <span>{item.category || "خبر نقابي"}</span>
+                            {dateLabel && (
+                              <>
+                                <span aria-hidden="true">•</span>
+                                <span dir="ltr" className="tabular-nums font-mono">
+                                  {dateLabel}
+                                </span>
+                              </>
+                            )}
+                            {isBooked ? (
+                              <span className="rounded-full bg-secondary-container px-2 py-0.5 text-[10.5px] font-bold text-on-secondary-container">
+                                مسجّل
+                              </span>
+                            ) : registrable ? (
+                              <span className="rounded-full bg-primary-tint px-2 py-0.5 text-[10.5px] font-bold text-on-primary-tint">
+                                تسجيل متاح
+                              </span>
+                            ) : null}
+                          </p>
+                        </div>
+                        <span
+                          className="material-symbols-outlined shrink-0 text-[18px] text-primary"
+                          aria-hidden="true"
+                        >
+                          arrow_back
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )
+            ) : pulseTab === "offers" ? (
+              offersItems.length === 0 ? (
+                <p className="rounded-xl bg-surface py-8 text-center font-label text-label-md text-on-surface-variant">
+                  لا توجد عروض طبية أو خصومات سارية حالياً.
+                </p>
+              ) : (
+                <div className="flex flex-col gap-2.5">
+                  {offersItems.map((offer) => (
+                    <Link
+                      key={offer.id}
+                      to="/engineer/offers"
+                      className="group flex items-center justify-between gap-3 rounded-xl border border-outline-variant/70 bg-surface p-3.5 transition-colors hover:border-primary/50 hover:bg-primary-tint/25"
+                    >
+                      <div className="min-w-0">
+                        <h3 className="truncate font-title text-body-md font-bold text-on-surface group-hover:text-primary">
+                          {offer.providerName || offer.offerTitle}
+                        </h3>
+                        <p className="mt-0.5 truncate font-label text-label-sm text-on-surface-variant">
+                          {offer.offerTitle || offer.category || "عرض نقابي"}
+                        </p>
+                      </div>
+                      {offer.discountText ? (
+                        <span className="shrink-0 rounded-full bg-secondary-container px-2.5 py-1 font-label text-xs font-bold text-on-secondary-container">
+                          {offer.discountText}
+                        </span>
+                      ) : (
+                        <span
+                          className="material-symbols-outlined shrink-0 text-[18px] text-primary"
+                          aria-hidden="true"
+                        >
+                          arrow_back
+                        </span>
+                      )}
+                    </Link>
+                  ))}
+                </div>
+              )
+            ) : jobsItems.length === 0 ? (
+              <p className="rounded-xl bg-surface py-8 text-center font-label text-label-md text-on-surface-variant">
+                لا توجد فرص عمل أو تدريب منشورة حالياً.
+              </p>
+            ) : (
+              <div className="flex flex-col gap-2.5">
+                {jobsItems.map((job) => (
+                  <Link
+                    key={job.id}
+                    to="/engineer/opportunities"
+                    className="group flex items-center justify-between gap-3 rounded-xl border border-outline-variant/70 bg-surface p-3.5 transition-colors hover:border-primary/50 hover:bg-primary-tint/25"
+                  >
+                    <div className="min-w-0">
+                      <h3 className="truncate font-title text-body-md font-bold text-on-surface group-hover:text-primary">
+                        {job.title}
+                      </h3>
+                      <p className="mt-0.5 truncate font-label text-label-sm text-on-surface-variant">
+                        {job.organization || "جهة معتمدة"}
+                        {job.specialization ? ` • ${job.specialization}` : ""}
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-primary-tint px-2.5 py-0.5 font-label text-[11px] font-bold text-on-primary-tint">
+                      {job.type === "training" ? "تدريب" : "وظيفة"}
+                    </span>
+                  </Link>
+                ))}
+              </div>
             )}
 
             <Link
-              to="/engineer/requests"
-              className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-md bg-primary px-gutter-md py-2.5 font-label text-label-lg text-on-primary transition-colors duration-state-change hover:bg-primary-container"
+              to={activePulseMeta.to}
+              className="mt-auto inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-outline-variant bg-surface px-4 py-2 font-label text-label-md font-bold text-primary transition-colors hover:border-primary hover:bg-primary-tint/40"
             >
-              <span>إدارة المواعيد والطلبات</span>
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+              <span>{activePulseMeta.allLabel}</span>
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                 arrow_back
               </span>
             </Link>
-          </aside>
+          </article>
         </section>
       </div>
 
-      {/* Focused Digital Syndicate ID & Interactive Flip QR Modal */}
+      {/* Interactive Flip Digital Syndicate ID & QR Modal */}
       <ModalDialog
         open={qrModalOpen}
         onClose={() => setQrModalOpen(false)}

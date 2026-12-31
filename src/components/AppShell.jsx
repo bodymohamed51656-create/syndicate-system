@@ -78,7 +78,9 @@ function ShellFrame({
 }) {
   const { user, role, adminRole, profile, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const isAdmin = role === "admin";
+  const showGlobalSearch = pathname === "/engineer" || pathname === "/admin";
   const visibleAdminNav = isAdmin
     ? ADMIN_NAV.filter((item) => canManageAdminSection(adminRole, item.section))
     : [];
@@ -311,7 +313,7 @@ function ShellFrame({
 
             {/* Portal Utility Icons (Ghost, Borderless) */}
             <div className="flex items-center gap-0.5">
-              <GlobalSearch />
+              {showGlobalSearch && <GlobalSearch />}
               <span className="hidden sm:inline-flex">
                 <InstallAppButton variant="navbar-icon" />
               </span>

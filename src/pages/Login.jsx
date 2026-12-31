@@ -93,8 +93,8 @@ export default function Login() {
   const [regForm, setRegForm] = useState(INITIAL_REGISTER_STATE);
   const [showRegPassword, setShowRegPassword] = useState(false);
 
-  // إشارات الحماية ضد البوتات (حقل مخفي + توقيت فتح النموذج)
-  const [botTrap, setBotTrap] = useState("");
+  // إشارات الحماية ضد البوتات (حقل مخفي لإنشاء الحساب فقط + توقيت فتح النموذج)
+  const [regBotTrap, setRegBotTrap] = useState("");
   const formLoadedAtRef = useRef(0);
 
   // حالات الإرسال والتنبيهات
@@ -121,6 +121,7 @@ export default function Login() {
   const switchTab = (nextMode) => {
     setStatusMessage("");
     setErrorMessage("");
+    setRegBotTrap("");
     setSearchParams(nextMode === "register" ? { mode: "register" } : {}, { replace: true });
   };
 
@@ -145,7 +146,7 @@ export default function Login() {
     try {
       await verifyHumanBeforeAuth({
         action: "login",
-        honeypot: botTrap,
+        honeypot: "",
         formLoadedAt: formLoadedAtRef.current,
       });
       const result = await login(email, loginPassword, rememberMe);
@@ -209,7 +210,7 @@ export default function Login() {
     try {
       await verifyHumanBeforeAuth({
         action: "register",
-        honeypot: botTrap,
+        honeypot: regBotTrap,
         formLoadedAt: formLoadedAtRef.current,
       });
       const created = await registerEngineer({
@@ -249,7 +250,7 @@ export default function Login() {
     try {
       await verifyHumanBeforeAuth({
         action: "reset",
-        honeypot: botTrap,
+        honeypot: "",
         formLoadedAt: formLoadedAtRef.current,
       });
       await resetPassword(email);
@@ -395,21 +396,6 @@ export default function Login() {
                   onSubmit={handleLoginSubmit}
                   className="flex flex-col gap-4"
                 >
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
-                  >
-                    <label htmlFor="login-website">Website</label>
-                    <input
-                      id="login-website"
-                      name="website"
-                      type="text"
-                      tabIndex={-1}
-                      autoComplete="off"
-                      value={botTrap}
-                      onChange={(e) => setBotTrap(e.target.value)}
-                    />
-                  </div>
                   <div className="flex flex-col gap-1.5">
                     <label htmlFor="login-email" className="text-label-lg text-on-surface">
                       البريد الإلكتروني
@@ -501,21 +487,6 @@ export default function Login() {
                   onSubmit={handleRegisterSubmit}
                   className="flex flex-col gap-5"
                 >
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
-                  >
-                    <label htmlFor="reg-website">Website</label>
-                    <input
-                      id="reg-website"
-                      name="website"
-                      type="text"
-                      tabIndex={-1}
-                      autoComplete="off"
-                      value={botTrap}
-                      onChange={(e) => setBotTrap(e.target.value)}
-                    />
-                  </div>
                   {/* Group 1: Syndicate Membership Data */}
                   <div className="flex flex-col gap-4">
                     <p className="border-b border-outline-variant/70 pb-1.5 text-label-md text-primary">
@@ -720,6 +691,25 @@ export default function Login() {
                     )}
                     <span>{submitting ? "جارٍ إنشاء الحساب..." : "إنشاء حساب العضو"}</span>
                   </button>
+
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
+                  >
+                    <label htmlFor="reg-hp-fax">Fax extension</label>
+                    <input
+                      id="reg-hp-fax"
+                      name="hp_fax_extension"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="nope"
+                      data-lpignore="true"
+                      data-1p-ignore="true"
+                      data-form-type="other"
+                      value={regBotTrap}
+                      onChange={(e) => setRegBotTrap(e.target.value)}
+                    />
+                  </div>
                 </form>
               )}
             </div>
