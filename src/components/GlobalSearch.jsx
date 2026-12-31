@@ -8,9 +8,11 @@ import { normalizeArabic } from "../utils/arabicText";
 import { todayCairoIso } from "../utils/date";
 import { canManageAdminSection } from "../utils/roles";
 
+const DEPRECATED_SERVICE_IDS = new Set(["srv_renew", "srv_card"]);
+
 const ENGINEER_SHORTCUTS = [
   { id: "page-home", group: "صفحات البوابة", icon: "grid_view", title: "الرئيسية — بوابة المهندس", subtitle: "الملخص السريع وحالة الاشتراك", to: "/engineer" },
-  { id: "page-new", group: "صفحات البوابة", icon: "post_add", title: "تقديم طلب جديد", subtitle: "الشهادات، الكارنيه، التجديد، والإفادات", to: "/engineer/new" },
+  { id: "page-new", group: "صفحات البوابة", icon: "post_add", title: "تقديم طلب جديد", subtitle: "الشهادات، الإفادات، الرعاية الطبية، والإسكان", to: "/engineer/new" },
   { id: "page-assistant", group: "صفحات البوابة", icon: "smart_toy", title: "نقيبي الذكي", subtitle: "المساعد الهندسي والخدمي الذكي", to: "/engineer/assistant" },
   { id: "page-requests", group: "صفحات البوابة", icon: "assignment", title: "طلباتي", subtitle: "متابعة الطلبات ومواعيد الخزينة", to: "/engineer/requests" },
   { id: "page-profile", group: "صفحات البوابة", icon: "person", title: "ملفي وحسابي", subtitle: "البيانات النقابية، أرشيف الشهادات، وتغيير كلمة المرور", to: "/engineer/profile" },
@@ -57,6 +59,7 @@ function buildSearchItems(raw, { isAdmin = false, adminRole = null } = {}) {
   if (raw.services) {
     Object.entries(raw.services).forEach(([id, s]) => {
       if (!s || s.active === false) return;
+      if (DEPRECATED_SERVICE_IDS.has(id) || DEPRECATED_SERVICE_IDS.has(s.id)) return;
       items.push({
         id: `srv-${id}`,
         group: "الخدمات الإلكترونية",

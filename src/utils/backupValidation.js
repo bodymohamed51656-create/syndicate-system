@@ -22,6 +22,9 @@ export const BACKUP_COLLECTIONS = [
   "libraryItems",
   "educationItems",
   "salaryGuide",
+  "eventRegistrations",
+  "eventRegistrationCounts",
+  "serviceRatings",
 ];
 
 const ALLOWED_COLLECTION_SET = new Set(BACKUP_COLLECTIONS);

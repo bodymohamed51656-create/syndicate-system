@@ -712,13 +712,13 @@ export default function SyndicateAssistant() {
       className="mx-auto flex h-[calc(100dvh-5.75rem-env(safe-area-inset-bottom,0px))] min-h-[420px] max-h-[860px] w-full max-w-4xl flex-col gap-3 font-body text-on-surface sm:h-[calc(100dvh-9.25rem)] sm:gap-gutter-md"
     >
       {/* Compact Top Control Bar: Voice Call + History + New Chat */}
-      <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-gutter-xs">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:gap-gutter-xs">
         {speechRecSupported && (
           <button
             type="button"
             onClick={openVoiceCall}
             disabled={sending}
-            className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-primary/35 bg-primary-tint px-3 py-1.5 font-label text-label-md font-bold text-on-primary-tint transition-colors duration-state-change hover:bg-primary hover:text-on-primary disabled:opacity-50 sm:min-h-9 sm:flex-initial sm:rounded-md"
+            className="col-span-2 inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-primary/35 bg-primary-tint px-3 py-2 font-label text-label-md font-bold text-on-primary-tint transition-colors duration-state-change hover:bg-primary hover:text-on-primary disabled:opacity-50 sm:col-span-1 sm:min-h-9 sm:rounded-md sm:py-1.5"
           >
             <span className="material-symbols-outlined text-title-md" aria-hidden="true">
               record_voice_over
@@ -730,7 +730,7 @@ export default function SyndicateAssistant() {
         <button
           type="button"
           onClick={() => setHistoryOpen(true)}
-          className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label text-label-md text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint sm:min-h-9 sm:flex-initial sm:rounded-md"
+          className="inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2 font-label text-label-md text-on-surface transition-colors duration-state-change hover:border-primary hover:bg-primary-tint hover:text-on-primary-tint sm:min-h-9 sm:rounded-md sm:py-1.5"
         >
           <span className="material-symbols-outlined text-title-md" aria-hidden="true">
             history
@@ -745,7 +745,7 @@ export default function SyndicateAssistant() {
           type="button"
           onClick={handleReset}
           disabled={sending || isEmptyChat}
-          className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 font-label text-label-md text-on-primary transition-colors duration-state-change hover:bg-primary-container disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9 sm:flex-initial sm:rounded-md"
+          className="inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-primary px-3 py-2 font-label text-label-md text-on-primary transition-colors duration-state-change hover:bg-primary-container disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9 sm:rounded-md sm:px-3.5 sm:py-1.5"
         >
           <span className="material-symbols-outlined text-title-md" aria-hidden="true">
             add_comment

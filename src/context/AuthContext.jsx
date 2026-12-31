@@ -36,6 +36,36 @@ import {
 const INVALID_SYNDICATE_PURGED_MESSAGE = `تم حذف هذا الحساب تلقائياً لعدم مطابقة رقم القيد النقابي (يجب أن يتكوّن من ${SYNDICATE_ID_LENGTH} أرقام بالضبط) وعدم توثيقه. يمكنك إنشاء حساب جديد برقم قيد صحيح.`;
 
 const AuthContext = createContext(null);
+const SESSION_HINT_KEY = "ss360_session_hint_role";
+const SESSION_ONLY_KEY = "ss360_session_only";
+
+function readSessionHintRole() {
+  if (typeof window === "undefined") return null;
+  try {
+    const val = window.localStorage.getItem(SESSION_HINT_KEY);
+    return val === "admin" || val === "engineer" ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSessionHintRole(nextRole) {
+  if (typeof window === "undefined") return;
+  try {
+    if (nextRole === "admin" || nextRole === "engineer") {
+      if (window.sessionStorage.getItem(SESSION_ONLY_KEY) === "1") {
+        window.localStorage.removeItem(SESSION_HINT_KEY);
+        return;
+      }
+      window.localStorage.setItem(SESSION_HINT_KEY, nextRole);
+    } else {
+      window.localStorage.removeItem(SESSION_HINT_KEY);
+      window.sessionStorage.removeItem(SESSION_ONLY_KEY);
+    }
+  } catch {
+    // Ignore storage access errors in private browsing modes
+  }
+}
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function mapAuthError(codeOrErr) {
@@ -155,6 +185,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [emailVerified, setEmailVerified] = useState(false);
   const [role, setRole] = useState(null);
+  const [sessionHintRole, setSessionHintRole] = useState(() => readSessionHintRole());
   const [adminRole, setAdminRole] = useState(null);
   const [allowedCommittees, setAllowedCommittees] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -220,6 +251,8 @@ export function AuthProvider({ children }) {
         if (!resolved.role) {
           clearProfileListener();
           clearUserOfflineCaches(firebaseUser.uid);
+          writeSessionHintRole(null);
+          setSessionHintRole(null);
           setUser(firebaseUser);
           setEmailVerified(Boolean(firebaseUser?.emailVerified));
           setRole(null);
@@ -242,15 +275,27 @@ export function AuthProvider({ children }) {
           if (phoneKey) {
             await remove(ref(db, `uniquePhones/${phoneKey}`)).catch(() => {});
           }
-          await remove(ref(db, `engineers/${uid}`)).catch(() => {});
+          let profileRemoved = false;
+          try {
+            await remove(ref(db, `engineers/${uid}`));
+            profileRemoved = true;
+          } catch {
+            profileRemoved = false;
+          }
           clearProfileListener();
           clearUserOfflineCaches(uid);
-          await deleteUser(firebaseUser).catch(async () => {
+          if (profileRemoved) {
+            await deleteUser(firebaseUser).catch(async () => {
+              await signOut(auth).catch(() => {});
+            });
+          } else {
             await signOut(auth).catch(() => {});
-          });
+          }
           setUser(null);
           setEmailVerified(false);
           setRole(null);
+          writeSessionHintRole(null);
+          setSessionHintRole(null);
           setAdminRole(null);
           setAllowedCommittees(null);
           setProfile(null);
@@ -266,6 +311,8 @@ export function AuthProvider({ children }) {
         setUser(firebaseUser);
         setEmailVerified(Boolean(firebaseUser?.emailVerified));
         setRole(resolved.role);
+        writeSessionHintRole(resolved.role);
+        setSessionHintRole(resolved.role);
         setAdminRole(resolved.adminRole);
         setAllowedCommittees(resolved.allowedCommittees);
         setProfile(resolved.profile);
@@ -320,6 +367,8 @@ export function AuthProvider({ children }) {
       if (!firebaseUser) {
         if (registeringRef.current || loggingInRef.current) return;
         clearProfileListener();
+        writeSessionHintRole(null);
+        setSessionHintRole(null);
         setUser(null);
         setEmailVerified(false);
         setRole(null);
@@ -349,6 +398,18 @@ export function AuthProvider({ children }) {
   const login = async (email, password, rememberMe = true) => {
     loggingInRef.current = true;
     try {
+      if (typeof window !== "undefined") {
+        try {
+          if (rememberMe) {
+            window.sessionStorage.removeItem(SESSION_ONLY_KEY);
+          } else {
+            window.sessionStorage.setItem(SESSION_ONLY_KEY, "1");
+            window.localStorage.removeItem(SESSION_HINT_KEY);
+          }
+        } catch {
+          // Ignore storage access errors
+        }
+      }
       await setPersistence(
         auth,
         rememberMe ? browserLocalPersistence : browserSessionPersistence
@@ -478,6 +539,8 @@ export function AuthProvider({ children }) {
       setUser(cred.user);
       setEmailVerified(Boolean(cred.user.emailVerified));
       setRole("engineer");
+      writeSessionHintRole("engineer");
+      setSessionHintRole("engineer");
       setAdminRole(null);
       setAllowedCommittees(null);
       setProfile(newEngineer);
@@ -521,6 +584,8 @@ export function AuthProvider({ children }) {
       clearUserOfflineCaches(currentUid);
     }
     clearProfileListener();
+    writeSessionHintRole(null);
+    setSessionHintRole(null);
     setAuthError("");
     setEmailVerified(false);
     setAdminRole(null);
@@ -541,6 +606,7 @@ export function AuthProvider({ children }) {
         emailVerified,
         needsEmailVerification,
         role,
+        sessionHintRole,
         adminRole,
         allowedCommittees,
         profile,

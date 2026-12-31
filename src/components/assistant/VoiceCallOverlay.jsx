@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { lockBackgroundScroll } from "../../utils/scrollLock";
 
@@ -34,9 +34,11 @@ export default function VoiceCallOverlay({
   onToggleMute,
   onClose,
 }) {
+  const cardRef = useRef(null);
+
   useEffect(() => {
     if (!open) return undefined;
-    const unlock = lockBackgroundScroll();
+    const unlock = lockBackgroundScroll(cardRef.current);
     const onKeyDown = (e) => {
       if (e.key === "Escape") onClose?.();
     };
@@ -60,22 +62,27 @@ export default function VoiceCallOverlay({
       role="dialog"
       aria-modal="true"
       aria-label="المحادثة الصوتية مع نقيبي الذكي"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/60 p-3 backdrop-blur-sm sm:p-4"
     >
-      <div className="sheet-enter relative flex w-full max-w-md flex-col items-center gap-6 overflow-hidden rounded-3xl border border-outline-variant bg-surface-container-lowest p-6 text-center font-body text-on-surface shadow-2xl sm:p-8">
+      <div
+        ref={cardRef}
+        className="sheet-enter pb-safe relative flex max-h-[92dvh] w-full max-w-md flex-col items-center gap-4 overflow-y-auto overscroll-contain rounded-3xl border border-outline-variant bg-surface-container-lowest p-5 text-center font-body text-on-surface shadow-2xl sm:gap-6 sm:p-8"
+      >
         {/* Top Bar */}
         <div className="flex w-full items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-tint text-on-primary-tint">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-tint text-on-primary-tint">
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                 record_voice_over
               </span>
             </span>
-            <div className="text-right">
-              <p className="font-headline text-title-md text-on-surface">
+            <div className="min-w-0 text-right">
+              <p className="truncate font-headline text-title-sm text-on-surface sm:text-title-md">
                 المحادثة الصوتية — نقيبي الذكي
               </p>
-              <p className="font-label text-label-sm text-on-surface-variant">{scopeLabel}</p>
+              <p className="truncate font-label text-label-sm text-on-surface-variant">
+                {scopeLabel}
+              </p>
             </div>
           </div>
 
@@ -83,7 +90,7 @@ export default function VoiceCallOverlay({
             type="button"
             onClick={onClose}
             aria-label="إنهاء المحادثة الصوتية"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               close
@@ -92,7 +99,7 @@ export default function VoiceCallOverlay({
         </div>
 
         {/* Central Interactive Voice Orb */}
-        <div className="relative my-4 flex h-48 w-48 items-center justify-center">
+        <div className="relative my-1 flex h-40 w-40 shrink-0 items-center justify-center sm:my-4 sm:h-48 sm:w-48">
           {(isListening || isSpeaking) && (
             <>
               <span
@@ -121,7 +128,7 @@ export default function VoiceCallOverlay({
                 ? "مقاطعة الرد والتحدث الآن"
                 : "ابدأ التحدث"
             }
-            className={`relative z-10 flex h-32 w-32 flex-col items-center justify-center rounded-full shadow-lg transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 disabled:cursor-wait disabled:opacity-90 ${
+            className={`relative z-10 flex h-28 w-28 flex-col items-center justify-center rounded-full shadow-lg transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 disabled:cursor-wait disabled:opacity-90 sm:h-32 sm:w-32 ${
               isSpeaking
                 ? "bg-secondary text-on-secondary"
                 : isListening
@@ -184,30 +191,30 @@ export default function VoiceCallOverlay({
         )}
 
         {/* Bottom Call Controls */}
-        <div className="flex w-full items-center justify-center gap-3 pt-1">
+        <div className="flex w-full items-center justify-center gap-2 pt-1 sm:gap-3">
           <button
             type="button"
             onClick={onToggleMute}
             aria-label={muted ? "تفعيل صوت الرد" : "كتم صوت الرد"}
-            className={`inline-flex h-12 flex-1 items-center justify-center gap-1.5 rounded-2xl border px-4 font-label text-label-md transition-colors ${
+            className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl border px-2.5 py-2 font-label text-xs transition-colors sm:min-h-12 sm:px-4 sm:text-label-md ${
               muted
                 ? "border-tertiary/40 bg-tertiary-container text-on-tertiary-container"
                 : "border-outline-variant bg-surface text-on-surface hover:border-primary hover:text-primary"
             }`}
           >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+            <span className="material-symbols-outlined text-[19px] sm:text-[20px]" aria-hidden="true">
               {muted ? "volume_off" : "volume_up"}
             </span>
-            <span>{muted ? "الصوت مكتوم" : "الصوت مفعّل"}</span>
+            <span>{muted ? "مكتوم" : "الصوت"}</span>
           </button>
 
           <button
             type="button"
             disabled={isThinking}
             onClick={onPrimaryMicAction}
-            className="inline-flex h-12 flex-1 items-center justify-center gap-1.5 rounded-2xl bg-primary px-4 font-label text-label-md font-bold text-on-primary transition-colors hover:bg-primary-container disabled:opacity-50"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl bg-primary px-2.5 py-2 font-label text-xs font-bold text-on-primary transition-colors hover:bg-primary-container disabled:opacity-50 sm:min-h-12 sm:px-4 sm:text-label-md"
           >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+            <span className="material-symbols-outlined text-[19px] sm:text-[20px]" aria-hidden="true">
               {isListening ? "send" : "mic"}
             </span>
             <span>
@@ -219,7 +226,7 @@ export default function VoiceCallOverlay({
             type="button"
             onClick={onClose}
             aria-label="إنهاء المحادثة"
-            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-error text-on-error transition-opacity hover:opacity-90"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-error text-on-error transition-opacity hover:opacity-90 sm:h-12 sm:w-12"
           >
             <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
               call_end

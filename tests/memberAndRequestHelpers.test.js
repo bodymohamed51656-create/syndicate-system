@@ -137,6 +137,19 @@ describe("AdminMembers subscription & certificate helpers", () => {
         today
       )
     ).toBe(false);
+
+    // Matches database.rules.json: subscriptionStatus === 'active' is preserved even if expiry passed
+    expect(
+      isInvalidUnverifiedEngineer(
+        {
+          syndicateId: "48120",
+          verifiedBySyndicate: false,
+          subscriptionStatus: "active",
+          subscriptionExpiry: "2025-01-01",
+        },
+        today
+      )
+    ).toBe(false);
   });
 
   it("classifies certificate display status accurately", () => {

@@ -15,11 +15,12 @@ export function isEngineerVerified(eng, today) {
 
 /**
  * Identifies existing unverified engineer accounts whose syndicateId does not
- * comply with the mandatory 7-digit format. Verified accounts are exempt.
+ * comply with the mandatory 7-digit format. Verified or active-subscription
+ * accounts are preserved (matching database.rules.json server rules exactly).
  */
 export function isInvalidUnverifiedEngineer(eng, today) {
   if (!eng || typeof eng !== "object") return false;
-  if (isEngineerVerified(eng, today)) return false;
+  if (eng.subscriptionStatus === "active" || isEngineerVerified(eng, today)) return false;
   return !isValidSyndicateId(eng.syndicateId);
 }
 

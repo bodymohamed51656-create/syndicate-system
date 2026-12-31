@@ -96,17 +96,6 @@ export default function VerifyLookup() {
             </button>
           </form>
 
-          <div className="mt-gutter-md rounded-md border border-outline-variant bg-surface-container-low p-gutter-sm text-center font-label text-label-md text-on-surface-variant">
-            مثال تجريبي متاح للفحص:{" "}
-            <Link
-              to="/verify/BEH-2026-1001"
-              dir="ltr"
-              className="font-mono font-bold text-primary underline underline-offset-4 hover:text-primary-container"
-            >
-              BEH-2026-1001
-            </Link>
-          </div>
-
           <Link
             to="/"
             className="mt-gutter-md inline-flex min-h-10 w-full items-center justify-center gap-gutter-xs rounded-md border border-outline-variant bg-surface-container-lowest px-gutter-md font-label text-label-md text-on-surface transition-colors duration-state-change hover:bg-surface-container-low"

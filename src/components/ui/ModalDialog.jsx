@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { lockBackgroundScroll } from "../../utils/scrollLock";
 
 const SIZE_CLASSES = {
   sm: "max-w-sm",
@@ -17,6 +18,8 @@ export default function ModalDialog({
   footer = null,
   children,
 }) {
+  const scrollBodyRef = useRef(null);
+
   useEffect(() => {
     if (!open || !onClose) return undefined;
     const handleKeyDown = (e) => {
@@ -28,11 +31,7 @@ export default function ModalDialog({
 
   useEffect(() => {
     if (!open || typeof document === "undefined") return undefined;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
+    return lockBackgroundScroll(scrollBodyRef.current);
   }, [open]);
 
   if (!open) return null;
@@ -85,7 +84,10 @@ export default function ModalDialog({
           </div>
         )}
 
-        <div className={`flex-1 overflow-y-auto overscroll-contain p-4 sm:p-gutter-lg ${footer ? "" : "pb-safe"}`}>
+        <div
+          ref={scrollBodyRef}
+          className={`flex-1 overflow-y-auto overscroll-contain p-4 sm:p-gutter-lg ${footer ? "" : "pb-safe"}`}
+        >
           {children}
         </div>
 

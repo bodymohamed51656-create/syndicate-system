@@ -267,14 +267,14 @@ export default function Login() {
     <div className="flex min-h-screen flex-col bg-surface font-body text-on-surface antialiased">
       {/* Minimal Auth Header */}
       <header className="sticky top-0 z-30 w-full border-b border-outline-variant bg-surface-container-lowest/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3.5 py-2.5 sm:gap-3 sm:px-6 sm:py-4 lg:px-8">
           <Link
             to="/"
-            className="flex min-w-0 items-center gap-2.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-3"
+            className="flex min-h-[40px] min-w-0 items-center gap-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-3"
           >
             <BrandLogo className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
             <div className="flex min-w-0 flex-col">
-              <span className="truncate font-title text-title-md leading-tight text-on-surface sm:text-title-lg">
+              <span className="truncate font-headline text-[14px] font-bold leading-tight text-on-surface sm:text-title-lg">
                 نقابة المهندسين بالبحيرة
               </span>
               <span className="hidden truncate text-label-md text-secondary sm:block">
@@ -285,7 +285,7 @@ export default function Login() {
 
           <Link
             to="/"
-            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-label-lg text-primary transition-colors duration-state-change ease-state-change hover:bg-primary-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:px-4"
+            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1 rounded-lg px-2.5 py-2 text-label-md font-semibold text-primary transition-colors duration-state-change ease-state-change hover:bg-primary-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-1.5 sm:px-4 sm:text-label-lg"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               arrow_forward
@@ -333,7 +333,7 @@ export default function Login() {
                   tabIndex={isLogin ? 0 : -1}
                   onClick={() => switchTab("login")}
                   onKeyDown={handleTabKeyDown}
-                  className={`rounded px-3 py-2 text-label-lg transition-colors duration-state-change ${
+                  className={`min-h-[42px] rounded px-3 py-2 text-label-lg transition-colors duration-state-change ${
                     isLogin
                       ? "bg-surface-container-lowest text-primary shadow-sm"
                       : "text-on-surface-variant hover:text-on-surface"
@@ -350,7 +350,7 @@ export default function Login() {
                   tabIndex={!isLogin ? 0 : -1}
                   onClick={() => switchTab("register")}
                   onKeyDown={handleTabKeyDown}
-                  className={`rounded px-3 py-2 text-label-lg transition-colors duration-state-change ${
+                  className={`min-h-[42px] rounded px-3 py-2 text-label-lg transition-colors duration-state-change ${
                     !isLogin
                       ? "bg-surface-container-lowest text-primary shadow-sm"
                       : "text-on-surface-variant hover:text-on-surface"
@@ -436,7 +436,7 @@ export default function Login() {
                         type="button"
                         disabled={resetting}
                         onClick={handleForgotPassword}
-                        className="text-label-md text-primary hover:underline disabled:opacity-60"
+                        className="inline-flex min-h-[36px] items-center rounded px-1 text-label-md text-primary hover:underline disabled:opacity-60"
                       >
                         {resetting ? "جارٍ الإرسال..." : "نسيت كلمة المرور؟"}
                       </button>
@@ -450,13 +450,13 @@ export default function Login() {
                         value={loginPassword}
                         onChange={(e) => setLoginPassword(e.target.value)}
                         placeholder="أدخل كلمة المرور"
-                        className={`${INPUT_CLASS} pl-11`}
+                        className={`${INPUT_CLASS} pl-12`}
                       />
                       <button
                         type="button"
                         aria-label="إظهار أو إخفاء كلمة المرور"
                         onClick={() => setShowLoginPassword((v) => !v)}
-                        className="absolute left-2 rounded p-1 text-on-surface-variant transition-colors hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        className="absolute left-1 inline-flex h-10 w-10 items-center justify-center rounded-md text-on-surface-variant transition-colors hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       >
                         <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                           {showLoginPassword ? "visibility_off" : "visibility"}
@@ -465,7 +465,7 @@ export default function Login() {
                     </div>
                   </div>
 
-                  <label className="inline-flex w-fit cursor-pointer items-center gap-2">
+                  <label className="inline-flex min-h-[40px] w-fit cursor-pointer items-center gap-2 py-1">
                     <input
                       type="checkbox"
                       checked={rememberMe}
@@ -691,13 +691,13 @@ export default function Login() {
                             value={regForm.password}
                             onChange={updateRegField("password")}
                             placeholder="8 أحرف على الأقل"
-                            className={`${INPUT_CLASS} pl-11`}
+                            className={`${INPUT_CLASS} pl-12`}
                           />
                           <button
                             type="button"
                             aria-label="إظهار أو إخفاء كلمة المرور"
                             onClick={() => setShowRegPassword((v) => !v)}
-                            className="absolute left-2 rounded p-1 text-on-surface-variant transition-colors hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            className="absolute left-1 inline-flex h-10 w-10 items-center justify-center rounded-md text-on-surface-variant transition-colors hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                           >
                             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                               {showRegPassword ? "visibility_off" : "visibility"}
@@ -729,7 +729,7 @@ export default function Login() {
           <div className="flex items-center justify-center">
             <Link
               to="/verify"
-              className="inline-flex items-center gap-1.5 text-label-md text-on-surface-variant transition-colors hover:text-primary"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-2 text-label-md text-on-surface-variant transition-colors hover:text-primary"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 qr_code_2

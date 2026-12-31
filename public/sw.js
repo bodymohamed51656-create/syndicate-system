@@ -1,4 +1,4 @@
-const APP_CACHE = "ss360-app-v7";
+const APP_CACHE = "ss360-app-v8";
 const ASSET_CACHE = "ss360-assets-v4";
 const FONT_CACHE = "ss360-fonts-v1";
 const ALL_CACHES = new Set([APP_CACHE, ASSET_CACHE, FONT_CACHE]);
@@ -50,6 +50,7 @@ function isFontRequest(url) {
 function isDevOrDynamicPath(pathname) {
   return (
     pathname.startsWith("/api/") ||
+    pathname.startsWith("/149e9513-01fa-4fb0-aad4-566afd725d1b/") ||
     pathname.startsWith("/@vite/") ||
     pathname.startsWith("/@react-refresh") ||
     pathname.startsWith("/@fs/") ||

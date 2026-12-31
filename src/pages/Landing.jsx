@@ -21,9 +21,17 @@ import { todayCairoIso } from "../utils/date";
 import { lockBackgroundScroll } from "../utils/scrollLock";
 
 export default function Landing() {
-  const { user, role, needsEmailVerification } = useAuth();
+  const {
+    user,
+    role,
+    loading: authLoading,
+    sessionHintRole,
+    needsEmailVerification,
+  } = useAuth();
   const { hash } = useLocation();
   const canLoadLiveData = Boolean(user && role && !needsEmailVerification);
+  const hasSignedInUi = Boolean(user || (authLoading && sessionHintRole));
+  const effectiveRole = role || (authLoading ? sessionHintRole : null);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("#top");
@@ -39,7 +47,7 @@ export default function Landing() {
   const [liveCommittees, setLiveCommittees] = useState([]);
   const [liveLibrary, setLiveLibrary] = useState([]);
 
-  const dashboardPath = role === "admin" ? "/admin" : "/engineer";
+  const dashboardPath = effectiveRole === "admin" ? "/admin" : "/engineer";
 
   const navLinks = useMemo(() => {
     const base = [
@@ -374,7 +382,7 @@ export default function Landing() {
           <a
             href="#top"
             onClick={(e) => handleSectionNavClick(e, "#top")}
-            className="flex min-w-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-3"
+            className="flex min-h-[40px] min-w-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-3"
           >
             <BrandLogo className="h-9 w-9 shrink-0 sm:h-11 sm:w-11" />
             <div className="flex min-w-0 flex-col">
@@ -421,7 +429,7 @@ export default function Landing() {
           {/* Auth & PWA Actions */}
           <div className="flex shrink-0 items-center gap-2.5">
             <InstallAppButton variant="landing-header" />
-            {user ? (
+            {hasSignedInUi ? (
               <Link
                 to={dashboardPath}
                 className="inline-flex min-h-[42px] items-center justify-center rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
@@ -459,11 +467,11 @@ export default function Landing() {
           </div>
         </div>
 
-        {/* Mobile Drawer Menu */}
+        {/* Mobile Drawer Menu (overlays page without pushing main content down) */}
         {mobileMenuOpen && (
           <div
             ref={mobileMenuRef}
-            className="sheet-enter max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain border-t border-border-subtle bg-white px-4 py-3 shadow-lg lg:hidden"
+            className="sheet-enter absolute inset-x-0 top-full z-30 max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain border-t border-border-subtle bg-white px-4 py-3 shadow-lg lg:hidden"
           >
             <nav className="flex flex-col gap-1" aria-label="قائمة الجوال">
               {navLinks.map((link) => {
@@ -497,7 +505,7 @@ export default function Landing() {
               <div className="mt-2 border-t border-primary-tint pt-2">
                 <InstallAppButton variant="sidebar" />
               </div>
-              {!user && (
+              {!hasSignedInUi && (
                 <Link
                   to="/login?mode=register"
                   onClick={() => setMobileMenuOpen(false)}
@@ -522,8 +530,8 @@ export default function Landing() {
       <main id="top" className="flex-1">
         {/* Section 1: Hero */}
         <LandingHero
-          user={user}
-          role={role}
+          user={hasSignedInUi}
+          role={effectiveRole}
           dashboardPath={dashboardPath}
           searchQuery={searchQuery}
           onSearchQueryChange={setSearchQuery}
@@ -588,10 +596,10 @@ export default function Landing() {
 
                   <div className="border-t border-primary-tint pt-4">
                     <Link
-                      to={user ? memberPath : "/login"}
+                      to={hasSignedInUi ? memberPath : "/login"}
                       className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:text-primary-container"
                     >
-                      <span>{user ? "الدخول للقسم الآن" : "سجّل الدخول للاستفادة من الخدمة"}</span>
+                      <span>{hasSignedInUi ? "الدخول للقسم الآن" : "سجّل الدخول للاستفادة من الخدمة"}</span>
                       <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                         arrow_back
                       </span>
@@ -696,19 +704,19 @@ export default function Landing() {
             <div className="flex flex-col justify-between gap-6 rounded-2xl border border-border-subtle bg-white p-5 sm:p-9 lg:col-span-7">
               <div className="flex flex-col gap-3">
                 <h2 className="font-headline text-2xl font-extrabold text-on-surface sm:text-[28px]">
-                  {user
+                  {hasSignedInUi
                     ? "مساحتك الرقمية جاهزة للاستخدام"
                     : "سجّل دخولك للوصول الكامل لخدمات البوابة"}
                 </h2>
                 <p className="max-w-[58ch] text-[15.5px] leading-[1.9] text-ink-secondary">
-                  {user
+                  {hasSignedInUi
                     ? "يمكنك الانتقال مباشرة إلى لوحة التحكم لمتابعة طلباتك، تصفح العروض والمكتبة، أو إرسال شكوى ومقترح رسمي للإدارة."
                     : "بمجرد تسجيل الدخول بحساب المهندس يمكنك التقديم على الخدمات الإلكترونية، تصفح الأخبار والخصومات الطبية وفرص العمل، والوصول للمكتبة الهندسية ومنصة أبناء المهندسين."}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 gap-2.5 pt-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
-                {user ? (
+                {hasSignedInUi ? (
                   <>
                     <Link
                       to={dashboardPath}
@@ -719,7 +727,7 @@ export default function Landing() {
                         arrow_back
                       </span>
                     </Link>
-                    {role !== "admin" && (
+                    {effectiveRole !== "admin" && (
                       <Link
                         to="/engineer/complaints"
                         className="inline-flex min-h-[46px] w-full items-center justify-center rounded-xl border border-outline-variant bg-white px-5 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary-tint sm:w-auto"
@@ -801,10 +809,10 @@ export default function Landing() {
               التحقق من شهادة
             </Link>
             <Link
-              to={user ? dashboardPath : "/login"}
+              to={hasSignedInUi ? dashboardPath : "/login"}
               className="text-inverse-on-surface hover:text-inverse-primary"
             >
-              {user ? "لوحة التحكم" : "تسجيل الدخول"}
+              {hasSignedInUi ? "لوحة التحكم" : "تسجيل الدخول"}
             </Link>
           </div>
         </div>
