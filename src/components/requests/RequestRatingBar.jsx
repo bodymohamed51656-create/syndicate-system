@@ -107,7 +107,6 @@ export default function RequestRatingBar({ request, existingRating, onSubmit }) 
             maxLength={300}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="ملاحظة مختصرة لتحسين الخدمة (اختياري)..."
             aria-label="ملاحظة اختيارية حول الخدمة"
             className="flex-1 rounded-lg border border-border-subtle bg-white px-3 py-2 text-xs text-on-surface outline-none focus:border-primary"
           />

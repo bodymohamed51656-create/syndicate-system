@@ -60,7 +60,6 @@ export default function StaffAddPanel({ busy, onSubmitCreate }) {
               autoComplete="off"
               value={form.fullName}
               onChange={(e) => setForm((f) => ({ ...f, fullName: e.target.value }))}
-              placeholder="مثال: أ/ أحمد محمد"
               className={INPUT_CLS}
             />
           </div>
@@ -77,7 +76,6 @@ export default function StaffAddPanel({ busy, onSubmitCreate }) {
               autoComplete="off"
               value={form.email}
               onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-              placeholder="staff@example.com"
               className={INPUT_CLS}
             />
           </div>
@@ -95,7 +93,6 @@ export default function StaffAddPanel({ busy, onSubmitCreate }) {
               autoComplete="new-password"
               value={form.password}
               onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-              placeholder="8 أحرف فأكثر"
               className={INPUT_CLS}
             />
           </div>

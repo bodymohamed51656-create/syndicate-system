@@ -79,7 +79,6 @@ export default function VerifyLookup() {
                     setCode(e.target.value);
                     if (error) setError("");
                   }}
-                  placeholder="BEH-2026-1001"
                   className="w-full rounded-md border border-outline-variant bg-surface px-3.5 py-2.5 pr-10 text-left font-mono text-body-md font-semibold text-on-surface outline-none transition-colors duration-state-change focus:border-primary focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20"
                 />
               </div>

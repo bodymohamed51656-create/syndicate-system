@@ -19,61 +19,75 @@ export default function CommitteesTab({
         <h2 className="font-headline text-title-lg">
           {editingCommitteeId ? "تعديل اللجنة" : "إضافة لجنة جديدة"}
         </h2>
-        <input
-          type="text"
-          required
-          placeholder="اسم اللجنة"
-          value={committeeForm.name}
-          onChange={(e) => setCommitteeForm((f) => ({ ...f, name: e.target.value }))}
-          className={inputCls}
-        />
-        <textarea
-          rows={2}
-          required
-          placeholder="وصف مختصر لاختصاص اللجنة"
-          value={committeeForm.description}
-          onChange={(e) => setCommitteeForm((f) => ({ ...f, description: e.target.value }))}
-          className={inputCls}
-        />
-        <textarea
-          rows={3}
-          placeholder="المهام والمسؤوليات (سطر لكل مهمة)"
-          value={committeeForm.responsibilities}
-          onChange={(e) => setCommitteeForm((f) => ({ ...f, responsibilities: e.target.value }))}
-          className={inputCls}
-        />
+        <label className="flex flex-col gap-1 font-label text-label-md">
+          <span>اسم اللجنة *</span>
+          <input
+            type="text"
+            required
+            value={committeeForm.name}
+            onChange={(e) => setCommitteeForm((f) => ({ ...f, name: e.target.value }))}
+            className={inputCls}
+          />
+        </label>
+        <label className="flex flex-col gap-1 font-label text-label-md">
+          <span>وصف اختصاص اللجنة *</span>
+          <textarea
+            rows={2}
+            required
+            value={committeeForm.description}
+            onChange={(e) => setCommitteeForm((f) => ({ ...f, description: e.target.value }))}
+            className={inputCls}
+          />
+        </label>
+        <label className="flex flex-col gap-1 font-label text-label-md">
+          <span>المهام والمسؤوليات (سطر لكل مهمة)</span>
+          <textarea
+            rows={3}
+            value={committeeForm.responsibilities}
+            onChange={(e) => setCommitteeForm((f) => ({ ...f, responsibilities: e.target.value }))}
+            className={inputCls}
+          />
+        </label>
         <div className="grid grid-cols-2 gap-gutter-sm">
-          <input
-            type="text"
-            placeholder="مسمى المقرر/الرئيس"
-            value={committeeForm.chairTitle}
-            onChange={(e) => setCommitteeForm((f) => ({ ...f, chairTitle: e.target.value }))}
-            className={inputCls}
-          />
-          <input
-            type="text"
-            placeholder="أيقونة Material (مثل groups)"
-            dir="ltr"
-            value={committeeForm.icon}
-            onChange={(e) => setCommitteeForm((f) => ({ ...f, icon: e.target.value }))}
-            className={inputCls}
-          />
+          <label className="flex flex-col gap-1 font-label text-label-md">
+            <span>مسمى المقرر / الرئيس</span>
+            <input
+              type="text"
+              value={committeeForm.chairTitle}
+              onChange={(e) => setCommitteeForm((f) => ({ ...f, chairTitle: e.target.value }))}
+              className={inputCls}
+            />
+          </label>
+          <label className="flex flex-col gap-1 font-label text-label-md">
+            <span>اسم الأيقونة</span>
+            <input
+              type="text"
+              dir="ltr"
+              value={committeeForm.icon}
+              onChange={(e) => setCommitteeForm((f) => ({ ...f, icon: e.target.value }))}
+              className={inputCls}
+            />
+          </label>
         </div>
-        <input
-          type="text"
-          placeholder="مواعيد الاجتماعات"
-          value={committeeForm.meetingSchedule}
-          onChange={(e) => setCommitteeForm((f) => ({ ...f, meetingSchedule: e.target.value }))}
-          className={inputCls}
-        />
-        <input
-          type="email"
-          dir="ltr"
-          placeholder="email@behira-syndicate.example"
-          value={committeeForm.contactEmail}
-          onChange={(e) => setCommitteeForm((f) => ({ ...f, contactEmail: e.target.value }))}
-          className={inputCls}
-        />
+        <label className="flex flex-col gap-1 font-label text-label-md">
+          <span>مواعيد الاجتماعات</span>
+          <input
+            type="text"
+            value={committeeForm.meetingSchedule}
+            onChange={(e) => setCommitteeForm((f) => ({ ...f, meetingSchedule: e.target.value }))}
+            className={inputCls}
+          />
+        </label>
+        <label className="flex flex-col gap-1 font-label text-label-md">
+          <span>البريد الإلكتروني للجنة</span>
+          <input
+            type="email"
+            dir="ltr"
+            value={committeeForm.contactEmail}
+            onChange={(e) => setCommitteeForm((f) => ({ ...f, contactEmail: e.target.value }))}
+            className={inputCls}
+          />
+        </label>
         <div className="flex gap-gutter-xs">
           <button
             type="submit"

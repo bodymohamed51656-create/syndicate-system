@@ -381,7 +381,6 @@ export default function AdminNews() {
                   required
                   value={form.title}
                   onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-                  placeholder="مثال: فتح باب الاشتراك في رحلة..."
                   className={INPUT_CLS}
                 />
               </div>
@@ -465,7 +464,6 @@ export default function AdminNews() {
                   required
                   value={form.summary}
                   onChange={(e) => setForm((f) => ({ ...f, summary: e.target.value }))}
-                  placeholder="سطر أو سطرين يوضحان أهم تفاصيل الإعلان..."
                   className={`${INPUT_CLS} resize-none`}
                 />
               </div>
@@ -479,7 +477,6 @@ export default function AdminNews() {
                   rows={4}
                   value={form.content}
                   onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))}
-                  placeholder="المواعيد، مكان الانعقاد، خطوات الاشتراك..."
                   className={`${INPUT_CLS} resize-none`}
                 />
               </div>
@@ -528,7 +525,6 @@ export default function AdminNews() {
                         min="0"
                         value={form.capacity}
                         onChange={(e) => setForm((f) => ({ ...f, capacity: e.target.value }))}
-                        placeholder="مثال: 50 (أو فارغ لمفتوح)"
                         className={`${INPUT_CLS} tabular-nums`}
                       />
                     </div>
@@ -544,7 +540,6 @@ export default function AdminNews() {
                         type="text"
                         value={form.eventLocation}
                         onChange={(e) => setForm((f) => ({ ...f, eventLocation: e.target.value }))}
-                        placeholder="مثال: قاعة المؤتمرات — مقر النقابة بدمنهور"
                         className={INPUT_CLS}
                       />
                     </div>

@@ -266,7 +266,6 @@ export default function AdminBackupRestoreSection({
                 type="text"
                 value={restoreConfirmText}
                 onChange={(e) => onChangeRestoreConfirmText(e.target.value)}
-                placeholder="استعادة"
                 className="w-full rounded-md border border-outline-variant bg-surface px-3.5 py-2.5 font-body text-body-md outline-none focus:border-primary"
               />
             </div>

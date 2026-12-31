@@ -378,7 +378,6 @@ export default function AdminStaff() {
                 type="search"
                 value={queryText}
                 onChange={(e) => setQueryText(e.target.value)}
-                placeholder="ابحث بالاسم أو البريد..."
                 className="min-h-[36px] w-full rounded-lg border border-border-subtle bg-surface-container-lowest pl-3 pr-9 font-body text-xs text-on-surface outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary-tint"
               />
             </div>
@@ -524,7 +523,6 @@ export default function AdminStaff() {
                   type="text"
                   value={confirmWord}
                   onChange={(e) => setConfirmWord(e.target.value)}
-                  placeholder="تأكيد"
                   className="w-full rounded-md border border-outline-variant bg-surface px-3.5 py-2.5 font-body text-body-md outline-none focus:border-primary"
                 />
               </div>

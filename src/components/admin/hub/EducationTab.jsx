@@ -22,66 +22,81 @@ export default function EducationTab({
         <h2 className="font-headline text-title-lg">
           {editingEduId ? "تعديل مادة تعليمية" : "إضافة مسودة مادة تعليمية"}
         </h2>
-        <input
-          type="text"
-          required
-          placeholder="عنوان الدرس / المراجعة"
-          value={eduForm.title}
-          onChange={(e) => setEduForm((f) => ({ ...f, title: e.target.value }))}
-          className={inputCls}
-        />
-        <select
-          value={eduForm.stage}
-          onChange={(e) => setEduForm((f) => ({ ...f, stage: e.target.value }))}
-          className={inputCls}
-        >
-          {EDU_STAGES.map((st) => (
-            <option key={st} value={st}>
-              {st}
-            </option>
-          ))}
-        </select>
+        <label className="flex flex-col gap-1 font-label text-label-md">
+          <span>عنوان الدرس / المراجعة *</span>
+          <input
+            type="text"
+            required
+            value={eduForm.title}
+            onChange={(e) => setEduForm((f) => ({ ...f, title: e.target.value }))}
+            className={inputCls}
+          />
+        </label>
+        <label className="flex flex-col gap-1 font-label text-label-md">
+          <span>المرحلة الدراسية</span>
+          <select
+            value={eduForm.stage}
+            onChange={(e) => setEduForm((f) => ({ ...f, stage: e.target.value }))}
+            className={inputCls}
+          >
+            {EDU_STAGES.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="grid grid-cols-2 gap-gutter-sm">
-          <input
-            type="text"
-            required
-            placeholder="الصف (مثال: الصف الثالث الإعدادي)"
-            value={eduForm.grade}
-            onChange={(e) => setEduForm((f) => ({ ...f, grade: e.target.value }))}
-            className={inputCls}
-          />
-          <input
-            type="text"
-            required
-            placeholder="المادة (مثال: العلوم)"
-            value={eduForm.subject}
-            onChange={(e) => setEduForm((f) => ({ ...f, subject: e.target.value }))}
-            className={inputCls}
-          />
+          <label className="flex flex-col gap-1 font-label text-label-md">
+            <span>الصف الدراسي *</span>
+            <input
+              type="text"
+              required
+              value={eduForm.grade}
+              onChange={(e) => setEduForm((f) => ({ ...f, grade: e.target.value }))}
+              className={inputCls}
+            />
+          </label>
+          <label className="flex flex-col gap-1 font-label text-label-md">
+            <span>المادة *</span>
+            <input
+              type="text"
+              required
+              value={eduForm.subject}
+              onChange={(e) => setEduForm((f) => ({ ...f, subject: e.target.value }))}
+              className={inputCls}
+            />
+          </label>
         </div>
-        <input
-          type="text"
-          placeholder="نوع المحتوى (مراجعة / ملخص / بنك أسئلة)"
-          value={eduForm.resourceType}
-          onChange={(e) => setEduForm((f) => ({ ...f, resourceType: e.target.value }))}
-          className={inputCls}
-        />
-        <textarea
-          rows={2}
-          required
-          placeholder="ملخص قصير"
-          value={eduForm.summary}
-          onChange={(e) => setEduForm((f) => ({ ...f, summary: e.target.value }))}
-          className={inputCls}
-        />
-        <textarea
-          rows={4}
-          required
-          placeholder="محتوى الدرس المرجعي (يعتمد عليه المساعد الذكي)"
-          value={eduForm.lessonContent}
-          onChange={(e) => setEduForm((f) => ({ ...f, lessonContent: e.target.value }))}
-          className={inputCls}
-        />
+        <label className="flex flex-col gap-1 font-label text-label-md">
+          <span>نوع المحتوى</span>
+          <input
+            type="text"
+            value={eduForm.resourceType}
+            onChange={(e) => setEduForm((f) => ({ ...f, resourceType: e.target.value }))}
+            className={inputCls}
+          />
+        </label>
+        <label className="flex flex-col gap-1 font-label text-label-md">
+          <span>ملخص قصير *</span>
+          <textarea
+            rows={2}
+            required
+            value={eduForm.summary}
+            onChange={(e) => setEduForm((f) => ({ ...f, summary: e.target.value }))}
+            className={inputCls}
+          />
+        </label>
+        <label className="flex flex-col gap-1 font-label text-label-md">
+          <span>محتوى الدرس المرجعي *</span>
+          <textarea
+            rows={4}
+            required
+            value={eduForm.lessonContent}
+            onChange={(e) => setEduForm((f) => ({ ...f, lessonContent: e.target.value }))}
+            className={inputCls}
+          />
+        </label>
         <div className="flex gap-gutter-xs">
           <button
             type="submit"

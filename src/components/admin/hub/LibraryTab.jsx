@@ -22,76 +22,94 @@ export default function LibraryTab({
         <h2 className="font-headline text-title-lg">
           {editingLibraryId ? "تعديل مرجع" : "إضافة مسودة مرجع هندسي"}
         </h2>
-        <input
-          type="text"
-          required
-          placeholder="عنوان الكتاب / الكود / الدليل"
-          value={libraryForm.title}
-          onChange={(e) => setLibraryForm((f) => ({ ...f, title: e.target.value }))}
-          className={inputCls}
-        />
-        <div className="grid grid-cols-2 gap-gutter-sm">
+        <label className="flex flex-col gap-1 font-label text-label-md">
+          <span>عنوان الكتاب / الكود / الدليل *</span>
           <input
             type="text"
-            dir="ltr"
-            placeholder="ECP 203"
-            value={libraryForm.codeNumber}
-            onChange={(e) => setLibraryForm((f) => ({ ...f, codeNumber: e.target.value }))}
+            required
+            value={libraryForm.title}
+            onChange={(e) => setLibraryForm((f) => ({ ...f, title: e.target.value }))}
             className={inputCls}
           />
+        </label>
+        <div className="grid grid-cols-2 gap-gutter-sm">
+          <label className="flex flex-col gap-1 font-label text-label-md">
+            <span>رقم الكود</span>
+            <input
+              type="text"
+              dir="ltr"
+              value={libraryForm.codeNumber}
+              onChange={(e) => setLibraryForm((f) => ({ ...f, codeNumber: e.target.value }))}
+              className={inputCls}
+            />
+          </label>
+          <label className="flex flex-col gap-1 font-label text-label-md">
+            <span>نوع المرجع</span>
+            <select
+              value={libraryForm.type}
+              onChange={(e) => setLibraryForm((f) => ({ ...f, type: e.target.value }))}
+              className={inputCls}
+            >
+              {LIBRARY_TYPES.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <label className="flex flex-col gap-1 font-label text-label-md">
+          <span>الشعبة الهندسية</span>
+          <input
+            type="text"
+            value={libraryForm.division}
+            onChange={(e) => setLibraryForm((f) => ({ ...f, division: e.target.value }))}
+            className={inputCls}
+          />
+        </label>
+        <label className="flex flex-col gap-1 font-label text-label-md">
+          <span>ملخص المرجع *</span>
+          <textarea
+            rows={2}
+            required
+            value={libraryForm.summary}
+            onChange={(e) => setLibraryForm((f) => ({ ...f, summary: e.target.value }))}
+            className={inputCls}
+          />
+        </label>
+        <label className="flex flex-col gap-1 font-label text-label-md">
+          <span>حالة الترخيص</span>
           <select
-            value={libraryForm.type}
-            onChange={(e) => setLibraryForm((f) => ({ ...f, type: e.target.value }))}
+            value={libraryForm.licenseType}
+            onChange={(e) => setLibraryForm((f) => ({ ...f, licenseType: e.target.value }))}
             className={inputCls}
           >
-            {LIBRARY_TYPES.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
+            {Object.entries(LICENSE_META).map(([key, meta]) => (
+              <option key={key} value={key}>
+                {meta.label}
               </option>
             ))}
           </select>
-        </div>
-        <input
-          type="text"
-          placeholder="الشعبة الهندسية"
-          value={libraryForm.division}
-          onChange={(e) => setLibraryForm((f) => ({ ...f, division: e.target.value }))}
-          className={inputCls}
-        />
-        <textarea
-          rows={2}
-          required
-          placeholder="ملخص المرجع"
-          value={libraryForm.summary}
-          onChange={(e) => setLibraryForm((f) => ({ ...f, summary: e.target.value }))}
-          className={inputCls}
-        />
-        <select
-          value={libraryForm.licenseType}
-          onChange={(e) => setLibraryForm((f) => ({ ...f, licenseType: e.target.value }))}
-          className={inputCls}
-        >
-          {Object.entries(LICENSE_META).map(([key, meta]) => (
-            <option key={key} value={key}>
-              {meta.label}
-            </option>
-          ))}
-        </select>
-        <textarea
-          rows={2}
-          placeholder="إقرار حقوق النشر والترخيص"
-          value={libraryForm.copyrightNotice}
-          onChange={(e) => setLibraryForm((f) => ({ ...f, copyrightNotice: e.target.value }))}
-          className={inputCls}
-        />
-        <input
-          type="url"
-          dir="ltr"
-          placeholder="https://... (رابط قانوني للتنزيل إن وُجد)"
-          value={libraryForm.fileUrl}
-          onChange={(e) => setLibraryForm((f) => ({ ...f, fileUrl: e.target.value }))}
-          className={inputCls}
-        />
+        </label>
+        <label className="flex flex-col gap-1 font-label text-label-md">
+          <span>إقرار حقوق النشر والترخيص</span>
+          <textarea
+            rows={2}
+            value={libraryForm.copyrightNotice}
+            onChange={(e) => setLibraryForm((f) => ({ ...f, copyrightNotice: e.target.value }))}
+            className={inputCls}
+          />
+        </label>
+        <label className="flex flex-col gap-1 font-label text-label-md">
+          <span>رابط التنزيل القانوني (إن وُجد)</span>
+          <input
+            type="url"
+            dir="ltr"
+            value={libraryForm.fileUrl}
+            onChange={(e) => setLibraryForm((f) => ({ ...f, fileUrl: e.target.value }))}
+            className={inputCls}
+          />
+        </label>
         <label className="flex cursor-pointer items-center gap-2 font-label text-label-md">
           <input
             type="checkbox"

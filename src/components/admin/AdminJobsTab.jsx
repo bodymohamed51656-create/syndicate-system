@@ -60,7 +60,6 @@ export default function AdminJobsTab({
                 required
                 value={jobForm.title}
                 onChange={(e) => setJobForm((f) => ({ ...f, title: e.target.value }))}
-                placeholder="مهندس موقع مدني / تدريب صيفي شبكات"
                 className={inputCls}
               />
             </div>
@@ -102,7 +101,6 @@ export default function AdminJobsTab({
                   required
                   value={jobForm.organization}
                   onChange={(e) => setJobForm((f) => ({ ...f, organization: e.target.value }))}
-                  placeholder="شركة المقاولات..."
                   className={inputCls}
                 />
               </div>
@@ -115,7 +113,6 @@ export default function AdminJobsTab({
                   required
                   value={jobForm.specialization}
                   onChange={(e) => setJobForm((f) => ({ ...f, specialization: e.target.value }))}
-                  placeholder="هندسة مدنية"
                   className={inputCls}
                 />
               </div>
@@ -129,7 +126,6 @@ export default function AdminJobsTab({
                 type="text"
                 value={jobForm.location}
                 onChange={(e) => setJobForm((f) => ({ ...f, location: e.target.value }))}
-                placeholder="دمنهور / هجين / عن بُعد"
                 className={inputCls}
               />
             </div>
@@ -142,7 +138,6 @@ export default function AdminJobsTab({
                 rows={3}
                 value={jobForm.requirements}
                 onChange={(e) => setJobForm((f) => ({ ...f, requirements: e.target.value }))}
-                placeholder="سنوات الخبرة، البرامج المطلوبة، إلخ..."
                 className={`${inputCls} resize-none`}
               />
             </div>
@@ -156,7 +151,6 @@ export default function AdminJobsTab({
                 required
                 value={jobForm.applyMethod}
                 onChange={(e) => setJobForm((f) => ({ ...f, applyMethod: e.target.value }))}
-                placeholder="hr@company.com أو https://..."
                 className={inputCls}
               />
             </div>

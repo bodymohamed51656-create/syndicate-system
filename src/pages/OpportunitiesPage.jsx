@@ -79,7 +79,6 @@ export default function OpportunitiesPage() {
               type="text"
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
-              placeholder="ابحث بالمسمى الوظيفي، جهة العمل، أو المهارات..."
               className="w-full rounded-xl border border-border-subtle bg-surface py-2.5 pl-3.5 pr-10 text-sm text-on-surface outline-none transition-colors focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary-tint"
             />
           </div>

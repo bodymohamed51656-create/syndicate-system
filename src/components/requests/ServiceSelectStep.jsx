@@ -64,7 +64,6 @@ export default function ServiceSelectStep({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="ابحث باسم الخدمة..."
                 aria-label="ابحث باسم الخدمة"
                 className="w-full rounded-lg border border-outline-variant bg-surface-container-low py-2 pl-8 pr-9 font-body text-body-md text-on-surface outline-none transition-colors focus:border-primary focus:bg-surface-container-lowest"
               />

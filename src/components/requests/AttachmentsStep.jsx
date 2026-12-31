@@ -406,7 +406,6 @@ export default function AttachmentsStep({
             dir="ltr"
             value={contactPhone}
             onChange={(e) => onContactPhoneChange(e.target.value)}
-            placeholder="01001234567"
             className="tabular-nums w-full rounded border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm text-left font-body text-body-md text-on-surface focus:border-primary focus:bg-surface-container-lowest focus:outline-none focus:ring-0"
           />
         </div>
@@ -438,7 +437,6 @@ export default function AttachmentsStep({
           rows={3}
           value={notes}
           onChange={(e) => onNotesChange(e.target.value)}
-          placeholder="اكتب أي تفاصيل توضيحية تساعد على سرعة مراجعة الطلب..."
           className="w-full resize-none rounded border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-sm font-body text-body-md text-on-surface focus:border-primary focus:bg-surface-container-lowest focus:outline-none focus:ring-0"
         />
       </div>

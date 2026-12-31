@@ -284,7 +284,6 @@ export default function AdminRequests() {
               type="text"
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
-              placeholder="ابحث باسم المهندس، رقم القيد، الخدمة، أو كود الطلب..."
               className="w-full rounded-md border border-outline-variant bg-surface py-2 pl-3 pr-10 font-body text-body-md text-on-surface outline-none transition-colors duration-state-change focus:border-primary focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20"
             />
           </div>
@@ -609,7 +608,6 @@ export default function AdminRequests() {
                         rows={3}
                         value={adminNote}
                         onChange={(e) => setAdminNote(e.target.value)}
-                        placeholder="مثال: يرجى إرفاق صورة واضحة للبطاقة السارية، أو التوجه للخزينة لسداد الرسوم..."
                         className="w-full resize-none rounded-md border border-outline-variant bg-surface px-3.5 py-2.5 font-body text-body-md text-on-surface outline-none transition-colors duration-state-change focus:border-primary focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20"
                       />
                     </div>

@@ -516,7 +516,6 @@ export default function AdminMembers() {
                 rows={2}
                 value={memberForm.adminNotes}
                 onChange={(e) => setMemberForm((f) => ({ ...f, adminNotes: e.target.value }))}
-                placeholder="مثال: تم الاطلاع على أصل الكارنيه بتاريخ..."
                 className="w-full resize-none rounded-md border border-outline-variant bg-surface px-3.5 py-2 font-body text-body-md text-on-surface outline-none focus:border-primary"
               />
             </div>
@@ -582,7 +581,6 @@ export default function AdminMembers() {
                 required
                 value={revokeReason}
                 onChange={(e) => setRevokeReason(e.target.value)}
-                placeholder="مثال: خطأ في البيانات المطبوعة وتم إصدار شهادة بديلة برقم..."
                 className="w-full resize-none rounded-md border border-outline-variant bg-surface px-3.5 py-2.5 font-body text-body-md text-on-surface outline-none focus:border-error focus:ring-2 focus:ring-error/20"
               />
             </div>

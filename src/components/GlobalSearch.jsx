@@ -278,7 +278,6 @@ export default function GlobalSearch() {
                   handleSelect(results[0]);
                 }
               }}
-              placeholder="اكتب كلمة البحث (مثل: شهادة، ECP 203، خصم، BIM، فيزياء)..."
               className="w-full rounded-lg border border-primary/50 bg-surface py-3 pl-4 pr-11 font-body text-body-lg text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </div>

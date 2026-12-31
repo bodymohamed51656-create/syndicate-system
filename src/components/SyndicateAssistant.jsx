@@ -1011,7 +1011,6 @@ export default function SyndicateAssistant() {
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleTextareaKeyDown}
           aria-label="اكتب سؤالك للمساعد الذكي"
-          placeholder="اكتب سؤالك هنا — مثال: ما أهم البرامج لمهندس الكهرباء، أو ما الأوراق المطلوبة لشهادة القيد؟"
           className="w-full resize-none border-0 bg-transparent font-body text-body-md leading-relaxed text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-0"
         />
 

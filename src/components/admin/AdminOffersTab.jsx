@@ -58,7 +58,6 @@ export default function AdminOffersTab({
                 required
                 value={offerForm.providerName}
                 onChange={(e) => setOfferForm((f) => ({ ...f, providerName: e.target.value }))}
-                placeholder="مثال: معامل المختبر — فرع دمنهور"
                 className={inputCls}
               />
             </div>
@@ -89,7 +88,6 @@ export default function AdminOffersTab({
                   required
                   value={offerForm.discountText}
                   onChange={(e) => setOfferForm((f) => ({ ...f, discountText: e.target.value }))}
-                  placeholder="خصم 20%"
                   className={inputCls}
                 />
               </div>
@@ -104,7 +102,6 @@ export default function AdminOffersTab({
                 required
                 value={offerForm.offerTitle}
                 onChange={(e) => setOfferForm((f) => ({ ...f, offerTitle: e.target.value }))}
-                placeholder="خصم على جميع التحاليل والأشعة للمهندس وأسرته"
                 className={inputCls}
               />
             </div>
@@ -117,7 +114,6 @@ export default function AdminOffersTab({
                 rows={2}
                 value={offerForm.terms}
                 onChange={(e) => setOfferForm((f) => ({ ...f, terms: e.target.value }))}
-                placeholder="إبراز كارنيه النقابة الساري..."
                 className={`${inputCls} resize-none`}
               />
             </div>
@@ -155,7 +151,6 @@ export default function AdminOffersTab({
                 type="text"
                 value={offerForm.contact}
                 onChange={(e) => setOfferForm((f) => ({ ...f, contact: e.target.value }))}
-                placeholder="دمنهور — شارع الجمهورية — 045..."
                 className={inputCls}
               />
             </div>

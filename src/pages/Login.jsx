@@ -408,7 +408,6 @@ export default function Login() {
                       dir="ltr"
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
-                      placeholder="engineer@behira-eng.org"
                       className={`${INPUT_CLASS} text-right`}
                     />
                   </div>
@@ -435,7 +434,6 @@ export default function Login() {
                         autoComplete="current-password"
                         value={loginPassword}
                         onChange={(e) => setLoginPassword(e.target.value)}
-                        placeholder="أدخل كلمة المرور"
                         className={`${INPUT_CLASS} pl-12`}
                       />
                       <button
@@ -523,7 +521,6 @@ export default function Login() {
                           pattern="\d{7}"
                           required
                           dir="ltr"
-                          placeholder="7 أرقام"
                           value={regForm.syndicateId}
                           onChange={(e) =>
                             setRegForm((prev) => ({
@@ -643,7 +640,6 @@ export default function Login() {
                           dir="ltr"
                           value={regForm.email}
                           onChange={updateRegField("email")}
-                          placeholder="engineer@behira-eng.org"
                           className={`${INPUT_CLASS} text-right`}
                         />
                       </div>
@@ -661,7 +657,6 @@ export default function Login() {
                             autoComplete="new-password"
                             value={regForm.password}
                             onChange={updateRegField("password")}
-                            placeholder="8 أحرف على الأقل"
                             className={`${INPUT_CLASS} pl-12`}
                           />
                           <button

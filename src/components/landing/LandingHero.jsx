@@ -117,7 +117,6 @@ export default function LandingHero({
                     value={searchQuery}
                     onChange={(e) => onSearchQueryChange(e.target.value)}
                     aria-label="ابحث في بيانات البوابة"
-                    placeholder="ابحث داخل الأخبار، العروض، الوظائف، المكتبة، أو الخدمات..."
                     className="w-full border-0 bg-transparent p-0 text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-0"
                   />
                 </div>

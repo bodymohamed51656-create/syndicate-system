@@ -200,7 +200,6 @@ export default function AdminNotifications() {
                   required
                   value={form.title}
                   onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-                  placeholder="مثال: موعد مسابقة رواد الهندسة الرقمية"
                   className={INPUT_CLS}
                 />
               </div>
@@ -215,7 +214,6 @@ export default function AdminNotifications() {
                   required
                   value={form.body}
                   onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))}
-                  placeholder="اكتب الرسالة المختصرة التي ستظهر في جرس الإشعارات..."
                   className={`${INPUT_CLS} resize-none`}
                 />
               </div>

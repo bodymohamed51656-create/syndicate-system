@@ -21,102 +21,127 @@ export default function SalaryGuideTab({
         <h2 className="font-headline text-title-lg">
           {editingSalaryId ? "تعديل شريحة رواتب" : "إضافة شريحة رواتب"}
         </h2>
-        <input
-          type="text"
-          required
-          placeholder="التخصص الهندسي"
-          value={salaryForm.specialization}
-          onChange={(e) => setSalaryForm((f) => ({ ...f, specialization: e.target.value }))}
-          className={inputCls}
-        />
+        <label className="flex flex-col gap-1 font-label text-label-md">
+          <span>التخصص الهندسي *</span>
+          <input
+            type="text"
+            required
+            value={salaryForm.specialization}
+            onChange={(e) => setSalaryForm((f) => ({ ...f, specialization: e.target.value }))}
+            className={inputCls}
+          />
+        </label>
         <div className="grid grid-cols-2 gap-gutter-sm">
-          <select
-            value={salaryForm.experienceBand}
-            onChange={(e) => setSalaryForm((f) => ({ ...f, experienceBand: e.target.value }))}
-            className={inputCls}
-          >
-            {EXPERIENCE_BANDS.map((b) => (
-              <option key={b} value={b}>
-                {b}
-              </option>
-            ))}
-          </select>
-          <select
-            value={salaryForm.location}
-            onChange={(e) => setSalaryForm((f) => ({ ...f, location: e.target.value }))}
-            className={inputCls}
-          >
-            {SALARY_LOCATIONS.map((l) => (
-              <option key={l} value={l}>
-                {l}
-              </option>
-            ))}
-          </select>
+          <label className="flex flex-col gap-1 font-label text-label-md">
+            <span>سنوات الخبرة</span>
+            <select
+              value={salaryForm.experienceBand}
+              onChange={(e) => setSalaryForm((f) => ({ ...f, experienceBand: e.target.value }))}
+              className={inputCls}
+            >
+              {EXPERIENCE_BANDS.map((b) => (
+                <option key={b} value={b}>
+                  {b}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 font-label text-label-md">
+            <span>النطاق الجغرافي</span>
+            <select
+              value={salaryForm.location}
+              onChange={(e) => setSalaryForm((f) => ({ ...f, location: e.target.value }))}
+              className={inputCls}
+            >
+              {SALARY_LOCATIONS.map((l) => (
+                <option key={l} value={l}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
         <div className="grid grid-cols-2 gap-gutter-sm">
-          <input
-            type="number"
-            required
-            placeholder="المتوسط (Mean)"
-            value={salaryForm.meanSalary}
-            onChange={(e) => setSalaryForm((f) => ({ ...f, meanSalary: e.target.value }))}
-            className={inputCls}
-          />
-          <input
-            type="number"
-            required
-            placeholder="الوسيط (Median)"
-            value={salaryForm.medianSalary}
-            onChange={(e) => setSalaryForm((f) => ({ ...f, medianSalary: e.target.value }))}
-            className={inputCls}
-          />
-          <input
-            type="number"
-            required
-            placeholder="الحد الأدنى"
-            value={salaryForm.minSalary}
-            onChange={(e) => setSalaryForm((f) => ({ ...f, minSalary: e.target.value }))}
-            className={inputCls}
-          />
-          <input
-            type="number"
-            required
-            placeholder="الحد الأقصى"
-            value={salaryForm.maxSalary}
-            onChange={(e) => setSalaryForm((f) => ({ ...f, maxSalary: e.target.value }))}
-            className={inputCls}
-          />
+          <label className="flex flex-col gap-1 font-label text-label-md">
+            <span>المتوسط *</span>
+            <input
+              type="number"
+              required
+              value={salaryForm.meanSalary}
+              onChange={(e) => setSalaryForm((f) => ({ ...f, meanSalary: e.target.value }))}
+              className={inputCls}
+            />
+          </label>
+          <label className="flex flex-col gap-1 font-label text-label-md">
+            <span>الوسيط *</span>
+            <input
+              type="number"
+              required
+              value={salaryForm.medianSalary}
+              onChange={(e) => setSalaryForm((f) => ({ ...f, medianSalary: e.target.value }))}
+              className={inputCls}
+            />
+          </label>
+          <label className="flex flex-col gap-1 font-label text-label-md">
+            <span>الحد الأدنى *</span>
+            <input
+              type="number"
+              required
+              value={salaryForm.minSalary}
+              onChange={(e) => setSalaryForm((f) => ({ ...f, minSalary: e.target.value }))}
+              className={inputCls}
+            />
+          </label>
+          <label className="flex flex-col gap-1 font-label text-label-md">
+            <span>الحد الأقصى *</span>
+            <input
+              type="number"
+              required
+              value={salaryForm.maxSalary}
+              onChange={(e) => setSalaryForm((f) => ({ ...f, maxSalary: e.target.value }))}
+              className={inputCls}
+            />
+          </label>
         </div>
         <div className="grid grid-cols-2 gap-gutter-sm">
-          <input
-            type="number"
-            required
-            placeholder="حجم العينة"
-            value={salaryForm.sampleSize}
-            onChange={(e) => setSalaryForm((f) => ({ ...f, sampleSize: e.target.value }))}
-            className={inputCls}
-          />
-          <input
-            type="month"
-            value={salaryForm.collectedAt}
-            onChange={(e) => setSalaryForm((f) => ({ ...f, collectedAt: e.target.value }))}
-            className={inputCls}
-          />
+          <label className="flex flex-col gap-1 font-label text-label-md">
+            <span>حجم العينة *</span>
+            <input
+              type="number"
+              required
+              value={salaryForm.sampleSize}
+              onChange={(e) => setSalaryForm((f) => ({ ...f, sampleSize: e.target.value }))}
+              className={inputCls}
+            />
+          </label>
+          <label className="flex flex-col gap-1 font-label text-label-md">
+            <span>تاريخ الجمع</span>
+            <input
+              type="month"
+              value={salaryForm.collectedAt}
+              onChange={(e) => setSalaryForm((f) => ({ ...f, collectedAt: e.target.value }))}
+              className={inputCls}
+            />
+          </label>
         </div>
-        <input
-          type="text"
-          placeholder="مصدر البيانات"
-          value={salaryForm.dataSource}
-          onChange={(e) => setSalaryForm((f) => ({ ...f, dataSource: e.target.value }))}
-          className={inputCls}
-        />
-        <textarea
-          rows={2}
-          placeholder="منهجية الجمع والتحليل"
-          value={salaryForm.methodology}
-          onChange={(e) => setSalaryForm((f) => ({ ...f, methodology: e.target.value }))}
-          className={inputCls}
-        />
+        <label className="flex flex-col gap-1 font-label text-label-md">
+          <span>مصدر البيانات</span>
+          <input
+            type="text"
+            value={salaryForm.dataSource}
+            onChange={(e) => setSalaryForm((f) => ({ ...f, dataSource: e.target.value }))}
+            className={inputCls}
+          />
+        </label>
+        <label className="flex flex-col gap-1 font-label text-label-md">
+          <span>منهجية الجمع والتحليل</span>
+          <textarea
+            rows={2}
+            value={salaryForm.methodology}
+            onChange={(e) => setSalaryForm((f) => ({ ...f, methodology: e.target.value }))}
+            className={inputCls}
+          />
+        </label>
         <div className="flex gap-gutter-xs">
           <button
             type="submit"

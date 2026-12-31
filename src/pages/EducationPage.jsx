@@ -183,7 +183,6 @@ export default function EducationPage() {
               type="text"
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
-              placeholder="ابحث بعنوان الدرس أو المادة..."
               className="w-full rounded-xl border border-border-subtle bg-surface py-2.5 pl-3.5 pr-10 text-sm text-on-surface outline-none transition-colors focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary-tint"
             />
           </div>
@@ -366,7 +365,6 @@ export default function EducationPage() {
                       type="text"
                       value={studentQuestion}
                       onChange={(e) => setStudentQuestion(e.target.value)}
-                      placeholder="مثال: اشرح لي النقطة الثانية بمثال أبسط..."
                       className="flex-1 rounded-md border border-outline-variant bg-surface px-3.5 py-2.5 outline-none focus:border-primary"
                     />
                     <button
