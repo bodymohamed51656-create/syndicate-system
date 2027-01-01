@@ -13,6 +13,7 @@ import {
   YAxis,
 } from "recharts";
 import AppShell from "../components/AppShell";
+import { THEME_COLORS } from "../config/theme";
 import { subscribeAdminRadarData } from "../services/dashboardService";
 import { computeRatingsSummary } from "../services/ratingsService";
 import { todayCairoIso, toMillis } from "../utils/date";
@@ -33,7 +34,14 @@ const AI_MODULE_LABELS = {
   content_review: "مراجعة المحتوى",
 };
 
-const PIE_COLORS = ["#0037B0", "#006C4A", "#7F2500", "#1D4ED8", "#BA1A1A", "#747686"];
+const PIE_COLORS = [
+  THEME_COLORS.primary,
+  THEME_COLORS.secondary,
+  THEME_COLORS.tertiary,
+  THEME_COLORS["primary-container"],
+  THEME_COLORS.error,
+  THEME_COLORS.outline,
+];
 
 function downloadCsv(filename, rows) {
   const escape = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
@@ -323,7 +331,7 @@ export default function AdminRadar() {
                         <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#434655" }} />
                         <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#434655" }} />
                         <Tooltip />
-                        <Bar dataKey="العدد" fill="#0037B0" radius={[6, 6, 0, 0]} />
+                        <Bar dataKey="العدد" fill={THEME_COLORS.primary} radius={[6, 6, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -399,7 +407,7 @@ export default function AdminRadar() {
                         <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#434655" }} />
                         <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#434655" }} />
                         <Tooltip />
-                        <Bar dataKey="الاستخدام" fill="#1D4ED8" radius={[6, 6, 0, 0]} />
+                        <Bar dataKey="الاستخدام" fill={THEME_COLORS["primary-container"]} radius={[6, 6, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>

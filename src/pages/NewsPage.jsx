@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
+import { THEME_COLORS } from "../config/theme";
 import AppShell from "../components/AppShell";
 import EmptyStateVisual from "../components/ui/EmptyStateVisual";
 import ModalDialog from "../components/ui/ModalDialog";
@@ -173,7 +174,7 @@ export default function NewsPage() {
     >
       <div className="flex flex-col gap-5 font-body text-on-surface">
         {/* Search & Filter */}
-        <div className="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-white p-3.5 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)] sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-white p-3.5 shadow-[0_2px_10px_-6px_rgba(var(--theme-primary-dark-rgb),0.06)] sm:flex-row sm:items-center sm:justify-between">
           <div className="relative flex-1">
             <span
               className="material-symbols-outlined pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[18px] text-ink-muted"
@@ -231,7 +232,7 @@ export default function NewsPage() {
               return (
                 <article
                   key={item.id}
-                  className="flex h-full flex-col justify-between gap-4 rounded-2xl border border-border-subtle bg-white p-5 shadow-[0_2px_12px_-6px_rgba(0,38,130,0.06)] transition-colors hover:border-primary/50 sm:p-6"
+                  className="flex h-full flex-col justify-between gap-4 rounded-2xl border border-border-subtle bg-white p-5 shadow-[0_2px_12px_-6px_rgba(var(--theme-primary-dark-rgb),0.06)] transition-colors hover:border-primary/50 sm:p-6"
                 >
                   <div className="flex flex-col gap-2.5">
                     <div className="flex items-start justify-between gap-2.5">
@@ -479,7 +480,7 @@ export default function NewsPage() {
                 value={`BEHEIRA-EVT|${ticketModal.ticketCode}|${ticketModal.syndicateId}|${ticketModal.eventId}`}
                 size={184}
                 level="M"
-                fgColor="#002682"
+                fgColor={THEME_COLORS["on-primary-tint"]}
               />
             </div>
 
@@ -581,7 +582,7 @@ export default function NewsPage() {
                   value={`BEHEIRA-EVT|${ticketModal.ticketCode}|${ticketModal.syndicateId}|${ticketModal.eventId}`}
                   size={220}
                   level="M"
-                  fgColor="#002682"
+                  fgColor={THEME_COLORS["on-primary-tint"]}
                 />
               </div>
 

@@ -38,7 +38,7 @@ export default function StaffAddPanel({ busy, onSubmitCreate }) {
   return (
     <section
       aria-label="إضافة موظف إداري جديد"
-      className="flex flex-col gap-4 rounded-2xl border border-border-subtle bg-surface-container-lowest p-4 shadow-[0_2px_14px_-8px_rgba(0,38,130,0.08)] sm:p-5"
+      className="flex flex-col gap-4 rounded-2xl border border-border-subtle bg-surface-container-lowest p-4 shadow-[0_2px_14px_-8px_rgba(var(--theme-primary-dark-rgb),0.08)] sm:p-5"
     >
       <h2 className="flex items-center gap-2 font-headline text-title-md text-on-surface">
         <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">

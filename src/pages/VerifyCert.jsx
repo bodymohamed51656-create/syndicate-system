@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
+import { THEME_COLORS } from "../config/theme";
 import { subscribeCertificateByCode } from "../services/certificatesService";
 import { todayCairoIso } from "../utils/date";
 import { sanitizeCertCode } from "../utils/validation";
@@ -136,7 +137,7 @@ export default function VerifyCert() {
 
   return (
     <div className="print-certificate-shell bg-blueprint-subtle flex min-h-screen flex-col items-center justify-center bg-surface px-4 py-8 font-body text-on-surface sm:px-6 sm:py-10">
-      <article className="print-certificate relative w-full max-w-[780px] overflow-hidden rounded-2xl border-2 border-on-primary-tint/25 bg-surface-container-lowest shadow-[0_20px_50px_-24px_rgba(0,38,130,0.2)]">
+      <article className="print-certificate relative w-full max-w-[780px] overflow-hidden rounded-2xl border-2 border-on-primary-tint/25 bg-surface-container-lowest shadow-[0_20px_50px_-24px_rgba(var(--theme-primary-dark-rgb),0.2)]">
         {/* Top Institutional Band */}
         <div className="h-2 bg-gradient-to-l from-on-primary-tint via-primary to-secondary" />
 
@@ -269,7 +270,7 @@ export default function VerifyCert() {
                       value={qrValue}
                       size={92}
                       level="M"
-                      fgColor="#002682"
+                      fgColor={THEME_COLORS["on-primary-tint"]}
                       bgColor="#FFFFFF"
                     />
                   </div>

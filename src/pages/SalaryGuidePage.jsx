@@ -10,6 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import AppShell from "../components/AppShell";
+import { THEME_COLORS } from "../config/theme";
 import CountUpNumber from "../components/ui/CountUpNumber";
 import EmptyStateVisual from "../components/ui/EmptyStateVisual";
 import { CardsSkeletonGrid } from "../components/ui/SkeletonLoaders";
@@ -78,7 +79,7 @@ export default function SalaryGuidePage() {
     >
       <div className="flex flex-col gap-gutter-md font-body text-on-surface">
         {/* Filters */}
-        <div className="grid gap-3 rounded-2xl border border-border-subtle bg-white p-4 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)] sm:grid-cols-3">
+        <div className="grid gap-3 rounded-2xl border border-border-subtle bg-white p-4 shadow-[0_2px_10px_-6px_rgba(var(--theme-primary-dark-rgb),0.06)] sm:grid-cols-3">
           <div>
             <label htmlFor="sal-spec" className="mb-1.5 block text-xs font-semibold text-on-surface-variant">
               التخصص الهندسي
@@ -134,7 +135,7 @@ export default function SalaryGuidePage() {
 
         {/* KPI Cards */}
         <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          <div className="rounded-2xl border border-border-subtle bg-white p-4 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)] sm:p-5">
+          <div className="rounded-2xl border border-border-subtle bg-white p-4 shadow-[0_2px_10px_-6px_rgba(var(--theme-primary-dark-rgb),0.06)] sm:p-5">
             <p className="text-xs font-semibold text-on-surface-variant">المتوسط الحسابي</p>
             <p className="mt-1.5 font-headline text-xl font-bold text-primary sm:text-2xl">
               <CountUpNumber value={stats.avgMean} suffix=" ج.م" />
@@ -143,7 +144,7 @@ export default function SalaryGuidePage() {
               موزون بحجم العينة لكل شريحة
             </p>
           </div>
-          <div className="rounded-2xl border border-border-subtle bg-white p-4 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)] sm:p-5">
+          <div className="rounded-2xl border border-border-subtle bg-white p-4 shadow-[0_2px_10px_-6px_rgba(var(--theme-primary-dark-rgb),0.06)] sm:p-5">
             <p className="text-xs font-semibold text-on-surface-variant">الوسيط (Median)</p>
             <p className="mt-1.5 font-headline text-xl font-bold text-secondary sm:text-2xl">
               <CountUpNumber value={stats.overallMedian} suffix=" ج.م" />
@@ -152,14 +153,14 @@ export default function SalaryGuidePage() {
               أقل تأثراً بالقيم المتطرفة
             </p>
           </div>
-          <div className="rounded-2xl border border-border-subtle bg-white p-4 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)] sm:p-5">
+          <div className="rounded-2xl border border-border-subtle bg-white p-4 shadow-[0_2px_10px_-6px_rgba(var(--theme-primary-dark-rgb),0.06)] sm:p-5">
             <p className="text-xs font-semibold text-on-surface-variant">النطاق التقريبي</p>
             <p dir="ltr" className="tabular-nums mt-1.5 text-right font-headline text-base font-bold text-on-surface sm:text-xl">
               <CountUpNumber value={stats.minSalary} /> – <CountUpNumber value={stats.maxSalary} />
             </p>
             <p className="mt-1 text-[11px] text-ink-muted sm:text-[11.5px]">جنيه مصري شهرياً</p>
           </div>
-          <div className="rounded-2xl border border-border-subtle bg-white p-4 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)] sm:p-5">
+          <div className="rounded-2xl border border-border-subtle bg-white p-4 shadow-[0_2px_10px_-6px_rgba(var(--theme-primary-dark-rgb),0.06)] sm:p-5">
             <p className="text-xs font-semibold text-on-surface-variant">إجمالي العينة</p>
             <p className="mt-1.5 font-headline text-xl font-bold text-on-surface sm:text-2xl">
               <CountUpNumber value={stats.totalSampleSize} suffix=" مشاركة" />
@@ -181,7 +182,7 @@ export default function SalaryGuidePage() {
         ) : (
           <>
             {/* Chart */}
-            <section className="rounded-2xl border border-border-subtle bg-white p-5 shadow-[0_2px_12px_-6px_rgba(0,38,130,0.06)] sm:p-6">
+            <section className="rounded-2xl border border-border-subtle bg-white p-5 shadow-[0_2px_12px_-6px_rgba(var(--theme-primary-dark-rgb),0.06)] sm:p-6">
               <h2 className="mb-4 font-headline text-lg font-bold text-on-surface">
                 مقارنة المتوسط (Mean) مقابل الوسيط (Median)
               </h2>
@@ -193,7 +194,7 @@ export default function SalaryGuidePage() {
                     <YAxis tick={{ fontSize: 11, fill: "#434655" }} />
                     <Tooltip formatter={(val) => formatEgp(val)} />
                     <Legend />
-                    <Bar dataKey="المتوسط" fill="#0037B0" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="المتوسط" fill={THEME_COLORS.primary} radius={[6, 6, 0, 0]} />
                     <Bar dataKey="الوسيط" fill="#006C4A" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
@@ -205,7 +206,7 @@ export default function SalaryGuidePage() {
               {filtered.map((item) => (
                 <article
                   key={item.id}
-                  className="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-white p-4 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)]"
+                  className="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-white p-4 shadow-[0_2px_10px_-6px_rgba(var(--theme-primary-dark-rgb),0.06)]"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -247,7 +248,7 @@ export default function SalaryGuidePage() {
             </section>
 
             {/* Detailed Table (Desktop / Tablet) */}
-            <section className="hidden overflow-hidden rounded-2xl border border-border-subtle bg-white shadow-[0_2px_12px_-6px_rgba(0,38,130,0.06)] md:block">
+            <section className="hidden overflow-hidden rounded-2xl border border-border-subtle bg-white shadow-[0_2px_12px_-6px_rgba(var(--theme-primary-dark-rgb),0.06)] md:block">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] border-collapse text-right font-body text-body-md">
                   <thead className="border-b border-outline-variant bg-surface-container-low font-label text-label-md text-on-surface-variant">

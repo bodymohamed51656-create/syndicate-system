@@ -95,7 +95,7 @@ export function ToastProvider({ children }) {
               <div
                 key={item.id}
                 role={item.type === "error" ? "alert" : "status"}
-                className={`toast-enter pointer-events-auto flex items-start gap-3 rounded-xl border px-3.5 py-3 font-body shadow-[0_12px_28px_-10px_rgba(0,38,130,0.2)] ${style.wrap}`}
+                className={`toast-enter pointer-events-auto flex items-start gap-3 rounded-xl border px-3.5 py-3 font-body shadow-[0_12px_28px_-10px_rgba(var(--theme-primary-dark-rgb),0.2)] ${style.wrap}`}
               >
                 <span
                   className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${style.iconWrap}`}

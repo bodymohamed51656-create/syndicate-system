@@ -183,7 +183,7 @@ export default function LandingHero({
 
         {/* Left Column (RTL): Clean Visual Frame + Highlights */}
         <div className="flex flex-col gap-4 lg:col-span-5">
-          <div className="overflow-hidden rounded-2xl border border-border-subtle bg-on-primary-tint shadow-[0_14px_36px_-18px_rgba(0,38,130,0.22)]">
+          <div className="overflow-hidden rounded-2xl border border-border-subtle bg-on-primary-tint shadow-[0_14px_36px_-18px_rgba(var(--theme-primary-dark-rgb),0.22)]">
             <img
               src={heroImg}
               alt="منظومة هندسية رقمية تجمع التصميم المعماري والبنية التحتية مع التوثيق والتحول الرقمي لنقابة المهندسين بالبحيرة"

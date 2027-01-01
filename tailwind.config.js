@@ -1,69 +1,11 @@
+import { THEME_COLORS, getThemeCssVars } from "./src/config/theme.js";
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
-      colors: {
-        primary: "#0037B0",
-        "on-primary": "#FFFFFF",
-        "primary-container": "#1D4ED8",
-        "on-primary-container": "#CAD3FF",
-        "primary-tint": "#EFEFFF",
-        "on-primary-tint": "#002682",
-
-        secondary: "#006C4A",
-        "on-secondary": "#FFFFFF",
-        "secondary-container": "#82F5C1",
-        "on-secondary-container": "#003825",
-
-        tertiary: "#7F2500",
-        "on-tertiary": "#FFFFFF",
-        "tertiary-container": "#FFDBCF",
-        "on-tertiary-container": "#5C1900",
-
-        error: "#BA1A1A",
-        "on-error": "#FFFFFF",
-        "error-container": "#FFDAD6",
-        "on-error-container": "#93000A",
-
-        background: "#FAF8FF",
-        "on-background": "#1A1B23",
-        surface: "#FAF8FF",
-        "surface-dim": "#D9D9E5",
-        "surface-bright": "#FAF8FF",
-        "surface-container-lowest": "#FFFFFF",
-        "surface-container-low": "#F3F2FE",
-        "surface-container": "#EDEDF9",
-        "surface-container-high": "#E8E7F3",
-        "surface-container-highest": "#E2E1ED",
-        "on-surface": "#1A1B23",
-        "surface-variant": "#E0E1F4",
-        "on-surface-variant": "#434655",
-
-        outline: "#747686",
-        "outline-variant": "#C4C5D7",
-        "border-subtle": "#DCDDF0",
-        "ink-secondary": "#3B3E4D",
-        "ink-muted": "#5A5D70",
-        "primary-soft": "#DCE3FF",
-
-        "success-surface": "#F3FCF8",
-        "success-tint": "#EAFBF3",
-        "success-border": "#B4E8D0",
-        "success-ink": "#005238",
-
-        "warning-surface": "#FFF9F0",
-        "warning-border": "#F2CFA0",
-        "warning-ink": "#8A4B08",
-
-        "danger-surface": "#FFF2F3",
-        "danger-border": "#F5C2C7",
-        "danger-ink": "#9F1239",
-
-        "inverse-surface": "#2E3039",
-        "inverse-on-surface": "#F0F0FB",
-        "inverse-primary": "#B7C4FF",
-      },
+      colors: THEME_COLORS,
       fontFamily: {
         sans: ['"IBM Plex Sans Arabic"', "sans-serif"],
         body: ['"IBM Plex Sans Arabic"', "sans-serif"],
@@ -118,5 +60,9 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    ({ addBase }) => {
+      addBase({ ":root": getThemeCssVars() });
+    },
+  ],
 };

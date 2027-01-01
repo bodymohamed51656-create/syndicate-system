@@ -146,7 +146,7 @@ function ShellFrame({
         className={({ isActive }) =>
           `flex items-center justify-between gap-gutter-sm rounded-lg px-gutter-md py-gutter-sm font-label text-label-lg transition-all duration-200 ${
             isActive
-              ? "bg-primary-tint font-bold text-on-primary-tint shadow-[inset_0_0_0_1px_rgba(0,55,176,0.14)]"
+              ? "bg-primary-tint font-bold text-on-primary-tint shadow-[inset_0_0_0_1px_rgba(var(--theme-primary-rgb),0.14)]"
               : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
           }`
         }

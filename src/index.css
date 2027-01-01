@@ -9,7 +9,7 @@
 
   body {
     font-family: "IBM Plex Sans Arabic", "Cairo", sans-serif;
-    background-color: #faf8ff;
+    background-color: var(--theme-surface);
     color: #1a1b23;
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
@@ -26,7 +26,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #0037b0;
+    outline: 2px solid var(--theme-primary);
     outline-offset: 2px;
   }
 }
@@ -55,7 +55,7 @@ html[data-high-contrast="true"] body {
 }
 
 html[data-high-contrast="true"] :focus-visible {
-  outline: 3px solid #002682 !important;
+  outline: 3px solid var(--theme-primary-dark) !important;
   outline-offset: 2px !important;
 }
 
@@ -160,7 +160,12 @@ html[data-high-contrast="true"] .bg-surface {
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(90deg, #efefff 0%, #f8f7ff 48%, #efefff 100%);
+  background: linear-gradient(
+    90deg,
+    var(--theme-primary-tint) 0%,
+    var(--theme-surface) 48%,
+    var(--theme-primary-tint) 100%
+  );
   background-size: 200% 100%;
   animation: skeletonShimmer 1.55s ease-in-out infinite;
 }
@@ -317,7 +322,7 @@ html[data-high-contrast="true"] .bg-surface {
   .print-certificate {
     max-width: 100% !important;
     box-shadow: none !important;
-    border-color: #002682 !important;
+    border-color: var(--theme-primary-dark) !important;
     break-inside: avoid;
   }
 }

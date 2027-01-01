@@ -1,3 +1,5 @@
+import { THEME_COLORS } from "../../config/theme";
+
 export default function EmptyStateVisual({
   icon = "inbox",
   title = "لا توجد بيانات للعرض حالياً",
@@ -5,7 +7,7 @@ export default function EmptyStateVisual({
   action = null,
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3.5 rounded-2xl border border-border-subtle bg-surface-container-lowest px-6 py-12 text-center shadow-[0_2px_10px_-6px_rgba(0,38,130,0.05)]">
+    <div className="flex flex-col items-center justify-center gap-3.5 rounded-2xl border border-border-subtle bg-surface-container-lowest px-6 py-12 text-center shadow-[0_2px_10px_-6px_rgba(var(--theme-primary-dark-rgb),0.05)]">
       {/* Architectural Concentric Motif + Material Symbols Icon */}
       <div className="relative flex h-20 w-20 items-center justify-center">
         <svg
@@ -19,16 +21,16 @@ export default function EmptyStateVisual({
             cx="48"
             cy="48"
             r="44"
-            stroke="#DCDDF0"
+            stroke={THEME_COLORS["border-subtle"]}
             strokeWidth="1.25"
             strokeDasharray="4 4"
           />
-          <circle cx="48" cy="48" r="32" fill="#F3F2FE" />
-          <circle cx="48" cy="12" r="2.5" fill="#82F5C1" />
-          <circle cx="84" cy="48" r="2.5" fill="#0037B0" fillOpacity="0.35" />
-          <circle cx="12" cy="48" r="2.5" fill="#0037B0" fillOpacity="0.35" />
+          <circle cx="48" cy="48" r="32" fill={THEME_COLORS["surface-container-low"]} />
+          <circle cx="48" cy="12" r="2.5" fill={THEME_COLORS["secondary-container"]} />
+          <circle cx="84" cy="48" r="2.5" fill={THEME_COLORS.primary} fillOpacity="0.35" />
+          <circle cx="12" cy="48" r="2.5" fill={THEME_COLORS.primary} fillOpacity="0.35" />
         </svg>
-        <span className="relative flex h-12 w-12 items-center justify-center rounded-xl bg-surface-container-lowest text-primary shadow-[0_4px_12px_-4px_rgba(0,55,176,0.16)]">
+        <span className="relative flex h-12 w-12 items-center justify-center rounded-xl bg-surface-container-lowest text-primary shadow-[0_4px_12px_-4px_rgba(var(--theme-primary-rgb),0.16)]">
           <span className="material-symbols-outlined text-[26px]" aria-hidden="true">
             {icon}
           </span>

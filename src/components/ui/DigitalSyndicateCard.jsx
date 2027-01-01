@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
+import { THEME_COLORS } from "../../config/theme";
 import BrandLogo from "./BrandLogo";
 import { useToast } from "../../context/ToastContext";
 
@@ -40,7 +41,7 @@ export default function DigitalSyndicateCard({
         {/* FRONT FACE — Official Royal-Blue Digital Card */}
         <div
           aria-hidden={flipped}
-          className="flip-card-face relative flex min-h-[300px] w-full flex-col justify-between overflow-hidden rounded-2xl border border-on-primary-tint/30 bg-gradient-to-bl from-on-primary-tint via-primary to-primary-container p-5 text-on-primary shadow-[0_14px_30px_-14px_rgba(0,38,130,0.45)]"
+          className="flip-card-face relative flex min-h-[300px] w-full flex-col justify-between overflow-hidden rounded-2xl border border-on-primary-tint/30 bg-gradient-to-bl from-on-primary-tint via-primary to-primary-container p-5 text-on-primary shadow-[0_14px_30px_-14px_rgba(var(--theme-primary-dark-rgb),0.45)]"
         >
           {/* Subtle Architectural Grid Overlay */}
           <div
@@ -151,7 +152,7 @@ export default function DigitalSyndicateCard({
         {/* BACK FACE — Live QR Verification & Copy Controls */}
         <div
           aria-hidden={!flipped}
-          className="flip-card-face flip-card-back absolute inset-0 flex min-h-[300px] w-full flex-col justify-between overflow-hidden rounded-2xl border border-border-subtle bg-surface-container-lowest p-5 text-on-surface shadow-[0_12px_28px_-14px_rgba(0,38,130,0.18)]"
+          className="flip-card-face flip-card-back absolute inset-0 flex min-h-[300px] w-full flex-col justify-between overflow-hidden rounded-2xl border border-border-subtle bg-surface-container-lowest p-5 text-on-surface shadow-[0_12px_28px_-14px_rgba(var(--theme-primary-dark-rgb),0.18)]"
         >
           {/* Back Header */}
           <div className="flex items-center justify-between gap-2 border-b border-primary-tint pb-2.5">
@@ -184,7 +185,7 @@ export default function DigitalSyndicateCard({
                   value={verifyQrUrl}
                   size={132}
                   level="M"
-                  fgColor="#002682"
+                  fgColor={THEME_COLORS["on-primary-tint"]}
                   bgColor="#FFFFFF"
                 />
               </div>

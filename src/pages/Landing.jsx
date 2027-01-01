@@ -560,7 +560,7 @@ export default function Landing() {
               {THREE_CORE_SERVICES.map(({ id, title, summary, icon, points, memberPath }) => (
                 <article
                   key={id}
-                  className="flex h-full flex-col justify-between gap-5 rounded-2xl border border-border-subtle bg-white p-5 shadow-[0_2px_12px_-6px_rgba(0,38,130,0.06)] transition-colors hover:border-primary sm:gap-6 sm:p-8"
+                  className="flex h-full flex-col justify-between gap-5 rounded-2xl border border-border-subtle bg-white p-5 shadow-[0_2px_12px_-6px_rgba(var(--theme-primary-dark-rgb),0.06)] transition-colors hover:border-primary sm:gap-6 sm:p-8"
                 >
                   <div className="flex flex-col gap-5">
                     <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-tint text-on-primary-tint">

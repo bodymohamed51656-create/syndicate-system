@@ -238,7 +238,7 @@ export default function MyRequests() {
         <div
           role="tablist"
           aria-label="تصفية الطلبات"
-          className="scrollbar-none flex flex-nowrap items-center gap-2 overflow-x-auto rounded-2xl border border-border-subtle bg-white p-2 shadow-[0_2px_10px_-4px_rgba(0,38,130,0.05)] sm:flex-wrap sm:p-2.5"
+          className="scrollbar-none flex flex-nowrap items-center gap-2 overflow-x-auto rounded-2xl border border-border-subtle bg-white p-2 shadow-[0_2px_10px_-4px_rgba(var(--theme-primary-dark-rgb),0.05)] sm:flex-wrap sm:p-2.5"
         >
           {[
             { value: "all", label: "الكل", count: counts.all },
@@ -309,7 +309,7 @@ export default function MyRequests() {
               return (
                 <article
                   key={req.id}
-                  className="rounded-2xl border border-border-subtle bg-white p-4 shadow-[0_2px_12px_-6px_rgba(0,38,130,0.06)] transition-colors hover:border-outline-variant sm:p-6"
+                  className="rounded-2xl border border-border-subtle bg-white p-4 shadow-[0_2px_12px_-6px_rgba(var(--theme-primary-dark-rgb),0.06)] transition-colors hover:border-outline-variant sm:p-6"
                 >
                   {/* Balanced Card Header */}
                   <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">

@@ -10,6 +10,7 @@ import {
   update,
 } from "firebase/database";
 import { db } from "../config/firebase";
+import { THEME_COLORS } from "../config/theme";
 import { todayCairoIso } from "../utils/date";
 import { generateSecureDigits } from "../utils/validation";
 
@@ -199,16 +200,16 @@ export async function exportEventAttendeesExcel(eventItem, attendees = []) {
   const headerRow = headers.map((label) => ({
     value: label,
     fontWeight: "bold",
-    color: "#FFFFFF",
-    backgroundColor: "#0037B0",
+    color: THEME_COLORS["on-primary"],
+    backgroundColor: THEME_COLORS.primary,
     align: "center",
     alignVertical: "center",
     borderStyle: "thin",
-    borderColor: "#002682",
+    borderColor: THEME_COLORS["on-primary-tint"],
   }));
 
   const dataRows = attendees.map((att, idx) => {
-    const zebra = idx % 2 === 1 ? "#F5F7FF" : "#FFFFFF";
+    const zebra = idx % 2 === 1 ? THEME_COLORS["surface-container-low"] : "#FFFFFF";
     const statusLabel = att.status === "checked_in" ? "تم الحضور" : "مسجّل";
     const vals = [
       idx + 1,

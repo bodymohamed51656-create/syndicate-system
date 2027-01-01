@@ -101,7 +101,7 @@ export default function OffersPage() {
       subtitle="دليل الشبكة الطبية والشركات والخدمات المتعاقدة مع النقابة"
     >
       <div className="flex flex-col gap-5 font-body text-on-surface">
-        <div className="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-white p-3.5 shadow-[0_2px_10px_-6px_rgba(0,38,130,0.06)]">
+        <div className="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-white p-3.5 shadow-[0_2px_10px_-6px_rgba(var(--theme-primary-dark-rgb),0.06)]">
           <div className="relative">
             <span
               className="material-symbols-outlined pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[18px] text-ink-muted"
@@ -149,7 +149,7 @@ export default function OffersPage() {
             {filtered.map((item) => (
               <article
                 key={item.id}
-                className="flex h-full flex-col justify-between gap-4 rounded-2xl border border-border-subtle bg-white p-5 shadow-[0_2px_12px_-6px_rgba(0,38,130,0.06)] transition-colors hover:border-primary/50 sm:p-6"
+                className="flex h-full flex-col justify-between gap-4 rounded-2xl border border-border-subtle bg-white p-5 shadow-[0_2px_12px_-6px_rgba(var(--theme-primary-dark-rgb),0.06)] transition-colors hover:border-primary/50 sm:p-6"
               >
                 <div className="flex flex-col gap-2.5">
                   <div className="flex items-start justify-between gap-3">

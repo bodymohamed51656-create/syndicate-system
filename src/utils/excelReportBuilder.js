@@ -1,3 +1,5 @@
+import { THEME_COLORS } from "../config/theme";
+
 const AUDIT_ENTITY_LABELS = {
   request: "الطلبات",
   treasury: "الخزينة",
@@ -53,12 +55,12 @@ const AI_MODULE_LABELS = {
 
 const HEADER_STYLE = {
   fontWeight: "bold",
-  textColor: "#002682",
-  backgroundColor: "#EFEFFF",
+  textColor: THEME_COLORS["on-primary-tint"],
+  backgroundColor: THEME_COLORS["primary-tint"],
   align: "right",
   alignVertical: "center",
   height: 24,
-  borderColor: "#C4C5D7",
+  borderColor: THEME_COLORS["outline-variant"],
   borderStyle: "thin",
 };
 

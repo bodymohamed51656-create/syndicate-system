@@ -99,7 +99,7 @@ export default function RequestStepper({ status, isFree = false }) {
                 ? "border-secondary bg-secondary text-on-secondary"
                 : "border-primary bg-primary text-on-primary"
               : current
-              ? "border-2 border-primary bg-primary-tint text-primary shadow-[0_0_0_4px_rgba(0,55,176,0.1)]"
+              ? "border-2 border-primary bg-primary-tint text-primary shadow-[0_0_0_4px_rgba(var(--theme-primary-rgb),0.1)]"
               : "border-outline-variant bg-surface-container-lowest text-outline";
 
             const labelClasses = done

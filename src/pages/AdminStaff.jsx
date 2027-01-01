@@ -405,7 +405,7 @@ export default function AdminStaff() {
               }
             />
           ) : (
-            <div className="rounded-2xl border border-border-subtle bg-surface-container-lowest shadow-[0_2px_14px_-8px_rgba(0,38,130,0.07)]">
+            <div className="rounded-2xl border border-border-subtle bg-surface-container-lowest shadow-[0_2px_14px_-8px_rgba(var(--theme-primary-dark-rgb),0.07)]">
               <div className="divide-y divide-primary-tint">
                 {filteredStaff.map((member) => {
                   const iconName = ROLE_ICONS[member.role] || "badge";

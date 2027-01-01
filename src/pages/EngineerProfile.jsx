@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
+import { THEME_COLORS } from "../config/theme";
 import AppShell from "../components/AppShell";
 import AccessibilityPanel from "../components/ui/AccessibilityPanel";
 import DigitalSyndicateCard from "../components/ui/DigitalSyndicateCard";
@@ -546,7 +547,7 @@ export default function EngineerProfile() {
                 value={`${origin}/verify/${qrModalCert.certCode}`}
                 size={190}
                 level="M"
-                fgColor="#002682"
+                fgColor={THEME_COLORS["on-primary-tint"]}
               />
             </div>
             <div className="flex flex-col gap-1">
