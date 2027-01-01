@@ -280,6 +280,112 @@ export const seedData = {
       paidAt: "2026-12-18T11:20:00Z",
     },
   },
+  news: {
+    news_01: {
+      id: "news_01",
+      title: "إطلاق البوابة الرقمية الموحدة لخدمات مهندسي البحيرة",
+      category: "أخبار النقابة",
+      summary: "تقديم الطلبات النقابية إلكترونياً وحجز مواعيد الخزينة واستخراج الشهادات الموثّقة برمز QR من مكان واحد.",
+      content:
+        "تعلن نقابة المهندسين الفرعية بالبحيرة عن إتاحة البوابة الرقمية الموحدة لجميع الأعضاء، بما يتيح تقديم 10 خدمات نقابية إلكترونياً، ومتابعة حالة الطلبات لحظياً، وحجز مواعيد الخزينة بدمنهور، والتواصل مع نقيبي الذكي بالصوت والنص.",
+      status: "published",
+      expiresAt: "2027-12-31",
+      committeeId: "cm_digital",
+      committeeName: "لجنة التحول الرقمي والذكاء الاصطناعي",
+      registrationEnabled: false,
+      capacity: 0,
+      eventDate: "",
+      eventLocation: "",
+      createdBy: "إدارة النقابة",
+      approvedBy: "إدارة النقابة",
+      createdAt: "2027-01-01T08:00:00Z",
+      publishedAt: "2027-01-01T08:00:00Z",
+    },
+    news_02: {
+      id: "news_02",
+      title: "ندوة التحول الرقمي والذكاء الاصطناعي في العمل الهندسي",
+      category: "فعاليات ومؤتمرات",
+      summary: "ورشة تطبيقية مجانية لمهندسي البحيرة حول توظيف الذكاء الاصطناعي وأدوات BIM في المشاريع الحديثة.",
+      content:
+        "تدعو لجنة التحول الرقمي ولجنة التدريب جميع مهندسي محافظة البحيرة لحضور ندوة تطبيقية متخصصة حول استخدام الذكاء الاصطناعي في التصميم الهندسي وإدارة المشروعات. يمكن تسجيل الحضور مباشرة من البوابة للحصول على تذكرة إلكترونية برمز QR.",
+      status: "published",
+      expiresAt: "2027-12-31",
+      committeeId: "cm_digital",
+      committeeName: "لجنة التحول الرقمي والذكاء الاصطناعي",
+      registrationEnabled: true,
+      capacity: 80,
+      eventDate: "2027-02-15",
+      eventLocation: "قاعة المؤتمرات — مقر نقابة المهندسين بدمنهور",
+      createdBy: "لجنة التحول الرقمي",
+      approvedBy: "إدارة النقابة",
+      createdAt: "2027-01-01T08:10:00Z",
+      publishedAt: "2027-01-01T08:10:00Z",
+    },
+    news_03: {
+      id: "news_03",
+      title: "الرحلة العائلية لمهندسي البحيرة وأسرهم إلى الإسكندرية",
+      category: "رحلات",
+      summary: "رحلة اليوم الواحد المدعومة لأعضاء النقابة وأسرهم شاملة الانتقالات ودخول الشاطئ وبرنامج ترفيهي للأطفال.",
+      content:
+        "تنظّم نقابة المهندسين بالبحيرة رحلة عائلية مميزة لمهندسي المحافظة وأسرهم إلى مدينة الإسكندرية بأسعار مدعومة. بادر بحجز مقعدك من خلال زر تسجيل الحضور لإصدار التذكرة الإلكترونية فورياً.",
+      status: "published",
+      expiresAt: "2027-12-31",
+      committeeId: "cm_training",
+      committeeName: "لجنة الأنشطة والرحلات",
+      registrationEnabled: true,
+      capacity: 50,
+      eventDate: "2027-03-05",
+      eventLocation: "التجمع أمام نادي المهندسين بدمنهور",
+      createdBy: "إدارة النقابة",
+      approvedBy: "إدارة النقابة",
+      createdAt: "2027-01-01T08:20:00Z",
+      publishedAt: "2027-01-01T08:20:00Z",
+    },
+  },
+  offers: {
+    offer_01: {
+      id: "offer_01",
+      providerName: "مركز دمنهور التخصصي للعيون والليزك",
+      category: "طبي / مستشفى",
+      offerTitle: "خصم حصري على الكشف والفحوصات وعمليات تصحيح الإبصار لمهندسي البحيرة وأسرهم",
+      discountText: "خصم 25%",
+      terms: "يُشترط إبراز كارنيه نقابة المهندسين الساري أو الكارنيه الرقمي من البوابة.",
+      validFrom: "2027-01-01",
+      expiresAt: "2027-12-31",
+      contact: "0453324500 — شارع عبد السلام الشاذلي، دمنهور",
+      status: "active",
+      createdBy: "إدارة النقابة",
+      createdAt: "2027-01-01T08:00:00Z",
+    },
+    offer_02: {
+      id: "offer_02",
+      providerName: "أكاديمية البحيرة للتدريب الهندسي",
+      category: "تدريب وتعليم",
+      offerTitle: "خصم خاص على دبلومات BIM وRevit وAutoCAD وتصميم الشبكات للمهندسين وحديثي التخرج",
+      discountText: "خصم 30%",
+      terms: "متاح لجميع أعضاء النقابة بالبحيرة وأبنائهم من طلاب كليات الهندسة.",
+      validFrom: "2027-01-01",
+      expiresAt: "2027-12-31",
+      contact: "01023456789 — دمنهور / تدريب أونلاين",
+      status: "active",
+      createdBy: "لجنة التدريب والتطوير المهني",
+      createdAt: "2027-01-01T08:05:00Z",
+    },
+    offer_03: {
+      id: "offer_03",
+      providerName: "دار الهندسة للتوريدات والأجهزة الهندسية",
+      category: "شركات وخدمات",
+      offerTitle: "تخفيضات على أجهزة اللابتوب الهندسي ومستلزمات الطباعة الهندسية واللوحات",
+      discountText: "خصم 15%",
+      terms: "يسري العرض عند الدفع النقدي أو بالتقسيط البنكي لحاملي كارنيه النقابة.",
+      validFrom: "2027-01-01",
+      expiresAt: "2027-12-31",
+      contact: "0452218899 — كفر الدوار ودمنهور",
+      status: "active",
+      createdBy: "إدارة النقابة",
+      createdAt: "2027-01-01T08:10:00Z",
+    },
+  },
   medicalNetwork: {
     med_01: {
       id: "med_01",
@@ -705,27 +811,118 @@ export const seedData = {
   },
 };
 
-export async function seedDatabase(force = false) {
-  const seededSnap = await get(ref(db, "meta/seeded"));
-  if (seededSnap.exists() && !force) {
-    return { status: "exists", message: "البيانات التجريبية مرفوعة مسبقاً في قاعدة البيانات." };
-  }
+const CONTENT_SEED_COLLECTIONS = [
+  "services",
+  "news",
+  "offers",
+  "medicalNetwork",
+  "opportunities",
+  "committees",
+  "libraryItems",
+  "educationItems",
+  "salaryGuide",
+];
+
+const COLLECTION_ARABIC_LABELS = {
+  services: "دليل الخدمات",
+  news: "الأخبار والفعاليات",
+  offers: "العروض والخصومات",
+  medicalNetwork: "الشبكة الطبية",
+  opportunities: "الوظائف والتدريب",
+  committees: "اللجان النقابية",
+  libraryItems: "المكتبة الهندسية",
+  educationItems: "الخدمات التعليمية",
+  salaryGuide: "دليل الرواتب",
+  engineers: "المهندسون",
+  requests: "الطلبات",
+  certificates: "الشهادات",
+  treasurySlots: "الخزينة",
+};
+
+/**
+ * Pure helper: computes non-destructive RTDB updates that fill ONLY empty collections.
+ * When the database was already seeded once, operational collections (engineers/requests/
+ * certificates/treasurySlots) are never re-populated — only empty catalog & content sections.
+ */
+export function buildMissingSeedUpdates(existingCollectionsSet, { alreadySeeded = false, force = false } = {}) {
+  const existing = existingCollectionsSet instanceof Set ? existingCollectionsSet : new Set();
+  const targetCollections = force
+    ? Object.keys(seedData).filter((k) => k !== "meta")
+    : alreadySeeded
+    ? CONTENT_SEED_COLLECTIONS
+    : Object.keys(seedData).filter((k) => k !== "meta");
 
   const updates = {};
-  Object.entries(seedData).forEach(([collection, value]) => {
-    if (collection === "meta") {
-      updates["meta"] = value;
-      return;
-    }
-    if (value && typeof value === "object") {
-      Object.entries(value).forEach(([id, record]) => {
-        updates[`${collection}/${id}`] = record;
-      });
-    }
+  const filledCollections = [];
+  let addedRecords = 0;
+
+  targetCollections.forEach((collection) => {
+    const value = seedData[collection];
+    if (!value || typeof value !== "object") return;
+    if (!force && existing.has(collection)) return;
+
+    const entries = Object.entries(value);
+    if (entries.length === 0) return;
+
+    entries.forEach(([id, record]) => {
+      updates[`${collection}/${id}`] = record;
+      addedRecords += 1;
+    });
+    filledCollections.push(collection);
   });
 
+  if (!alreadySeeded || force) {
+    updates["meta"] = seedData.meta;
+  }
+
+  return { updates, filledCollections, addedRecords };
+}
+
+export async function seedDatabase(force = false) {
+  const seededSnap = await get(ref(db, "meta/seeded"));
+  const alreadySeeded = seededSnap.exists();
+
+  const collectionsToCheck = force
+    ? []
+    : alreadySeeded
+    ? CONTENT_SEED_COLLECTIONS
+    : Object.keys(seedData).filter((k) => k !== "meta");
+
+  const existingSet = new Set();
+  if (collectionsToCheck.length > 0) {
+    const snaps = await Promise.all(
+      collectionsToCheck.map(async (col) => {
+        const snap = await get(ref(db, col));
+        return [col, snap.exists() && snap.val() && Object.keys(snap.val()).length > 0];
+      })
+    );
+    snaps.forEach(([col, hasData]) => {
+      if (hasData) existingSet.add(col);
+    });
+  }
+
+  const { updates, filledCollections, addedRecords } = buildMissingSeedUpdates(existingSet, {
+    alreadySeeded,
+    force,
+  });
+
+  if (filledCollections.length === 0) {
+    return {
+      status: "exists",
+      filledCollections: [],
+      addedRecords: 0,
+      message: "جميع الأقسام تحتوي على بيانات بالفعل — لم يتم تعديل أي بيانات قديمة.",
+    };
+  }
+
   await update(ref(db), updates);
-  return { status: "seeded", message: "تم تحديث البيانات التأسيسية بنجاح." };
+  const labels = filledCollections.map((c) => COLLECTION_ARABIC_LABELS[c] || c).join("، ");
+  return {
+    status: "seeded",
+    filledCollections,
+    addedRecords,
+    message: `تمت تهيئة الأقسام الفارغة بنجاح (${addedRecords} سجل): ${labels}.`,
+  };
 }
 
 /**

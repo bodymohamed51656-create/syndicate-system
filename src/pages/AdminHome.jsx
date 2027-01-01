@@ -270,7 +270,13 @@ export default function AdminHome() {
         actorUid: user?.uid || "",
       });
       setSeedState({ loading: false, message: res.message, error: false });
+      if (res.status === "seeded") {
+        toast.success(res.message);
+      } else {
+        toast.info(res.message);
+      }
     } catch (err) {
+      toast.error(`تعذر التهيئة: ${err.message}`);
       setSeedState({ loading: false, message: `تعذر التهيئة: ${err.message}`, error: true });
     }
   };
