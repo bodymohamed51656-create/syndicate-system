@@ -188,6 +188,7 @@ export default function AdminTreasury() {
           </div>
           <input
             type="date"
+            aria-label="تصفية حجوزات الخزينة بالتاريخ"
             value={dateFilter}
             onChange={(e) => setDateFilter(e.target.value)}
             className="tabular-nums rounded-md border border-outline-variant bg-surface px-gutter-sm py-1.5 font-label text-label-md text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"

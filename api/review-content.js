@@ -1,7 +1,7 @@
 import { verifyAdminRequest } from "./_auth.js";
 import { verifyNotBot } from "./_botGuard.js";
 import { generateGeminiContent, getGeminiApiKey } from "./_gemini.js";
-import { checkRateLimit } from "./_security.js";
+import { checkRateLimit, detectSensitivePii } from "./_security.js";
 
 const SYSTEM_INSTRUCTION = `
 أنت مراجع محتوى مساعد للجنة التحول الرقمي بنقابة المهندسين بالبحيرة.
@@ -65,6 +65,11 @@ export default async function handler(req, res) {
 
     if (!title && !summary && !content) {
       return res.status(400).json({ error: "أدخل عنواناً أو نصاً أولاً قبل تشغيل المراجعة الذكية." });
+    }
+
+    const piiCheck = detectSensitivePii([title, summary, content].filter(Boolean).join("\n"));
+    if (piiCheck.hasPii) {
+      return res.status(400).json({ error: piiCheck.reason });
     }
 
     const prompt = `

@@ -202,7 +202,19 @@ export default function VerifyCert() {
               <EmptyStateVisual
                 icon="gpp_bad"
                 title="وثيقة غير مسجّلة في سجل النقابة"
-                description={`لا يوجد سجل مطابق للكود المدخل (${rawCertCode || "—"}). تأكد من كتابة الكود بصيغة صحيحة مثل BEH-2026-1001.`}
+                description={
+                  <>
+                    لا يوجد سجل مطابق للكود المدخل (
+                    <bdi dir="ltr" className="inline-block font-mono">
+                      {rawCertCode || "—"}
+                    </bdi>
+                    ). تأكد من كتابة الكود بصيغة صحيحة مثل{" "}
+                    <bdi dir="ltr" className="inline-block font-mono">
+                      BEH-2026-1001
+                    </bdi>
+                    .
+                  </>
+                }
               />
             </div>
           ) : (

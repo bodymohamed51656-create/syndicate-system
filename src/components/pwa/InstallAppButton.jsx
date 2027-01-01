@@ -47,7 +47,7 @@ export default function InstallAppButton({ variant = "sidebar", className = "" }
   } else {
     label = installing ? "جارٍ التثبيت..." : "تثبيت التطبيق على جهازك";
     buttonClass =
-      "inline-flex w-full items-center justify-center gap-gutter-xs rounded border border-primary/25 bg-primary-tint/60 px-gutter-md py-gutter-sm font-label text-label-md text-on-primary-tint transition-colors duration-state-change hover:border-primary hover:bg-primary-tint disabled:opacity-60";
+      "inline-flex min-h-[40px] w-full items-center justify-center gap-gutter-xs rounded border border-primary/25 bg-primary-tint/60 px-gutter-md py-2 font-label text-label-md text-on-primary-tint transition-colors duration-state-change hover:border-primary hover:bg-primary-tint disabled:opacity-60";
   }
 
   const buttonNode = (

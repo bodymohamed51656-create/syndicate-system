@@ -59,7 +59,14 @@ describe("database.rules.json security invariants", () => {
     expect(regs.$regId?.[".read"]).toContain("data.child('engineerId').val() === auth.uid");
     expect(regs.$regId?.[".read"]).toContain("$regId.endsWith('__' + auth.uid)");
     expect(regs.$regId?.[".write"]).toContain("status').val() === 'published'");
-    expect(regs.$regId?.[".write"]).toContain("$regId.endsWith('__' + auth.uid)");
+    expect(regs.$regId?.[".write"]).toContain(
+      "$regId === newData.child('eventId').val() + '__' + auth.uid"
+    );
+
+    const reqWrite = rules.requests?.$reqId?.[".write"] || "";
+    expect(reqWrite).toContain(
+      "newData.child('serviceId').isString() && root.child('services/' + newData.child('serviceId').val()).exists()"
+    );
 
     const notifs = rules.notifications;
     expect(notifs.$notifId?.[".write"]).toContain("committee_editor");

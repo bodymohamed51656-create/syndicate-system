@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_GEMINI_MODEL, getGeminiApiKey, getGeminiModel } from "../api/_gemini.js";
 import chatHandler from "../api/chat.js";
@@ -83,5 +84,20 @@ describe("serverless API endpoints HTTP guardrails", () => {
 
     expect([401, 500]).toContain(res.statusCode);
     expect(res.body?.error).toBeTruthy();
+  });
+
+  it("enforces Content-Security-Policy in vercel.json and PII guard in api/review-content.js", () => {
+    const vercelConfig = JSON.parse(
+      readFileSync(new URL("../vercel.json", import.meta.url), "utf8")
+    );
+    const rootHeaders = vercelConfig.headers?.[0]?.headers || [];
+    const csp = rootHeaders.find((h) => h.key === "Content-Security-Policy")?.value || "";
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("object-src 'none'");
+    expect(csp).toContain("worker-src 'self' blob:");
+
+    const reviewSrc = readFileSync(new URL("../api/review-content.js", import.meta.url), "utf8");
+    expect(reviewSrc).toContain("detectSensitivePii");
   });
 });

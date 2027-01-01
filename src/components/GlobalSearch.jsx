@@ -270,6 +270,7 @@ export default function GlobalSearch() {
               ref={inputRef}
               autoFocus
               type="text"
+              aria-label="البحث الشامل في البوابة"
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
               onKeyDown={(e) => {

@@ -421,7 +421,7 @@ export default function Login() {
                         type="button"
                         disabled={resetting}
                         onClick={handleForgotPassword}
-                        className="inline-flex min-h-[36px] items-center rounded px-1 text-label-md text-primary hover:underline disabled:opacity-60"
+                        className="inline-flex min-h-[40px] items-center rounded px-1 text-label-md text-primary hover:underline disabled:opacity-60"
                       >
                         {resetting ? "جارٍ الإرسال..." : "نسيت كلمة المرور؟"}
                       </button>

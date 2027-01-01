@@ -85,6 +85,7 @@ export default function CommitteesPage() {
             </span>
             <input
               type="text"
+              aria-label="بحث في اللجان النقابية"
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
               className="w-full rounded-md border border-outline-variant bg-surface py-2.5 pl-3 pr-10 font-body text-body-md text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"

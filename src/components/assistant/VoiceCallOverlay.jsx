@@ -66,7 +66,7 @@ export default function VoiceCallOverlay({
     >
       <div
         ref={cardRef}
-        className="sheet-enter pb-safe relative flex max-h-[92dvh] w-full max-w-md flex-col items-center gap-4 overflow-y-auto overscroll-contain rounded-3xl border border-outline-variant bg-surface-container-lowest p-5 text-center font-body text-on-surface shadow-2xl sm:gap-6 sm:p-8"
+        className="sheet-enter relative flex max-h-[92dvh] w-full max-w-md flex-col items-center gap-4 overflow-y-auto overscroll-contain rounded-3xl border border-outline-variant bg-surface-container-lowest px-5 pb-6 pt-5 text-center font-body text-on-surface shadow-2xl sm:gap-6 sm:p-8"
       >
         {/* Top Bar */}
         <div className="flex w-full items-center justify-between gap-2">
@@ -191,7 +191,7 @@ export default function VoiceCallOverlay({
         )}
 
         {/* Bottom Call Controls */}
-        <div className="flex w-full items-center justify-center gap-2 pt-1 sm:gap-3">
+        <div className="flex w-full items-center justify-center gap-2.5 pt-2 sm:gap-3">
           <button
             type="button"
             onClick={onToggleMute}

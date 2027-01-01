@@ -376,6 +376,7 @@ export default function AdminStaff() {
               </span>
               <input
                 type="search"
+                aria-label="بحث في فريق الإدارة"
                 value={queryText}
                 onChange={(e) => setQueryText(e.target.value)}
                 className="min-h-[36px] w-full rounded-lg border border-border-subtle bg-surface-container-lowest pl-3 pr-9 font-body text-xs text-on-surface outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary-tint"

@@ -282,6 +282,7 @@ export default function AdminRequests() {
             </span>
             <input
               type="text"
+              aria-label="بحث في طلبات المهندسين"
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
               className="w-full rounded-md border border-outline-variant bg-surface py-2 pl-3 pr-10 font-body text-body-md text-on-surface outline-none transition-colors duration-state-change focus:border-primary focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20"

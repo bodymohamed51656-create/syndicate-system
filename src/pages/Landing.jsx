@@ -594,10 +594,10 @@ export default function Landing() {
                     </ul>
                   </div>
 
-                  <div className="border-t border-primary-tint pt-4">
+                  <div className="border-t border-primary-tint pt-3">
                     <Link
                       to={hasSignedInUi ? memberPath : "/login"}
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:text-primary-container"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 py-2 text-sm font-semibold text-primary transition-colors hover:text-primary-container"
                     >
                       <span>{hasSignedInUi ? "الدخول للقسم الآن" : "سجّل الدخول للاستفادة من الخدمة"}</span>
                       <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -795,22 +795,22 @@ export default function Landing() {
               دمنهور، محافظة البحيرة • منظومة الخدمات الرقمية لمهندسي البحيرة وأسرهم
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-5 text-xs font-semibold">
-            <a href="#services" className="text-inverse-on-surface hover:text-inverse-primary">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-semibold">
+            <a href="#services" className="inline-flex min-h-[40px] items-center py-1 text-inverse-on-surface hover:text-inverse-primary">
               الخدمات الرئيسية
             </a>
-            <a href="#goals" className="text-inverse-on-surface hover:text-inverse-primary">
+            <a href="#goals" className="inline-flex min-h-[40px] items-center py-1 text-inverse-on-surface hover:text-inverse-primary">
               أهداف المنظومة
             </a>
-            <a href="#how-it-works" className="text-inverse-on-surface hover:text-inverse-primary">
+            <a href="#how-it-works" className="inline-flex min-h-[40px] items-center py-1 text-inverse-on-surface hover:text-inverse-primary">
               آلية العمل
             </a>
-            <Link to="/verify" className="text-inverse-on-surface hover:text-inverse-primary">
+            <Link to="/verify" className="inline-flex min-h-[40px] items-center py-1 text-inverse-on-surface hover:text-inverse-primary">
               التحقق من شهادة
             </Link>
             <Link
               to={hasSignedInUi ? dashboardPath : "/login"}
-              className="text-inverse-on-surface hover:text-inverse-primary"
+              className="inline-flex min-h-[40px] items-center py-1 text-inverse-on-surface hover:text-inverse-primary"
             >
               {hasSignedInUi ? "لوحة التحكم" : "تسجيل الدخول"}
             </Link>

@@ -67,6 +67,7 @@ export default function LibraryPage() {
             </span>
             <input
               type="text"
+              aria-label="بحث في المكتبة الهندسية"
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
               className="w-full rounded-xl border border-border-subtle bg-surface py-2.5 pl-3.5 pr-10 text-sm text-on-surface outline-none transition-colors focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary-tint"
