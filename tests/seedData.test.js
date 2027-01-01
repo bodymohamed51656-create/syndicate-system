@@ -1,5 +1,12 @@
-import { describe, expect, it } from "vitest";
-import { buildMissingSeedUpdates, seedData } from "../src/data/seedData";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("../src/config/firebase.js", () => ({
+  db: {},
+  auth: {},
+  isFirebaseConfigured: false,
+}));
+
+const { buildMissingSeedUpdates, seedData } = await import("../src/data/seedData.js");
 
 describe("seedData non-destructive empty-section seeding", () => {
   it("contains valid published news, active offers, and official 10 services", () => {
